@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.calendar.CalendarEvent
+import de.axelcypher.atrium.core.AgendaLists
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
@@ -96,6 +98,10 @@ data class LauncherState(
     /** Apps der Auswahl-Liste (ohne versteckte), alphabetisch oder Treffer der Suche. */
     val pickerApps: List<InstalledApp>,
     val pickerQuery: String,
+    /** Kalender-Listen der Startseite (ganztägig, mit Uhrzeit). */
+    val agenda: AgendaLists<CalendarEvent>,
+    /** Atrium darf den Kalender lesen; sonst steht an der Stelle der Listen „Kalender freigeben“. */
+    val calendarAllowed: Boolean,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -141,13 +147,17 @@ interface LauncherActions {
     fun pickBestMatch()
     /** „Leeren“: [slot] wird leer. */
     fun clearSlot(slot: HomeSlot)
+    /** „Kalender freigeben“: fragt nach `READ_CALENDAR`, ist das gesperrt, öffnet es die App-Info von Atrium. */
+    fun allowCalendar()
+    /** Öffnet [event] in der Kalender-App; gibt es keine, eine kurze Meldung. */
+    fun openEvent(event: CalendarEvent)
 }
 
 /**
- * Startbildschirm: Hintergrundbild mit der Startseite (Schritt 05: Datum, Uhrzeit, Schnellzugriffe, Dock). Wischen nach
- * oben öffnet überall das App-Menü, langes Drücken außerhalb der Plätze das Startmenü (mit den versteckten Apps,
- * Schritt 03, und dem Layout des App-Menüs, Schritt 04). Darüber liegen App-Menü, versteckte Apps und die Auswahl-Liste
- * der Plätze.
+ * Startbildschirm: Hintergrundbild mit der Startseite (Schritt 05: Datum, Uhrzeit, Schnellzugriffe, Dock; Schritt 06:
+ * Kalender-Listen). Wischen nach oben öffnet überall das App-Menü, langes Drücken außerhalb der Plätze das Startmenü
+ * (mit den versteckten Apps, Schritt 03, und dem Layout des App-Menüs, Schritt 04). Darüber liegen App-Menü, versteckte
+ * Apps und die Auswahl-Liste der Plätze.
  */
 @Composable
 fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
@@ -166,6 +176,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 home = state.home,
                 icons = state.icons,
                 slotMenu = state.slotMenu,
+                agenda = state.agenda,
+                calendarAllowed = state.calendarAllowed,
                 actions = actions,
                 openApps = openApps,
             )

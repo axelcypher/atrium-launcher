@@ -13,6 +13,10 @@ import androidx.lifecycle.viewModelScope
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.apps.InstalledApps
 import de.axelcypher.atrium.areas.AreaStore
+import de.axelcypher.atrium.calendar.CalendarEvent
+import de.axelcypher.atrium.calendar.CalendarReader
+import de.axelcypher.atrium.core.Agenda
+import de.axelcypher.atrium.core.AgendaLists
 import de.axelcypher.atrium.core.AppSearch
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaSection
@@ -72,6 +76,9 @@ import java.util.Locale
  *
  * Die Plätze der Startseite ([home], [HomeStore]) kommen beim Start aus dem Speicher; jede Änderung wird sofort
  * geschrieben. Die Uhr ([now]) liest [refreshClock] frisch vom System (docs/architecture.md, „Startseite“).
+ *
+ * Die Termine der Kalender-Listen ([agenda]) liest [refreshCalendar] im Hintergrund; sie liegen nur hier im Speicher,
+ * nie in Dateien oder Logs (docs/architecture.md, „Kalender“).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -80,7 +87,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val layoutStore = MenuLayoutStore(application)
     private val homeStore = HomeStore(application)
     private val icons = AppIcons(application, viewModelScope)
+    private val calendar = CalendarReader(application)
     private val reloads = Channel<Unit>(Channel.CONFLATED)
+    private val calendarReads = Channel<Unit>(Channel.CONFLATED)
 
     /** Mit diesen Apps und dieser Sprache wurde zuletzt erfolgreich geladen; [search] passt zur Sprache. */
     private class Loaded(val apps: List<InstalledApp>, val locale: Locale?, val search: AppSearch)
@@ -125,7 +134,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Gewählter Bereich der Leiste (4c); nicht gespeichert. */
     val railSelection: StateFlow<RailSelection> = _railSelection.asStateFlow()
 
-    private val _now = MutableStateFlow(currentMinute())
+    // Zeitzone, in der now gilt; nur auf dem Main-Thread. Die Termine mit Uhrzeit werden in ihr gelesen.
+    private var clockZone: ZoneId = ZoneId.systemDefault()
+
+    private val _now = MutableStateFlow(currentMinute(clockZone))
     /** Uhrzeit der Startseite auf die Minute; neu über [refreshClock]. */
     val now: StateFlow<LocalDateTime> = _now.asStateFlow()
 
@@ -193,6 +205,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    private val _calendarAllowed = MutableStateFlow(calendar.hasPermission())
+    /** Atrium darf den Kalender lesen; sonst zeigt die Startseite „Kalender freigeben“. Neu über [refreshCalendar]. */
+    val calendarAllowed: StateFlow<Boolean> = _calendarAllowed.asStateFlow()
+
+    // Zuletzt gelesene Termine, nur im Speicher; ohne Berechtigung leer.
+    private val events = MutableStateFlow<List<CalendarEvent>>(emptyList())
+
+    /** Die beiden Kalender-Listen der Startseite; mit jeder Minute ([now]) neu gefiltert, ohne neu zu lesen. */
+    val agenda: StateFlow<AgendaLists<CalendarEvent>> =
+        combine(events, _now) { events, now -> Agenda.of(events, now) { it.entry } }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, AgendaLists.empty())
+
     private val stopWatching = installed.watch { reloads.trySend(Unit) }
 
     // Zuletzt an den Speicher gegebene Fassung, null bis die Datei gelesen ist; nur auf dem Main-Thread.
@@ -223,6 +248,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (!layoutChosen) _layout.value = stored
         }
         viewModelScope.launch { _slots.value = homeStore.read() }
+        // CONFLATED wie bei der App-Liste: Viele Meldungen kurz hintereinander ergeben höchstens ein weiteres Lesen.
+        viewModelScope.launch { calendarReads.receiveAsFlow().collect { readCalendar() } }
         viewModelScope.launch {
             // Verschwindet der gewählte Bereich der Leiste (leer, versteckt, gelöscht), ist wieder der erste gewählt; geprüft
             // bei jeder Änderung von Apps und Bereichen, gleich welches Layout und welche Suche gerade gilt.
@@ -265,6 +292,41 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return MenuContent.results(state.apps, _areas.value, state.search, query) { it.entry }.firstOrNull()
     }
 
+    /**
+     * Liest die Termine im Hintergrund neu (in `onStart`, nach der Antwort auf die Frage nach der Berechtigung und bei
+     * jeder Meldung der [de.axelcypher.atrium.calendar.CalendarSource]). Ohne Berechtigung leert es die Listen.
+     */
+    fun refreshCalendar() {
+        calendarReads.trySend(Unit)
+    }
+
+    private suspend fun readCalendar() {
+        if (!calendar.hasPermission()) {
+            forgetCalendar()
+            return
+        }
+        _calendarAllowed.value = true
+        val today = _now.value.toLocalDate()
+        val zone = clockZone
+        try {
+            events.value = withContext(Dispatchers.IO) { calendar.read(today, zone) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: SecurityException) {
+            // Berechtigung während des Lesens entzogen.
+            forgetCalendar()
+        } catch (e: RuntimeException) {
+            // Vorherige Termine behalten; die nächste Meldung liest erneut. Nur die Art des Fehlers loggen: Meldung und
+            // Stack können Inhalte des Kalenders tragen.
+            Log.w(TAG, "Kalender konnte nicht gelesen werden: ${e.javaClass.name}")
+        }
+    }
+
+    private fun forgetCalendar() {
+        _calendarAllowed.value = false
+        events.value = emptyList()
+    }
+
     /** Lädt neu, falls die Gerätesprache nicht die der geladenen Liste ist. */
     fun refreshIfLocaleChanged() {
         val locale = loaded.value.locale
@@ -274,13 +336,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /**
      * Liest Uhrzeit, Zeitzone und 24-Stunden-Einstellung frisch vom System (in `onStart` und bei jeder Meldung der
      * [de.axelcypher.atrium.clock.ClockSource]); wechselt das Datum, auch den Tag der Kalendersymbole. [zone] ist die
-     * neue Zone aus einem Zeitzonen-Wechsel, sonst gilt die Standard-Zone.
+     * neue Zone aus einem Zeitzonen-Wechsel, sonst gilt die Standard-Zone. Wechseln Datum oder Zone, liest es auch die
+     * Termine neu (Zeitraum und Umrechnung hängen an ihnen).
      */
     fun refreshClock(zone: ZoneId? = null) {
-        val now = currentMinute(zone)
+        val newZone = zone ?: ZoneId.systemDefault()
+        val now = currentMinute(newZone)
+        val moved = now.toLocalDate() != _now.value.toLocalDate() || newZone != clockZone
+        clockZone = newZone
         _now.value = now
         _use24Hour.value = DateFormat.is24HourFormat(getApplication())
         refreshCalendarDay(now.dayOfMonth)
+        if (moved) refreshCalendar()
     }
 
     /** Setzt den Tag für Kalendersymbole; die Oberfläche lädt nur, wenn er sich geändert hat (gleicher Wert: kein neuer). */
@@ -453,16 +520,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (given != null && given != last) areaStore.writeDetached(last)
         stopWatching()
         reloads.close()
+        calendarReads.close()
     }
 
     private companion object {
         const val TAG = "Atrium"
 
-        /**
-         * Jetzt, auf die Minute: Zeitzone ([zone], sonst die Standard-Zone) und Uhrzeit jedes Mal neu vom System,
-         * nichts zwischengespeichert.
-         */
-        fun currentMinute(zone: ZoneId? = null): LocalDateTime =
-            LocalDateTime.now(zone ?: ZoneId.systemDefault()).truncatedTo(ChronoUnit.MINUTES)
+        /** Jetzt in [zone], auf die Minute: Uhrzeit jedes Mal neu vom System, nichts zwischengespeichert. */
+        fun currentMinute(zone: ZoneId): LocalDateTime = LocalDateTime.now(zone).truncatedTo(ChronoUnit.MINUTES)
     }
 }

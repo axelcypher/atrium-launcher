@@ -50,6 +50,10 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 | Schrift | Datum und Uhrzeit in der japanischen Systemschrift (Sprache des Texts Japanisch), Weiß |
 | Schatten | Text: Schwarz 85 %, 1 nach unten, Weichzeichnung 3. Symbole und „+“: schwarz gefärbte, weichgezeichnete Kopie darunter (2 weich, 1 nach unten, 80 %) |
 | Auswahl-Liste „App wählen …“ | wie „Versteckte Apps“ (Abdunklung, Zeilen 56), Suchfeld oben wie in 1b statt Titel |
+| Kalender-Listen | oben 456, links und rechts 26; oben ganztägige Termine (höchstens 3), darunter mit Uhrzeit (höchstens 5), 12 Abstand |
+| Zeile eines Termins | 19 hoch, 13.5 sp; drei Spalten mit 8 Abstand: Wochentag kurz (30 breit), Datum `TT/MM` (ganztägig) bzw. Uhrzeit `HH:mm` (44 breit, Ziffern gleich breit), Titel halbfett in einer Zeile mit „…“ |
+| Farben der Listen | Wochentag und Datum bzw. Uhrzeit `#E8E8E8`, Titel Weiß; Textschatten wie bei Datum und Uhrzeit |
+| „Kalender freigeben“ | an der Stelle der Listen eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
 
 - Schrift: Systemschrift. Für die Hiragana-Uhr (Schritt 05) die japanische Systemschrift.
 - Symbole: aus dem Icon-Pack Whicons, unverändert; ohne Whicons-Symbol weiß (einfarbige Ebene der App,
@@ -70,7 +74,7 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 - **Dialog „Neuer Bereich“:** Titel, Namensfeld, „Abbrechen“ und „Anlegen“. Ein ungültiger Name lässt den
   Dialog offen und nennt den Grund unter dem Feld („Der Name fehlt“, „Höchstens 40 Zeichen“, „Diesen Namen
   gibt es schon“); Tippen im Feld nimmt den Hinweis weg. Fehler bleiben schwarz-weiß (kein Rot).
-- **Startseite** (Schritt 05): Die Fläche zwischen Uhrzeit und Dock bleibt frei (Kalender-Listen, Schritt 06). Kein
+- **Startseite** (Schritt 05): Zwischen Uhrzeit und Dock stehen links die Kalender-Listen (Schritt 06). Kein
   Griff unten (Entwurf A hat keinen); Wischen nach oben öffnet überall das App-Menü, auch über Dock und
   Schnellzugriffen. Symbole wie im App-Menü, ohne Kachel, pausiert 40 % deckend, als letzter Rückfall das Kürzel.
   Datum und Uhrzeit sind in sp angegeben und wachsen mit der Schriftgröße des Systems; bei sehr großer Schrift kann
@@ -81,4 +85,13 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   (mit „Arbeit“ oder „Klon“), das lange Drücken heißt dort „Platz ändern“ bzw. auf einem leeren Platz „App wählen …“;
   Datum und Uhrzeit werden in der Gerätesprache vorgelesen. Die Aktion „Apps öffnen“ steht an Datum und Uhrzeit und an
   jedem Platz.
+- **Kalender-Listen** (Schritt 06): Der Wochentag kommt in der Kurzform der Gerätesprache aus `java.time` („Mo.“,
+  „Di.“ …), Datum und Uhrzeit fest als `TT/MM` und `HH:mm` wie im Entwurf. Ganztägige Termine, die vor heute begannen,
+  stehen mit ihrem Anfangsdatum da; ein leerer Titel heißt „(Ohne Titel)“. Eine leere Liste nimmt keinen Platz ein und
+  zeigt keinen Hinweis; ist die obere leer, beginnt die untere bei 456. Bei großer Schrift wächst eine Zeile mit (19 ist
+  die Mindesthöhe). Tippen auf einen Termin öffnet ihn in der Kalender-App (sonst kurze Meldung „Der Termin lässt sich
+  gerade nicht öffnen“), langes Drücken öffnet wie neben den Plätzen das Startmenü, Wischen nach oben das App-Menü.
+  Bedienungshilfen lesen eine Zeile als Wochentag ausgeschrieben, Datum bzw. Uhrzeit und Titel vor, Tippen heißt dort
+  „Termin öffnen“. Ohne Berechtigung steht dort „Kalender freigeben“; Tippen fragt (System-Dialog) bzw. öffnet die
+  App-Info, wenn das System nicht mehr fragt.
 - Texte in der Tonalität der Entwürfe: kurz, deutsch, ohne Ausrufezeichen.

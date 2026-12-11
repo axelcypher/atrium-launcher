@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.calendar.CalendarEvent
+import de.axelcypher.atrium.core.AgendaLists
 import de.axelcypher.atrium.core.HiraganaClock
 import de.axelcypher.atrium.core.HiraganaTime
 import de.axelcypher.atrium.core.HomeApps
@@ -90,13 +92,17 @@ private val SHADOW_OFFSET = 1.dp
 /** Schatten des Texts: Weichzeichnung. */
 private val TEXT_SHADOW_BLUR = 3.dp
 
+/** Lage der Kalender-Listen: unter der Statusleiste und seitlich (docs/design.md, „Startseite“). */
+private val AGENDA_TOP = 456.dp
+private val AGENDA_SIDE = 26.dp
+
 /** Datum und Uhrzeit in der japanischen Systemschrift: Sprache des Texts Japanisch. */
 private val JAPANESE = LocaleList(Locale.JAPANESE.toLanguageTag())
 
 /**
  * Startseite nach Entwurf A (Schritt 05, docs/architecture.md, „Startseite“): rechts oben Datum und darunter die Uhrzeit
- * senkrecht in Hiragana, links oben drei Schnellzugriffe, unten das Dock mit zwei Reihen zu fünf Plätzen. Die Fläche
- * zwischen Uhrzeit und Dock bleibt frei (Kalender-Listen, Schritt 06).
+ * senkrecht in Hiragana, links oben drei Schnellzugriffe, unten das Dock mit zwei Reihen zu fünf Plätzen. Darunter links
+ * die Kalender-Listen ([agenda], Schritt 06), ohne Berechtigung ([calendarAllowed]) „Kalender freigeben“.
  *
  * Tippen auf einen belegten Platz startet die App, langes Drücken öffnet das Menü des Platzes ([slotMenu]). Solange
  * [home] `null` ist (Plätze oder App-Liste noch nicht geladen), zeigen die Plätze nichts. [openApps] ist die Aktion
@@ -112,6 +118,8 @@ fun HomeScreen(
     home: HomeApps<InstalledApp>?,
     icons: IconSource,
     slotMenu: HomeSlot?,
+    agenda: AgendaLists<CalendarEvent>,
+    calendarAllowed: Boolean,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
     modifier: Modifier = Modifier,
@@ -134,6 +142,18 @@ fun HomeScreen(
         }
 
         DateAndClock(now, use24Hour, openApps, Modifier.align(Alignment.TopEnd))
+
+        HomeAgenda(
+            agenda = agenda,
+            allowed = calendarAllowed,
+            use24Hour = use24Hour,
+            actions = actions,
+            openApps = openApps,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .padding(start = AGENDA_SIDE, end = AGENDA_SIDE, top = AGENDA_TOP),
+        )
 
         Column(
             Modifier
@@ -168,16 +188,8 @@ private fun DateAndClock(
 ) {
     val time = remember(now) { HiraganaClock.of(now) }
     val spoken = spokenDateTime(now, use24Hour)
-    val density = LocalDensity.current
-    val style = remember(density) {
-        TextStyle(
-            color = AtriumColors.HomeText,
-            localeList = JAPANESE,
-            shadow = with(density) {
-                Shadow(AtriumColors.HomeTextShadow, Offset(0f, SHADOW_OFFSET.toPx()), TEXT_SHADOW_BLUR.toPx())
-            },
-        )
-    }
+    val shadow = homeTextShadow()
+    val style = remember(shadow) { TextStyle(color = AtriumColors.HomeText, localeList = JAPANESE, shadow = shadow) }
     Column(
         modifier
             .padding(top = 20.dp)
@@ -248,11 +260,28 @@ private fun VerticalText(text: String, style: TextStyle) {
 private fun spokenDateTime(now: LocalDateTime, use24Hour: Boolean): String {
     val locale = LocalConfiguration.current.locales[0]
     return remember(now, locale, use24Hour) {
-        // Die Felder von now unverändert zeigen: als UTC lesen und in UTC formatieren, ohne Umweg über eine Zeitzone.
-        val date = Date(now.toInstant(ZoneOffset.UTC).toEpochMilli())
-        fun format(skeleton: String) =
-            IcuDateFormat.getInstanceForSkeleton(skeleton, locale).apply { timeZone = IcuTimeZone.GMT_ZONE }.format(date)
-        "${format("EEEEdMMMM")}, ${format(if (use24Hour) "Hm" else "hm")}"
+        "${formatSkeleton(now, "EEEEdMMMM", locale)}, ${formatSkeleton(now, timeSkeleton(use24Hour), locale)}"
+    }
+}
+
+/** ICU-Skelett der Uhrzeit für Bedienungshilfen nach der 24-Stunden-Einstellung. */
+internal fun timeSkeleton(use24Hour: Boolean): String = if (use24Hour) "Hm" else "hm"
+
+/**
+ * [time] nach dem ICU-Skelett [skeleton] in [locale], z. B. „Freitag, 11. Dezember“ für `EEEEdMMMM`. Die Felder von
+ * [time] erscheinen unverändert: als UTC gelesen und in UTC formatiert, ohne Umweg über eine Zeitzone.
+ */
+internal fun formatSkeleton(time: LocalDateTime, skeleton: String, locale: Locale): String {
+    val date = Date(time.toInstant(ZoneOffset.UTC).toEpochMilli())
+    return IcuDateFormat.getInstanceForSkeleton(skeleton, locale).apply { timeZone = IcuTimeZone.GMT_ZONE }.format(date)
+}
+
+/** Textschatten der Startseite (Datum, Uhrzeit, Kalender-Listen): Schwarz 85 %, 1 nach unten, 3 weich. */
+@Composable
+internal fun homeTextShadow(): Shadow {
+    val density = LocalDensity.current
+    return remember(density) {
+        with(density) { Shadow(AtriumColors.HomeTextShadow, Offset(0f, SHADOW_OFFSET.toPx()), TEXT_SHADOW_BLUR.toPx()) }
     }
 }
 

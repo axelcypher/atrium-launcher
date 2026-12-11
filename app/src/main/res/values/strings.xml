@@ -47,6 +47,10 @@
     <string name="slot_clear">Leeren</string>
     <string name="slot_edit">Platz ändern</string>
     <string name="slot_empty">Leerer Platz</string>
+    <string name="calendar_allow">Kalender freigeben</string>
+    <string name="event_untitled">(Ohne Titel)</string>
+    <string name="event_open">Termin öffnen</string>
+    <string name="event_open_failed">Der Termin lässt sich gerade nicht öffnen</string>
     <plurals name="app_count">
         <item quantity="one">%1$d App</item>
         <item quantity="other">%1$d Apps</item>
