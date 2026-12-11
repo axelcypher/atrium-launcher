@@ -36,13 +36,29 @@ public data class AppKey(
 }
 
 /**
+ * Art des Android-Profils, in dem eine App liegt (docs/architecture.md, „Apps“).
+ *
+ * Die Reihenfolge der Werte ist die Sortierung bei gleichem Namen: Haupt, Klon, Arbeit.
+ */
+public enum class ProfileKind {
+    /** Das eigene Profil (und Profile unbekannter Art). */
+    MAIN,
+
+    /** Klon-Profil (ab Android 15 erkennbar): wie das Hauptprofil, mit dem Hinweis „Klon“. */
+    CLONE,
+
+    /** Arbeitsprofil: Bereich „Geschäftlich“, Hinweis „Arbeit“. */
+    WORK,
+}
+
+/**
  * Eine App, wie Launcher-Menü und Suche sie sehen.
  *
  * @property label angezeigter Name (aus dem System, in der Sprache des Geräts)
- * @property isWork `true`, wenn die App im Arbeitsprofil liegt
+ * @property profile Art des Profils, in dem die App liegt
  */
 public data class AppEntry(
     val key: AppKey,
     val label: String,
-    val isWork: Boolean,
+    val profile: ProfileKind,
 )

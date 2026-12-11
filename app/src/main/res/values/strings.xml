@@ -7,10 +7,31 @@
     <string name="search_clear">Suche leeren</string>
     <string name="no_results">Keine App gefunden</string>
     <string name="work_badge">Arbeit</string>
+    <string name="clone_badge">Klon</string>
+    <string name="paused_state">pausiert</string>
     <string name="launch_failed">%1$s lässt sich gerade nicht öffnen</string>
     <string name="action_failed">Das lässt sich auf diesem Gerät gerade nicht öffnen</string>
     <string name="home_menu_wallpaper">Hintergrund ändern</string>
     <string name="home_menu_home_app">Standard-Startbildschirm</string>
+    <string name="home_menu_hidden">Versteckte Apps</string>
     <string name="home_menu_close">Schließen</string>
     <string name="app_menu_info">App-Info</string>
+    <string name="app_menu_area">Bereich …</string>
+    <string name="app_menu_hide">Verstecken</string>
+    <string name="app_menu_unhide">Wieder zeigen</string>
+    <string name="area_current">Aktueller Bereich</string>
+    <string name="area_new">Neuer Bereich …</string>
+    <string name="area_new_title">Neuer Bereich</string>
+    <string name="area_name">Name</string>
+    <string name="area_create">Anlegen</string>
+    <string name="area_cancel">Abbrechen</string>
+    <string name="area_error_empty">Der Name fehlt</string>
+    <string name="area_error_duplicate">Diesen Namen gibt es schon</string>
+    <string name="area_error_other">Der Bereich lässt sich gerade nicht anlegen</string>
+    <string name="hidden_title">Versteckte Apps</string>
+    <string name="hidden_empty">Keine versteckten Apps</string>
+    <plurals name="area_error_too_long">
+        <item quantity="one">Höchstens %1$d Zeichen</item>
+        <item quantity="other">Höchstens %1$d Zeichen</item>
+    </plurals>
 </resources>

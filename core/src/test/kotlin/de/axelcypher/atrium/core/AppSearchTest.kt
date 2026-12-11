@@ -8,8 +8,11 @@ import java.util.Locale
 class AppSearchTest {
     private val search = AppSearch(Locale.GERMAN)
 
-    private fun app(label: String, pkg: String = "p." + label.filter(Char::isLetterOrDigit).lowercase(), work: Boolean = false) =
-        AppEntry(AppKey(pkg.ifEmpty { "p.x" }, "Main", if (work) 10 else 0), label, work)
+    private fun app(
+        label: String,
+        pkg: String = "p." + label.filter(Char::isLetterOrDigit).lowercase(),
+        profile: ProfileKind = ProfileKind.MAIN,
+    ) = AppEntry(AppKey(pkg.ifEmpty { "p.x" }, "Main", profile.ordinal * 10L), label, profile)
 
     @Test
     fun `normalize ignoriert Schreibung, Akzente und Satzzeichen`() {
@@ -28,8 +31,22 @@ class AppSearchTest {
 
     @Test
     fun `gleicher Name - Hauptprofil vor Arbeitsprofil`() {
-        val sorted = search.sorted(listOf(app("Chrome", work = true), app("Chrome")))
-        assertEquals(listOf(false, true), sorted.map { it.isWork })
+        val sorted = search.sorted(listOf(app("Chrome", profile = ProfileKind.WORK), app("Chrome")))
+        assertEquals(listOf(ProfileKind.MAIN, ProfileKind.WORK), sorted.map { it.profile })
+    }
+
+    @Test
+    fun `gleicher Name - Haupt vor Klon vor Arbeit, egal in welcher Reihenfolge`() {
+        val apps = listOf(
+            app("Chrome", profile = ProfileKind.WORK),
+            app("Chrome", profile = ProfileKind.CLONE),
+            app("Chrome"),
+            app("Bank", profile = ProfileKind.CLONE),
+        )
+        val expected = listOf(ProfileKind.CLONE, ProfileKind.MAIN, ProfileKind.CLONE, ProfileKind.WORK)
+        assertEquals(expected, search.sorted(apps).map { it.profile })
+        assertEquals(expected, search.sorted(apps.reversed()).map { it.profile })
+        assertEquals(listOf("Bank", "Chrome", "Chrome", "Chrome"), search.sorted(apps).map { it.label })
     }
 
     @Test

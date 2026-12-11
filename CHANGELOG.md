@@ -10,3 +10,8 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 - Symbole: Das App-Menü zeigt die Symbole aus dem Icon-Pack Whicons; Apps ohne Whicons-Symbol erscheinen
   weiß (einfarbige Ebene der App, sonst ihre Silhouette). Symbole laden im Hintergrund und werden
   zwischengespeichert, Kalendersymbole zeigen den heutigen Tag (Schritt 02).
+- Bereiche und versteckte Apps: Das App-Menü ordnet die Apps nach Bereichen mit Überschrift; „Apps“ ist der
+  Standard, das Arbeitsprofil erscheint als „Geschäftlich“ (pausiert gedämpft). Langes Drücken ordnet eine App
+  einem Bereich zu, legt einen neuen an oder versteckt sie; „Versteckte Apps“ im Startmenü zeigt sie wieder.
+  Ab Android 15 werden Klon-Profile mit dem Hinweis „Klon“ gezeigt und private Profile ausgelassen. Alles
+  bleibt in `areas.json` auf dem Gerät gespeichert (Schritt 03).

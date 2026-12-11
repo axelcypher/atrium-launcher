@@ -10,7 +10,7 @@ class AppSearchEdgeCaseTest {
     private val search = AppSearch(Locale.GERMAN)
     private var n = 0
     private fun app(label: String, work: Boolean = false) =
-        AppEntry(AppKey("p.a${n++}", "Main", if (work) 10 else 0), label, work)
+        AppEntry(AppKey("p.a${n++}", "Main", if (work) 10 else 0), label, if (work) ProfileKind.WORK else ProfileKind.MAIN)
 
     @Test fun `sz in der Suche findet ss im Namen und umgekehrt`() {
         val apps = listOf(app("Strassenbahn"), app("Großhandel"))
@@ -34,7 +34,7 @@ class AppSearchEdgeCaseTest {
         val apps = listOf(app("Zoom"), app("Zeit", work = true), app("Zeit"))
         val r = search.filter(apps, "z")
         assertEquals(listOf("Zeit", "Zeit", "Zoom"), r.map { it.label })
-        assertEquals(listOf(false, true, false), r.map { it.isWork })
+        assertEquals(listOf(ProfileKind.MAIN, ProfileKind.WORK, ProfileKind.MAIN), r.map { it.profile })
     }
 
     @Test fun `Grossbuchstaben-Eszett und tuerkisches I`() {

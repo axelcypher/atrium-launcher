@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen), `AppSearch` (Sortierung und Suche), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` |
 
 ## Startbildschirm
 
@@ -19,7 +19,7 @@ Oberfläche mit Jetpack Compose.
   schließen über `BackHandler` in `LauncherScreen`, die Vorrang haben.
 - Die Home-Taste bei schon sichtbarem Atrium kommt als `onNewIntent` mit Kategorie HOME an und
   schließt alle Menüs (`LauncherViewModel.goHome`).
-- Zustand (App-Liste, Suchtext, offene Menüs) liegt im `LauncherViewModel`, die Oberfläche bekommt
+- Zustand (App-Liste, Bereiche, Suchtext, offene Menüs) liegt im `LauncherViewModel`, die Oberfläche bekommt
   ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
   Compose-Zustand (`mutableStateOf`), nicht Flow: Ein Textfeld mit asynchron nachgeliefertem Wert
   verliert beim schnellen Tippen Zeichen. Die Trefferliste (`shown`) rechnet im Hintergrund und darf
@@ -30,10 +30,19 @@ Oberfläche mit Jetpack Compose.
 ## Apps
 
 - `InstalledApps` liest über `LauncherApps.getActivityList` die startbaren Activities aller Profile
-  (`LauncherApps.profiles`: Hauptprofil, Arbeitsprofil). Atrium selbst fehlt in der Liste. Jedes
-  Profil außer dem eigenen gilt vorerst als Arbeitsprofil; Profilarten unterscheidet Schritt 03.
-  Ein Profil, das beim Lesen wegfällt, fehlt nur selbst; eine App, deren Name sich nicht als
-  Schlüssel schreiben lässt, fehlt nur selbst.
+  (`LauncherApps.profiles`). Atrium selbst fehlt in der Liste. Ein Profil, das beim Lesen wegfällt,
+  fehlt nur selbst; eine App, deren Name sich nicht als Schlüssel schreiben lässt, fehlt nur selbst.
+- **Profilarten** (`ProfileKind` in `AppEntry`): das eigene Profil ist `MAIN`. Ab Android 15 (API 35)
+  bestimmt `LauncherApps.getLauncherUserInfo(user).userType` die Art der übrigen Profile:
+  `USER_TYPE_PROFILE_MANAGED` ist Arbeit (`WORK`, Bereich „Geschäftlich“, Hinweis „Arbeit“),
+  `USER_TYPE_PROFILE_CLONE` ist Klon (`CLONE`, wie das Hauptprofil in den Bereichen, Hinweis „Klon“),
+  `USER_TYPE_PROFILE_PRIVATE` wird übersprungen (Atrium hat dafür keine Berechtigung und zeigt es nicht);
+  unbekannte Arten gelten wie das Hauptprofil (wie in Launcher3), ohne Auskunft (Profil gerade weg) fehlt
+  das Profil. Unter Android 15 ist jedes weitere Profil Arbeit. Bei gleichem Namen sortiert Atrium Haupt,
+  Klon, Arbeit.
+- **Pausiert:** `UserManager.isQuietModeEnabled(user)` bestimmt bei jedem Laden je Profil, ob es
+  pausiert ist (`InstalledApp.paused`); die Profil-Broadcasts unten laden neu. Apps eines pausierten
+  Profils bleiben sichtbar, aber gedämpft (docs/design.md).
 - Schlüssel einer App ist `AppKey(paket, klasse, profilnummer)`; die Profilnummer ist die
   Seriennummer aus `UserManager.getSerialNumberForUser` und bleibt über Neustarts gleich. Textform
   `paket/klasse#nummer` für spätere Einstellungen (versteckte Apps, Bereiche).
@@ -48,6 +57,76 @@ Oberfläche mit Jetpack Compose.
   letzten Laden geändert hat. Das Laden läuft im Hintergrund; viele Meldungen kurz hintereinander
   ergeben höchstens einen weiteren Ladevorgang (Kanal mit `CONFLATED`).
 - Paket-Sichtbarkeit: `<queries>` mit `MAIN`/`LAUNCHER` im Manifest, keine `QUERY_ALL_PACKAGES`.
+
+## Bereiche
+
+Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App in genau einem. Logik in
+`core` (`Areas`, `AreasJson`, `MenuContent`), Speicherung in `app` (`areas.AreaStore`).
+
+- **Modell** (`Areas`, unveränderlich, jede Änderung liefert einen neuen Wert): Liste der Bereiche
+  (`Area`: Kennung und Name) in fester Reihenfolge, Zuordnung `AppKey` → Kennung, Menge versteckter
+  `AppKey`s. Die Kennung ist stabil und unabhängig vom Namen (neu angelegt: zufällige UUID; gelesen:
+  1–64 Zeichen aus Buchstaben, Ziffern, `-`, `_`).
+- **„Apps“** (Kennung `apps`) ist der Standardbereich: Jede App ohne Zuordnung steht dort, eine Zuordnung
+  zu „Apps“ wird als „keine Zuordnung“ gespeichert. Er lässt sich umbenennen und verschieben, aber nicht
+  löschen; fehlt er in der Datei, steht er vorn.
+- **„Geschäftlich“** ergibt sich aus dem Arbeitsprofil (alle Apps mit `ProfileKind.WORK`), wird nicht
+  gespeichert und steht immer zuletzt; ohne Arbeitsprofil fehlt er. Apps lassen sich weder hinein- noch
+  herausschieben (im Menü fehlt „Bereich …“, `LauncherViewModel.assignArea` ignoriert sie). Der Name ist
+  als Bereichsname vergeben.
+- **Namen:** bereinigt (Unicode NFC, unsichtbare Formatzeichen außer ZWJ entfernt, Leerraum und
+  Steuerzeichen als ein Leerzeichen, ohne Rand), 1–40 Zeichen (Codepunkte), eindeutig ohne Rücksicht
+  auf Groß- und Kleinschreibung.
+- **Änderungen:** anlegen (hinten), umbenennen, löschen (die Apps fallen nach „Apps“), verschieben, App
+  zuordnen, verstecken, zeigen. Ungültiges (leerer, zu langer oder doppelter Name, unbekannte Kennung,
+  „Apps“ löschen, Position außerhalb) weisen sie mit `AreaError` ab, der Zustand bleibt gleich
+  (`AreaEdit`). Im App-Menü gibt es bisher nur zuordnen, anlegen (mit Zuordnung), verstecken und zeigen;
+  umbenennen, löschen und sortieren kommen in die Einstellungen (Schritt 08).
+- **Versteckte Apps** behalten ihren Bereich (beim Wiederzeigen stehen sie wieder dort), fehlen im Menü
+  und in der Suche und stehen in „Versteckte Apps“ (Eintrag im Startmenü). Auch Apps aus „Geschäftlich“
+  lassen sich verstecken.
+- **Verwaiste Einträge:** Zuordnungen und versteckte Apps zu Apps, die es gerade nicht gibt, bleiben
+  erhalten (die App kann zurückkommen) und stören nicht.
+- **Menü** (`MenuContent.of`): ohne Suche Abschnitte (`Areas.group`): die Bereiche in ihrer Reihenfolge,
+  darin die Apps alphabetisch (die App-Liste ist schon sortiert), versteckte Apps und leere Bereiche
+  weggelassen, „Geschäftlich“ zuletzt. Mit Suche keine Abschnitte, sondern die Treffer nach Güte
+  (`MenuContent.results`, auch für Enter), ohne versteckte Apps.
+- **Speicherform** (`AreasJson`): JSON mit Versionsfeld, Zuordnungen und versteckte Apps sortiert, Apps in
+  der Textform von `AppKey`. Beispiel (erfundene Pakete):
+
+  ```json
+  {
+    "version": 1,
+    "areas": [
+      { "id": "apps", "name": "Apps" },
+      { "id": "6f1c2a9e-0d1b-4c55-9a43-2f8f5b7d1e20", "name": "Medien" }
+    ],
+    "assignments": {
+      "org.example.mail/org.example.mail.MainActivity#0": "6f1c2a9e-0d1b-4c55-9a43-2f8f5b7d1e20"
+    },
+    "hidden": ["org.example.game/org.example.game.Start#0"]
+  }
+  ```
+
+  Lesen wirft nie: Unbekannte Felder zählen nicht, kaputte Einträge (falscher Typ, fehlendes Feld,
+  ungültige Kennung oder ungültiger Name, doppelte Kennung oder doppelter Name, Zuordnung zu unbekanntem
+  Bereich, kaputter `AppKey`) fallen einzeln weg (`Areas.of`). Eine kaputte Datei, eine fehlende oder
+  andere `version` ergibt `null` (`AreasJson.decode`); `AreaStore` geht dann leer weiter (nur „Apps“),
+  legt aber vorher eine Kopie `areas.json.broken-<Zeit>` daneben, damit die nächste Änderung die Datei
+  nicht unbesehen ersetzt (z. B. nach dem Zurückgehen auf eine ältere Version). Scheitert die Kopie,
+  speichert er in diesem Lauf nichts. Eine neue Fassung bekommt eine neue Nummer.
+  Der Import aus Nova (Schritt 10) baut über `Areas.of` oder die Änderungen denselben Zustand.
+- **Datei:** `areas.json` in `filesDir`, geschrieben von `AreaStore` über `android.util.AtomicFile`: erst in
+  die Nachbardatei `areas.json.new`, dann umbenennen; bricht das Schreiben ab, bleibt die vorige Fassung.
+  Lesen und Schreiben laufen auf `Dispatchers.IO`, nie gleichzeitig (Mutex). Die Datei ist von der
+  System-Sicherung ausgenommen (`data_extraction_rules.xml`), nichts verlässt das Gerät.
+- **Ablauf im `LauncherViewModel`:** Beim Start liest es zuerst die Datei, dann lädt es die App-Liste;
+  vorher zeigt das Menü keine App, es gibt also keine Änderung, die das Lesen überschriebe. Danach
+  schreibt genau ein Sammler des `StateFlow` jede neue Fassung (bei schnellen Änderungen nur die
+  neueste), eine nach der anderen; so überschreibt nie eine ältere Fassung eine neuere. Ein begonnenes
+  Schreiben läuft beim Schließen zu Ende (`NonCancellable`); eine Änderung, die der Sammler nicht mehr
+  abgeholt hat, schreibt `onCleared` über `AreaStore.writeDetached` nach. Die Abschnitte
+  rechnen im Hintergrund (`Dispatchers.Default`), wie die Suche.
 
 ## Symbole
 
@@ -123,7 +202,8 @@ alphabetisch:
 4. Die Suche steckt im Namen, Leerzeichen nicht mitgezählt („homeass“).
 
 Sortiert wird mit `java.text.Collator` in der Gerätesprache (Stärke SECONDARY: „Ärzte“ steht
-neben „Amazon“); bei gleichem Namen erst das Hauptprofil.
+neben „Amazon“); bei gleichem Namen nach Profil: Haupt, Klon, Arbeit. Versteckte Apps erscheinen nicht
+in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Güte (Abschnitt „Bereiche“).
 
 ## Berechtigungen
 
