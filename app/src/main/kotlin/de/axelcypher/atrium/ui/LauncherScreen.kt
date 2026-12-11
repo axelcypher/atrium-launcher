@@ -58,6 +58,8 @@ interface LauncherActions {
     fun goHome()
     fun setQuery(value: String)
     fun launch(app: InstalledApp, bounds: Rect?)
+    /** Enter im Suchfeld: startet den besten Treffer der aktuellen Suche, falls es einen gibt. */
+    fun launchBestMatch()
     fun showDetails(app: InstalledApp)
     fun changeWallpaper()
     fun chooseHomeApp()
@@ -83,6 +85,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 apps = state.apps,
                 query = state.query,
                 onQueryChange = actions::setQuery,
+                onGo = actions::launchBestMatch,
                 onLaunch = actions::launch,
                 onDetails = actions::showDetails,
                 onClose = actions::goHome,

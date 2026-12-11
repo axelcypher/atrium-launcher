@@ -20,20 +20,31 @@ Oberfläche mit Jetpack Compose.
 - Die Home-Taste bei schon sichtbarem Atrium kommt als `onNewIntent` mit Kategorie HOME an und
   schließt alle Menüs (`LauncherViewModel.goHome`).
 - Zustand (App-Liste, Suchtext, offene Menüs) liegt im `LauncherViewModel`, die Oberfläche bekommt
-  ihn als `LauncherState` und meldet alles über `LauncherActions` zurück.
+  ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
+  Compose-Zustand (`mutableStateOf`), nicht Flow: Ein Textfeld mit asynchron nachgeliefertem Wert
+  verliert beim schnellen Tippen Zeichen. Die Trefferliste (`shown`) rechnet im Hintergrund und darf
+  dem Text kurz nachlaufen; Enter rechnet deshalb den besten Treffer frisch (`bestMatch`).
+- Die Suche wird geleert, wenn das App-Menü ganz ausgeblendet ist (`onDispose`), nicht schon beim
+  Schließen; sonst spränge die Liste während der Ausblend-Animation.
 
 ## Apps
 
 - `InstalledApps` liest über `LauncherApps.getActivityList` die startbaren Activities aller Profile
-  (`LauncherApps.profiles`: Hauptprofil, Arbeitsprofil). Atrium selbst fehlt in der Liste.
+  (`LauncherApps.profiles`: Hauptprofil, Arbeitsprofil). Atrium selbst fehlt in der Liste. Jedes
+  Profil außer dem eigenen gilt vorerst als Arbeitsprofil; Profilarten unterscheidet Schritt 03.
+  Ein Profil, das beim Lesen wegfällt, fehlt nur selbst; eine App, deren Name sich nicht als
+  Schlüssel schreiben lässt, fehlt nur selbst.
 - Schlüssel einer App ist `AppKey(paket, klasse, profilnummer)`; die Profilnummer ist die
   Seriennummer aus `UserManager.getSerialNumberForUser` und bleibt über Neustarts gleich. Textform
   `paket/klasse#nummer` für spätere Einstellungen (versteckte Apps, Bereiche).
 - Gestartet wird über `LauncherApps.startMainActivity` (auch für das Arbeitsprofil), die App-Info
-  über `startAppDetailsActivity`. Lehnt das System ab (App weg, Arbeitsprofil pausiert), zeigt Atrium
-  eine kurze Meldung.
+  über `startAppDetailsActivity`. Lehnt das System ab (App gerade entfernt), zeigt Atrium eine kurze
+  Meldung. Bei pausiertem Arbeitsprofil fragt meist das System selbst, ob es eingeschaltet werden
+  soll; die Meldung von Atrium ist dann nur der Rückfall.
 - Neu geladen wird beim Start, bei jeder Meldung von `LauncherApps.Callback` (installiert, entfernt,
-  geändert, verfügbar, nicht verfügbar) und in `onStart`, wenn sich die Gerätesprache seit dem
+  geändert, verfügbar, nicht verfügbar), bei den Profil-Broadcasts `ACTION_MANAGED_PROFILE_ADDED`,
+  `_REMOVED`, `_AVAILABLE`, `_UNAVAILABLE` und `_UNLOCKED` (nur für das System sichtbar
+  registriert) und in `onStart`, wenn sich die Gerätesprache seit dem
   letzten Laden geändert hat. Das Laden läuft im Hintergrund; viele Meldungen kurz hintereinander
   ergeben höchstens einen weiteren Ladevorgang (Kanal mit `CONFLATED`).
 - Paket-Sichtbarkeit: `<queries>` mit `MAIN`/`LAUNCHER` im Manifest, keine `QUERY_ALL_PACKAGES`.

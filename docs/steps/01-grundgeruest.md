@@ -1,6 +1,6 @@
 # 01 – Grundgerüst
 
-Status: in Arbeit
+Status: abgenommen (Review 8.8, Versuch 1)
 Abhängig von: keine
 Komplexität: einfach
 

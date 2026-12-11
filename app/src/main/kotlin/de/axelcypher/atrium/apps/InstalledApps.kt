@@ -50,11 +50,17 @@ class InstalledApps(context: Context) {
         if (serial < 0) return emptyList()
         return launcherApps.getActivityList(null, user)
             .filter { it.componentName.packageName != context.packageName }
-            .map { info ->
+            .mapNotNull { info ->
                 val component = info.componentName
+                // Ein Name, der sich nicht als Schlüssel schreiben lässt, kostet nur diese eine App, nicht das Profil.
+                val key = try {
+                    AppKey(component.packageName, component.className, serial)
+                } catch (_: IllegalArgumentException) {
+                    return@mapNotNull null
+                }
                 InstalledApp(
                     entry = AppEntry(
-                        key = AppKey(component.packageName, component.className, serial),
+                        key = key,
                         label = info.label?.toString()?.trim().orEmpty().ifEmpty { component.packageName },
                         isWork = isWork,
                     ),

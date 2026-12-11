@@ -30,6 +30,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,12 +74,16 @@ fun AppMenu(
     apps: List<InstalledApp>,
     query: String,
     onQueryChange: (String) -> Unit,
+    onGo: () -> Unit,
     onLaunch: (InstalledApp, Rect?) -> Unit,
     onDetails: (InstalledApp) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val close by rememberUpdatedState(onClose)
+    val queryChange by rememberUpdatedState(onQueryChange)
+    // Erst leeren, wenn das Menü ganz ausgeblendet ist: sonst springt die Liste während der Animation.
+    DisposableEffect(Unit) { onDispose { queryChange("") } }
     val pullPx = with(LocalDensity.current) { PULL_TO_CLOSE.toPx() }
     val pullToClose = remember(pullPx) {
         object : NestedScrollConnection {
@@ -115,7 +120,7 @@ fun AppMenu(
             value = query,
             onValueChange = onQueryChange,
             // Enter startet den besten Treffer, aber nur bei echter Suche (sonst wäre es irgendeine App).
-            onGo = { if (query.isNotBlank()) apps.firstOrNull()?.let { onLaunch(it, null) } },
+            onGo = onGo,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )
         if (apps.isEmpty() && query.isNotBlank()) {

@@ -36,7 +36,11 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 
 | Thema | Versuch | Note | Ergebnis | Bericht |
 |-------|---------|------|----------|---------|
+| 01-grundgeruest | 1 | 8.8 | bestanden | [01-grundgeruest-attempt-1.md](01-grundgeruest-attempt-1.md) |
 
 ## Offene Punkte
 
-- Keine.
+- 01-grundgeruest: R3 (Profilarten, jedes weitere Profil gilt als Arbeit) ist nach Schritt 03
+  verschoben; R7 (Tests für `LauncherViewModel`) offen, bis die App Unit-Tests mit Android-Klassen
+  bekommt. R1, R2, R4, R5, R6 und R8 sind behoben, die Review-Tests stehen in
+  `core/src/test` (`AppSearchEdgeCaseTest`).

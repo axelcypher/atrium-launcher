@@ -30,10 +30,16 @@ class MainActivity : ComponentActivity() {
         override fun openHomeMenu() = model.openHomeMenu()
         override fun closeHomeMenu() = model.closeHomeMenu()
         override fun goHome() = model.goHome()
-        override fun setQuery(value: String) = model.setQuery(value)
+        override fun setQuery(value: String) {
+            model.query = value
+        }
 
         override fun launch(app: InstalledApp, bounds: Rect?) {
             if (!model.launch(app, bounds)) toast(getString(R.string.launch_failed, app.entry.label))
+        }
+
+        override fun launchBestMatch() {
+            model.bestMatch()?.let { launch(it, null) }
         }
 
         override fun showDetails(app: InstalledApp) {
@@ -59,14 +65,13 @@ class MainActivity : ComponentActivity() {
         val versionLabel = getString(R.string.version_label, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
         setContent {
             val apps by model.shown.collectAsStateWithLifecycle()
-            val query by model.query.collectAsStateWithLifecycle()
             val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
             val homeMenuOpen by model.homeMenuOpen.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
                         apps = apps,
-                        query = query,
+                        query = model.query,
                         menuOpen = menuOpen,
                         homeMenuOpen = homeMenuOpen,
                         versionLabel = versionLabel,
