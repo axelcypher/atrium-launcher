@@ -22,8 +22,9 @@ Oberfläche mit Jetpack Compose.
 - Zustand (App-Liste, Bereiche, Suchtext, offene Menüs) liegt im `LauncherViewModel`, die Oberfläche bekommt
   ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
   Compose-Zustand (`mutableStateOf`), nicht Flow: Ein Textfeld mit asynchron nachgeliefertem Wert
-  verliert beim schnellen Tippen Zeichen. Die Trefferliste (`shown`) rechnet im Hintergrund und darf
-  dem Text kurz nachlaufen; Enter rechnet deshalb den besten Treffer frisch (`bestMatch`).
+  verliert beim schnellen Tippen Zeichen. Der Inhalt des Menüs (`menu`, `MenuContent`: ohne Suche
+  Abschnitte, mit Suche Treffer) rechnet im Hintergrund und darf dem Text kurz nachlaufen; Enter
+  rechnet deshalb den besten Treffer frisch (`bestMatch`).
 - Die Suche wird geleert, wenn das App-Menü ganz ausgeblendet ist (`onDispose`), nicht schon beim
   Schließen; sonst spränge die Liste während der Ausblend-Animation.
 
@@ -33,7 +34,8 @@ Oberfläche mit Jetpack Compose.
   (`LauncherApps.profiles`). Atrium selbst fehlt in der Liste. Ein Profil, das beim Lesen wegfällt,
   fehlt nur selbst; eine App, deren Name sich nicht als Schlüssel schreiben lässt, fehlt nur selbst.
 - **Profilarten** (`ProfileKind` in `AppEntry`): das eigene Profil ist `MAIN`. Ab Android 15 (API 35)
-  bestimmt `LauncherApps.getLauncherUserInfo(user).userType` die Art der übrigen Profile:
+  bestimmt `LauncherApps.getLauncherUserInfo(user).userType` die Art der übrigen Profile
+  (`ProfileTypes.kindOf` in `core`; ein Test in `app` gleicht die Werte mit `UserManager` ab):
   `USER_TYPE_PROFILE_MANAGED` ist Arbeit (`WORK`, Bereich „Geschäftlich“, Hinweis „Arbeit“),
   `USER_TYPE_PROFILE_CLONE` ist Klon (`CLONE`, wie das Hauptprofil in den Bereichen, Hinweis „Klon“),
   `USER_TYPE_PROFILE_PRIVATE` wird übersprungen (Atrium hat dafür keine Berechtigung und zeigt es nicht);
@@ -113,12 +115,13 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   Bereich, kaputter `AppKey`) fallen einzeln weg (`Areas.of`). Eine kaputte Datei, eine fehlende oder
   andere `version` ergibt `null` (`AreasJson.decode`); `AreaStore` geht dann leer weiter (nur „Apps“),
   legt aber vorher eine Kopie `areas.json.broken-<Zeit>` daneben, damit die nächste Änderung die Datei
-  nicht unbesehen ersetzt (z. B. nach dem Zurückgehen auf eine ältere Version). Scheitert die Kopie,
-  speichert er in diesem Lauf nichts. Eine neue Fassung bekommt eine neue Nummer.
+  nicht unbesehen ersetzt (z. B. nach dem Zurückgehen auf eine ältere Version). Gleiche Kopien entstehen
+  nicht doppelt, es bleiben höchstens drei. Scheitert die Kopie, speichert er in diesem Prozess nichts. Eine neue Fassung bekommt eine neue Nummer.
   Der Import aus Nova (Schritt 10) baut über `Areas.of` oder die Änderungen denselben Zustand.
 - **Datei:** `areas.json` in `filesDir`, geschrieben von `AreaStore` über `android.util.AtomicFile`: erst in
   die Nachbardatei `areas.json.new`, dann umbenennen; bricht das Schreiben ab, bleibt die vorige Fassung.
-  Lesen und Schreiben laufen auf `Dispatchers.IO`, nie gleichzeitig (Mutex). Die Datei ist von der
+  Lesen und Schreiben laufen auf `Dispatchers.IO`, nie gleichzeitig (ein Mutex für den ganzen Prozess,
+  auch wenn ein neues ViewModel liest, während das alte noch schreibt). Die Datei ist von der
   System-Sicherung ausgenommen (`data_extraction_rules.xml`), nichts verlässt das Gerät.
 - **Ablauf im `LauncherViewModel`:** Beim Start liest es zuerst die Datei, dann lädt es die App-Liste;
   vorher zeigt das Menü keine App, es gibt also keine Änderung, die das Lesen überschriebe. Danach

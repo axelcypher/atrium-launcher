@@ -52,6 +52,27 @@ public enum class ProfileKind {
 }
 
 /**
+ * Profilarten nach `LauncherUserInfo.userType` (ab Android 15); die Werte sind die von `UserManager.USER_TYPE_PROFILE_*`.
+ */
+public object ProfileTypes {
+    public const val MANAGED: String = "android.os.usertype.profile.MANAGED"
+    public const val CLONE: String = "android.os.usertype.profile.CLONE"
+    public const val PRIVATE: String = "android.os.usertype.profile.PRIVATE"
+
+    /**
+     * Art eines weiteren Profils (nicht des eigenen) mit [userType]; `null`, wenn es fehlen soll. Nur ein verwaltetes
+     * Profil ist Arbeit, ein Klon-Profil gilt als Klon, ein privates wird übersprungen (Atrium hat dafür keine
+     * Berechtigung), unbekannte Arten gelten wie das Hauptprofil.
+     */
+    public fun kindOf(userType: String): ProfileKind? = when (userType) {
+        MANAGED -> ProfileKind.WORK
+        CLONE -> ProfileKind.CLONE
+        PRIVATE -> null
+        else -> ProfileKind.MAIN
+    }
+}
+
+/**
  * Eine App, wie Launcher-Menü und Suche sie sehen.
  *
  * @property label angezeigter Name (aus dem System, in der Sprache des Geräts)

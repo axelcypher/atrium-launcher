@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import de.axelcypher.atrium.core.AppEntry
 import de.axelcypher.atrium.core.AppKey
 import de.axelcypher.atrium.core.ProfileKind
+import de.axelcypher.atrium.core.ProfileTypes
 
 /**
  * Eine startbare Activity mit allem, was zum Starten nötig ist.
@@ -57,20 +58,14 @@ class InstalledApps(context: Context) {
     }
 
     /**
-     * Art des Profils [user]; `null`, wenn es fehlen soll. Ab Android 15 sagt `LauncherUserInfo.userType` die Art:
-     * nur ein verwaltetes Profil ist Arbeit, ein Klon-Profil gilt als Klon, ein privates Profil wird übersprungen
-     * (Atrium hat dafür keine Berechtigung), unbekannte Arten gelten wie das Hauptprofil. Ohne Auskunft (Profil
-     * schon weg) fehlt das Profil. Vor Android 15 ist jedes weitere Profil Arbeit.
+     * Art des Profils [user]; `null`, wenn es fehlen soll. Ab Android 15 nach `LauncherUserInfo.userType`
+     * ([ProfileTypes.kindOf]); ohne Auskunft (Profil schon weg) fehlt das Profil. Vor Android 15 ist jedes weitere
+     * Profil Arbeit.
      */
     private fun profileKind(user: UserHandle, own: UserHandle): ProfileKind? {
         if (user == own) return ProfileKind.MAIN
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return ProfileKind.WORK
-        return when (launcherApps.getLauncherUserInfo(user)?.userType ?: return null) {
-            UserManager.USER_TYPE_PROFILE_MANAGED -> ProfileKind.WORK
-            UserManager.USER_TYPE_PROFILE_CLONE -> ProfileKind.CLONE
-            UserManager.USER_TYPE_PROFILE_PRIVATE -> null
-            else -> ProfileKind.MAIN
-        }
+        return ProfileTypes.kindOf(launcherApps.getLauncherUserInfo(user)?.userType ?: return null)
     }
 
     private fun loadProfile(user: UserHandle, kind: ProfileKind, paused: Boolean): List<InstalledApp> {

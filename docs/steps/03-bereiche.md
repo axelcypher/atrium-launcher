@@ -1,6 +1,6 @@
 # 03 – Bereiche und versteckte Apps
 
-Status: in Arbeit
+Status: bestanden (Review 8.9, Versuch 1)
 Abhängig von: 01, 02
 Komplexität: komplex
 

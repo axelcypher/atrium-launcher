@@ -187,14 +187,16 @@ public class Areas private constructor(
 
         private val ID = Regex("[A-Za-z0-9_-]{1,64}")
         private val SPACES = Regex("[\\p{Z}\\p{Cc}]+")
-        private val INVISIBLE = Regex("[\\p{Cf}&&[^\\u200D]]+") // ohne ZWJ, der Emoji-Folgen zusammenhält
+        // Unsichtbare Zeichen ohne Aufgabe in der Schrift: weiches Trennzeichen, Null-Breite-Leerzeichen, Wortverbinder,
+        // Richtungssteuerung, BOM. ZWJ, ZWNJ und die Tag-Zeichen von Flaggen bleiben, sie gehören zur Schreibung.
+        private val INVISIBLE = Regex("[\\u00AD\\u061C\\u200B\\u200E\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF]+")
 
         /** Nur der Standardbereich, nichts zugeordnet, nichts versteckt. */
         public val EMPTY: Areas = Areas(listOf(Area(DEFAULT_ID, DEFAULT_NAME)), emptyMap(), emptySet())
 
         /**
-         * Bereinigter Name: Unicode NFC, unsichtbare Formatzeichen (z. B. Null-Breite-Leerzeichen) entfernt, Leerraum
-         * und Steuerzeichen als ein Leerzeichen, ohne Rand.
+         * Bereinigter Name: Unicode NFC, unsichtbare Zeichen ohne Aufgabe in der Schrift (z. B. Null-Breite-Leerzeichen,
+         * Richtungssteuerung) entfernt, Leerraum und Steuerzeichen als ein Leerzeichen, ohne Rand.
          */
         public fun cleanName(name: String): String =
             Normalizer.normalize(name, Normalizer.Form.NFC).replace(INVISIBLE, "").replace(SPACES, " ").trim()
@@ -227,8 +229,17 @@ public class Areas private constructor(
             return Areas(result, assignments.filterValues { it != DEFAULT_ID && it in ids }, hidden.toSet())
         }
 
+        // Sichtbar ist alles außer Formatzeichen (ZWJ, Tag-Zeichen), Zeichen, die sich nur an andere hängen
+        // (Variantenselektoren, Akzente), Steuerzeichen und Leerraum.
+        private fun isVisible(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
+            Character.FORMAT, Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.CONTROL,
+            Character.SPACE_SEPARATOR, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR, Character.UNASSIGNED,
+            -> false
+            else -> true
+        }
+
         private fun nameError(clean: String, existing: List<Area>, exceptId: String?): AreaError? = when {
-            clean.isEmpty() -> AreaError.EMPTY_NAME
+            clean.codePoints().noneMatch(::isVisible) -> AreaError.EMPTY_NAME
             clean.codePointCount(0, clean.length) > MAX_NAME_LENGTH -> AreaError.NAME_TOO_LONG
             clean.equals(WORK_NAME, ignoreCase = true) -> AreaError.DUPLICATE_NAME
             existing.any { it.id != exceptId && it.name.equals(clean, ignoreCase = true) } -> AreaError.DUPLICATE_NAME

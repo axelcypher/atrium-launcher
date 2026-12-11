@@ -28,18 +28,17 @@ import java.io.IOException
  *
  * Eine Datei, die sich nicht lesen lässt (Lesefehler, kaputt, andere Fassung, z. B. nach dem Zurückgehen auf eine
  * ältere Version), wird nie unbesehen überschrieben: [read] legt erst eine Kopie `areas.json.broken-<Zeit>` daneben.
- * Gelingt die Kopie nicht, speichert diese Instanz nichts mehr, damit der nächste Start es erneut versuchen kann.
+ * Gleiche Kopien entstehen nicht doppelt, es bleiben höchstens [MAX_COPIES]. Gelingt die Kopie nicht, wird in diesem
+ * Prozess nichts mehr gespeichert, damit der nächste Start es erneut versuchen kann.
+ *
+ * Sperre und dieser Schalter gelten für den ganzen Prozess, nicht je Instanz: Ein neues ViewModel (Activity neu
+ * erzeugt) liest so nie, während das alte noch schreibt.
  */
 class AreaStore(context: Context) {
     private val context: Context = context.applicationContext
-    private val lock = Mutex()
-    private val detached = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Erst im Hintergrund anlegen: filesDir kann beim ersten Aufruf den Ordner anlegen (Plattenzugriff).
     private val file: AtomicFile by lazy { AtomicFile(File(this.context.filesDir, FILE_NAME)) }
-
-    // Nur unter lock: false, wenn eine unlesbare Datei nicht gesichert werden konnte.
-    private var writable = true
 
     /** Gespeicherter Zustand; ohne Datei oder bei unlesbarer Datei [Areas.EMPTY], nie eine Ausnahme. */
     suspend fun read(): Areas = lock.withLock {
@@ -92,13 +91,22 @@ class AreaStore(context: Context) {
         detached.launch { write(areas) }
     }
 
-    // Kopie der unlesbaren Datei neben das Original, bevor eine spätere Änderung sie ersetzt.
+    // Kopie der unlesbaren Datei neben das Original, bevor eine spätere Änderung sie ersetzt. Nur unter lock.
     private fun keepUnreadable() {
         val source = file.baseFile
-        val copy = File(source.parentFile, "$FILE_NAME.broken-${System.currentTimeMillis()}")
+        val dir = source.parentFile ?: run {
+            writable = false
+            return
+        }
         writable = try {
-            source.copyTo(copy)
-            Log.w(TAG, "Unlesbare Bereiche gesichert als ${copy.name}, es geht leer weiter")
+            val bytes = source.readBytes()
+            val copies = dir.listFiles { f -> f.name.startsWith(COPY_PREFIX) }.orEmpty().sortedBy { it.name }
+            if (copies.none { it.readBytes().contentEquals(bytes) }) {
+                copies.dropLast(MAX_COPIES - 1).forEach { it.delete() }
+                val copy = File(dir, COPY_PREFIX + System.currentTimeMillis())
+                copy.writeBytes(bytes)
+                Log.w(TAG, "Unlesbare Bereiche gesichert als ${copy.name}, es geht leer weiter")
+            }
             true
         } catch (e: IOException) {
             Log.w(TAG, "Unlesbare Bereiche nicht gesichert, es wird nicht gespeichert", e)
@@ -109,5 +117,14 @@ class AreaStore(context: Context) {
     private companion object {
         const val TAG = "Atrium"
         const val FILE_NAME = "areas.json"
+        const val COPY_PREFIX = "$FILE_NAME.broken-"
+        const val MAX_COPIES = 3
+
+        // Für den ganzen Prozess (siehe Klassenbeschreibung).
+        val lock = Mutex()
+        val detached = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        // Nur unter lock: false, wenn eine unlesbare Datei nicht gesichert werden konnte.
+        var writable = true
     }
 }
