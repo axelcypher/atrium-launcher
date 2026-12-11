@@ -1,6 +1,6 @@
 # 02 – Symbole
 
-Status: in Arbeit
+Status: bestanden (Review 9.0, Versuch 1)
 Abhängig von: 01
 Komplexität: komplex
 

@@ -24,7 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.job
+import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
 
 /**
@@ -56,9 +56,12 @@ data class IconSource(private val icons: AppIcons, val day: Int, val generation:
  * noch nicht läuft. Fertige Symbole liegen in einem [LruCache], bis [reload] ihn leert.
  */
 class AppIcons(context: Context, private val scope: CoroutineScope) {
+    private val context: Context = context.applicationContext
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val packs = IconPacks(context)
-    private val density = context.resources.displayMetrics.densityDpi
+
+    /** Bei jedem Zeichnen neu gelesen: Eine geänderte Anzeigegröße gilt ab dem nächsten Symbol. */
+    private val density: Int get() = context.resources.displayMetrics.densityDpi
 
     /** Schützt [pack], [generation], [running] und den Zugriff auf [cache] samt Schlüssel. */
     private val lock = Any()
@@ -69,9 +72,15 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         override fun sizeOf(key: IconKey, value: Bitmap) = value.allocationByteCount
     }
 
-    /** Ein laufender Ladevorgang und wie viele Zeilen auf ihn warten (nur unter [lock] ändern). */
-    private class Running(val task: Deferred<Bitmap?>) {
+    /**
+     * Ein Ladevorgang, wie viele Zeilen auf ihn warten und ob er schon zeichnet (alles nur unter [lock] ändern).
+     * Ein Vorgang, der schon zeichnet, bleibt stehen, auch wenn niemand mehr wartet: Abbrechen hielte das
+     * Zeichnen nicht an, und kommt die Zeile zurück, wartet sie auf ihn statt einen zweiten zu starten.
+     */
+    private class Running {
+        lateinit var task: Deferred<Bitmap?>
         var waiters = 0
+        var started = false
     }
 
     /** Schlüssel im Zwischenspeicher; [day] nur bei Kalendersymbolen, sonst 0. */
@@ -93,6 +102,8 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         synchronized(lock) {
             pack = next
             generation++
+            // Was noch nicht zeichnet, fällt weg; die Zeilen laden mit dem neuen Ladestand ohnehin neu.
+            running.values.forEach { if (!it.started) it.task.cancel() }
             running.clear()
             cache.evictAll()
             return generation
@@ -109,17 +120,17 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         synchronized(lock) {
             key = keyOf(app, sizePx, day)
             cache.get(key)?.let { return it }
-            entry = running.getOrPut(key) { Running(start(key, app, pack, generation)) }
+            entry = running.getOrPut(key) { start(key, app, pack, generation) }
             entry.waiters++
         }
         try {
             return entry.task.await()
         } catch (e: CancellationException) {
-            // Zeile weggescrollt: Wartet niemand mehr, den Ladevorgang abbrechen. Hat er noch nicht begonnen
-            // (schnelles Scrollen, Warteschlange voll), läuft er gar nicht erst; die sichtbaren kommen schneller dran.
+            // Zeile weggescrollt: Wartet niemand mehr und zeichnet der Vorgang noch nicht (schnelles Scrollen,
+            // Warteschlange voll), läuft er gar nicht erst; die sichtbaren Zeilen kommen schneller dran.
             synchronized(lock) {
                 entry.waiters--
-                if (entry.waiters == 0 && running[key] === entry) {
+                if (entry.waiters == 0 && !entry.started && running[key] === entry) {
                     running.remove(key)
                     entry.task.cancel()
                 }
@@ -135,19 +146,27 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
     }
 
     /**
-     * Nur unter [lock]. Der Ladevorgang gehört [scope], nicht dem Aufrufer; abgebrochen wird er nur über [load],
-     * wenn niemand mehr wartet.
+     * Nur unter [lock]. Der Ladevorgang gehört [scope], nicht dem Aufrufer; abgebrochen wird er nur über [load]
+     * oder [reload], und nur solange er noch nicht zeichnet.
      */
-    private fun start(key: IconKey, app: InstalledApp, pack: IconPack?, startedIn: Int): Deferred<Bitmap?> =
-        scope.async(RENDER) {
-            val self = coroutineContext.job
+    private fun start(key: IconKey, app: InstalledApp, pack: IconPack?, startedIn: Int): Running {
+        val entry = Running()
+        // Der Block wartet zuerst auf [lock], den der Aufrufer hält; task ist also gesetzt, bevor er sie braucht.
+        entry.task = scope.async(RENDER) {
+            synchronized(lock) {
+                ensureActive() // knapp vorher abgebrochen: nicht mehr zeichnen
+                entry.started = true
+            }
             var bitmap: Bitmap? = null
             try {
                 bitmap = try {
                     render(app, pack, key.sizePx, key.day)
-                } catch (e: OutOfMemoryError) {
-                    // Riesiges Drawable in Pack oder App: diese eine App ohne Symbol, kein Absturz beim Warten.
-                    Log.w(TAG, "Symbol zu groß: ${app.component.packageName}", e)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // Fremde Ressourcen (riesiges Drawable, kaputte Datei, z. B. OutOfMemoryError oder
+                    // StackOverflowError): diese eine App ohne Symbol, kein Absturz in der wartenden Zeile.
+                    Log.w(TAG, "Symbol nicht zeichenbar: ${app.component.packageName}", e)
                     null
                 }
                 bitmap
@@ -155,12 +174,14 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
                 synchronized(lock) {
                     // Nach reload gehört der Schlüssel schon einem neuen Ladevorgang; dann nichts anfassen.
                     if (generation == startedIn) {
-                        if (running[key]?.task === self) running.remove(key)
+                        if (running[key] === entry) running.remove(key)
                         bitmap?.let { cache.put(key, it) }
                     }
                 }
             }
         }
+        return entry
+    }
 
     private fun render(app: InstalledApp, pack: IconPack?, sizePx: Int, day: Int): Bitmap? {
         if (pack != null) attempt(app) { packIcon(app, pack, sizePx, day) }?.let { return it }
@@ -253,7 +274,7 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         /** Anteil des Felds, den weiße Symbole füllen (docs/design.md). */
         const val GLYPH_FILL = 0.8f
 
-        /** Höchstens ein Achtel des Heaps für Symbole; bei 40 dp sind das Tausende. */
+        /** Höchstens ein Achtel des Heaps für Symbole; bei 40 dp und 420 dpi rund 750, bei 640 dpi rund 320. */
         val CACHE_BYTES = (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
         /** Zwei Threads: genug für flüssiges Scrollen, Suche und Oberfläche behalten Luft. */

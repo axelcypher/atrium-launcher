@@ -95,9 +95,11 @@ Profil-Abzeichen.
 - **Laden:** nur im Hintergrund, auf höchstens zwei Threads (`Dispatchers.Default.limitedParallelism(2)`).
   Gleichzeitige Anfragen desselben Schlüssels teilen sich einen laufenden Ladevorgang (Map der laufenden
   `Deferred` mit Zahl der Wartenden); er gehört dem `viewModelScope`. Wartet keine Zeile mehr
-  (weggescrollt), wird er abgebrochen; hat er noch nicht begonnen, läuft er gar nicht, so kommen nach
-  schnellem Scrollen die sichtbaren Zeilen sofort dran. Ein `OutOfMemoryError` beim Zeichnen (riesiges
-  Drawable) kostet nur das Symbol dieser App.
+  (weggescrollt) und zeichnet er noch nicht, wird er abgebrochen, so kommen nach schnellem Scrollen die
+  sichtbaren Zeilen sofort dran; zeichnet er schon, läuft er zu Ende und landet im Speicher, und eine
+  zurückkehrende Zeile wartet auf ihn. `reload` bricht ebenso alle noch nicht zeichnenden Vorgänge ab.
+  Jeder Fehler beim Zeichnen, auch ein `Error` wie `OutOfMemoryError` (riesiges Drawable), kostet nur das
+  Symbol dieser App. Die Bildschirmdichte wird bei jedem Zeichnen neu gelesen (Anzeigegröße geändert).
 - **Kaputtes Pack:** Wirft das Lesen des Packs (z. B. mitten im Update), geht es vorerst ohne Pack
   weiter (alles weiß); die App-Liste lädt trotzdem. Das Update meldet sich als App-Änderung und lädt neu.
 - **Oberfläche:** `LauncherState.icons` ist eine `IconSource` (Lader, Tag, Ladestand). Jede Zeile lädt ihr

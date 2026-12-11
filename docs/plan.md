@@ -35,7 +35,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | Nr. | Schritt | Inhalt | Abhängig von | Status |
 | --- | --- | --- | --- | --- |
 | 01 | [Grundgerüst](steps/01-grundgeruest.md) | Startbildschirm-Activity, Hintergrundbild, App-Liste aller Profile mit Suche, App starten und App-Info, Startmenü, CI | – | abgenommen (8.8) |
-| 02 | [Symbole](steps/02-symbole.md) | Whicons als Icon-Pack (`appfilter.xml`), sonst einfarbige Ebene der App in Weiß, sonst weiße Silhouette; Zwischenspeicher | 01 | in Arbeit |
+| 02 | [Symbole](steps/02-symbole.md) | Whicons als Icon-Pack (`appfilter.xml`), sonst einfarbige Ebene der App in Weiß, sonst weiße Silhouette; Zwischenspeicher | 01 | bestanden (9.0) |
 | 03 | Bereiche und versteckte Apps | Zuordnung App → Bereich, Standard-Bereiche aus den Entwürfen, Apps verstecken und wieder zeigen, Arbeitsprofil als „Geschäftlich“ (auch pausiert), Profilarten unterscheiden (ab Android 15 `LauncherUserInfo.userType`: Arbeits-, Klon-, privates Profil; bisher gilt jedes weitere Profil als Arbeit), Speicherung | 01 | offen |
 | 04 | Layouts des App-Menüs | 1b, 1c, 4c links und 4c rechts, Auswahl in den Einstellungen | 02, 03 | offen |
 | 05 | Startseite | Datum und Uhrzeit in Hiragana (Logik in `core`), Schnellzugriffe, Dock 2 × 5, einstellbare Apps; Datumswechsel auch bei sichtbarem Startbildschirm (dann auch Tag der Kalendersymbole, bisher nur in `onStart`) | 02 | offen |
