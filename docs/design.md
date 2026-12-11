@@ -50,8 +50,8 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 | Schrift | Datum und Uhrzeit in der japanischen Systemschrift (Sprache des Texts Japanisch), Weiß |
 | Schatten | Text: Schwarz 85 %, 1 nach unten, Weichzeichnung 3. Symbole und „+“: schwarz gefärbte, weichgezeichnete Kopie darunter (2 weich, 1 nach unten, 80 %) |
 | Auswahl-Liste „App wählen …“ | wie „Versteckte Apps“ (Abdunklung, Zeilen 56), Suchfeld oben wie in 1b statt Titel |
-| Kalender-Listen | oben 456, links und rechts 26; oben ganztägige Termine (höchstens 3), darunter mit Uhrzeit (höchstens 5), 12 Abstand |
-| Zeile eines Termins | 19 hoch, 13.5 sp; drei Spalten mit 8 Abstand: Wochentag kurz (30 breit), Datum `TT/MM` (ganztägig) bzw. Uhrzeit `HH:mm` (44 breit, Ziffern gleich breit), Titel halbfett in einer Zeile mit „…“ |
+| Kalender-Listen | oben 456, links und rechts 26; oben ganztägige Termine (höchstens 3), darunter mit Uhrzeit (höchstens 5), 12 Abstand; mindestens 16 über dem Dock und 8 neben den Spalten der Uhrzeit |
+| Zeile eines Termins | 19 hoch, 13.5 sp; drei Spalten mit 8 Abstand: Wochentag kurz (30 breit), Datum `TT/MM` (ganztägig) bzw. Uhrzeit `HH:mm` (44 breit, Ziffern gleich breit; beide Breiten wachsen mit der Schrift), Titel halbfett in einer Zeile mit „…“ |
 | Farben der Listen | Wochentag und Datum bzw. Uhrzeit `#E8E8E8`, Titel Weiß; Textschatten wie bei Datum und Uhrzeit |
 | „Kalender freigeben“ | an der Stelle der Listen eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
 
@@ -93,5 +93,6 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   gerade nicht öffnen“), langes Drücken öffnet wie neben den Plätzen das Startmenü, Wischen nach oben das App-Menü.
   Bedienungshilfen lesen eine Zeile als Wochentag ausgeschrieben, Datum bzw. Uhrzeit und Titel vor, Tippen heißt dort
   „Termin öffnen“. Ohne Berechtigung steht dort „Kalender freigeben“; Tippen fragt (System-Dialog) bzw. öffnet die
-  App-Info, wenn das System nicht mehr fragt.
+  App-Info, wenn das System nicht mehr fragt. Wenig Platz (kleines Gerät, große Schrift): Die Listen rücken nach oben,
+  bis sie 16 über dem Dock enden; was dann nicht passt, entfällt. Neben einer langen Uhrzeit enden die Zeilen vor ihr.
 - Texte in der Tonalität der Entwürfe: kurz, deutsch, ohne Ausrufezeichen.

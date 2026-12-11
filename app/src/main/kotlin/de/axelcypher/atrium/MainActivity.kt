@@ -19,6 +19,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
@@ -43,20 +44,9 @@ class MainActivity : ComponentActivity() {
     // Änderungen im Kalender: nur zwischen onStart und onStop und nur mit Berechtigung.
     private val calendarChanges by lazy { CalendarSource(this) { model.refreshCalendar() } }
 
-    // Ob das System vor der letzten Frage nach READ_CALENDAR eine Begründung erwartete (shouldShowRequestPermissionRationale).
-    private var rationaleBeforeRequest = false
-
-    /**
-     * Antwort auf die Frage nach `READ_CALENDAR` (nur auf Tippen auf „Kalender freigeben“). War vorher und nachher keine
-     * Begründung fällig und bleibt die Berechtigung aus, hat das System die Frage gar nicht gezeigt (weitere Nachfragen
-     * gesperrt): dann die App-Info von Atrium, dort lässt sie sich erteilen.
-     */
+    /** Antwort auf die Frage nach `READ_CALENDAR` (nur auf Tippen auf „Kalender freigeben“, [LauncherActions.allowCalendar]). */
     private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            calendarChanges.start()
-        } else if (!rationaleBeforeRequest && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)) {
-            startSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-        }
+        if (granted) calendarChanges.start()
         model.refreshCalendar()
     }
 
@@ -107,9 +97,20 @@ class MainActivity : ComponentActivity() {
         override fun pickBestMatch() = model.pickBestMatch()
         override fun clearSlot(slot: HomeSlot) = model.clearSlot(slot)
 
+        /**
+         * Fragt nach `READ_CALENDAR`. Hat Atrium schon einmal gefragt und erwartet das System keine Begründung, sind weitere
+         * Nachfragen gesperrt (zweimal abgelehnt) oder der erste Dialog wurde weggewischt: dann die App-Info von Atrium,
+         * dort lässt sich die Berechtigung erteilen. So öffnet sich die App-Info nie ungefragt nach einer Antwort.
+         */
         override fun allowCalendar() {
-            rationaleBeforeRequest = shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)
-            calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+            val prefs = getSharedPreferences(PREFS_SETTINGS, MODE_PRIVATE)
+            val asked = prefs.getBoolean(KEY_CALENDAR_ASKED, false)
+            if (asked && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)) {
+                startSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            } else {
+                prefs.edit { putBoolean(KEY_CALENDAR_ASKED, true) }
+                calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+            }
         }
 
         override fun openEvent(event: CalendarEvent) {
@@ -223,3 +224,7 @@ class MainActivity : ComponentActivity() {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 }
+
+/** SharedPreferences `settings` (wie `MenuLayoutStore`): ob Atrium schon einmal nach `READ_CALENDAR` gefragt hat. */
+private const val PREFS_SETTINGS = "settings"
+private const val KEY_CALENDAR_ASKED = "calendar_asked"

@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +72,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import android.icu.text.DateFormat as IcuDateFormat
 import android.icu.util.TimeZone as IcuTimeZone
 
@@ -83,6 +87,9 @@ private val DOCK_ICON = 30.dp
 /** Schriftgröße der senkrechten Uhrzeit; Spaltenbreite und Zeichenabstand hängen an ihr. */
 private val CLOCK_SIZE = 27.sp
 private const val CLOCK_COLUMN_WIDTH = 1.3f
+
+/** Abstand der Uhrzeit zum rechten Rand. */
+private val CLOCK_END = 34.dp
 private const val CLOCK_CHAR_GAP = 0.06f
 
 /** Schatten der Symbole und des „+“: Weichzeichnung und Versatz nach unten. */
@@ -95,6 +102,10 @@ private val TEXT_SHADOW_BLUR = 3.dp
 /** Lage der Kalender-Listen: unter der Statusleiste und seitlich (docs/design.md, „Startseite“). */
 private val AGENDA_TOP = 456.dp
 private val AGENDA_SIDE = 26.dp
+
+/** Mindestabstand der Listen zum Dock und zu den Spalten der Uhrzeit. */
+private val AGENDA_DOCK_GAP = 16.dp
+private val AGENDA_CLOCK_GAP = 8.dp
 
 /** Datum und Uhrzeit in der japanischen Systemschrift: Sprache des Texts Japanisch. */
 private val JAPANESE = LocaleList(Locale.JAPANESE.toLanguageTag())
@@ -141,37 +152,68 @@ fun HomeScreen(
             repeat(HomeSlot.Group.SHORTCUT.size) { slotButton(HomeSlot.shortcut(it), SHORTCUT_BUTTON, SHORTCUT_ICON) }
         }
 
-        DateAndClock(now, use24Hour, openApps, Modifier.align(Alignment.TopEnd))
-
-        HomeAgenda(
-            agenda = agenda,
-            allowed = calendarAllowed,
-            use24Hour = use24Hour,
-            actions = actions,
-            openApps = openApps,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .padding(start = AGENDA_SIDE, end = AGENDA_SIDE, top = AGENDA_TOP),
-        )
-
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            (0 until HomeSlot.Group.DOCK.size).chunked(HomeSlot.DOCK_COLUMNS).forEach { row ->
-                Row(Modifier.fillMaxWidth()) {
-                    row.forEach { index ->
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            slotButton(HomeSlot.dock(index), DOCK_BUTTON, DOCK_ICON)
+        // Datum und Uhrzeit, Listen und Dock teilen sich die Fläche (homeLayout): Die Listen weichen der Uhrzeit und
+        // dem Dock aus.
+        Layout(
+            contents = listOf(
+                { DateAndClock(now, use24Hour, openApps, Modifier) },
+                { HomeAgenda(agenda, calendarAllowed, use24Hour, actions, openApps) },
+                {
+                    Column(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        (0 until HomeSlot.Group.DOCK.size).chunked(HomeSlot.DOCK_COLUMNS).forEach { row ->
+                            Row(Modifier.fillMaxWidth()) {
+                                row.forEach { index ->
+                                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                        slotButton(HomeSlot.dock(index), DOCK_BUTTON, DOCK_ICON)
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-            }
-        }
+                },
+            ),
+            modifier = Modifier.fillMaxSize(),
+            measurePolicy = homeLayout,
+        )
+    }
+}
+
+/**
+ * Lage von Datum und Uhrzeit (rechts oben), Kalender-Listen und Dock (unten) auf der Startseite. Die Listen beginnen
+ * [AGENDA_TOP] unter der Statusleiste wie im Entwurf; reicht der Platz bis zum Dock nicht (kleines Gerät, große Schrift),
+ * rücken sie nach oben, bis [AGENDA_DOCK_GAP] über dem Dock. Was dann noch nicht über das Dock passt, entfällt. Zeilen,
+ * die neben der Uhrzeit liegen (lange Uhrzeiten reichen weit nach unten), enden vor ihren Spalten, statt darunter zu
+ * laufen. Jede Zeile der Listen ist ein eigener Knoten ([HomeAgenda]), damit sie ihre eigene Breite bekommen kann.
+ */
+private val homeLayout = MultiContentMeasurePolicy { (clockParts, rows, dockParts), constraints ->
+    val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    val width = constraints.maxWidth
+    val height = constraints.maxHeight
+    val clock = clockParts.single().measure(loose)
+    val dock = dockParts.single().measure(loose)
+    val dockTop = height - dock.height
+
+    val side = AGENDA_SIDE.roundToPx()
+    val fullWidth = (width - 2 * side).coerceAtLeast(0)
+    // Linke Kante der beiden Spalten der Uhrzeit (rechts CLOCK_END, je CLOCK_COLUMN_WIDTH × Schriftgröße breit).
+    val clockColumns = width - CLOCK_END.roundToPx() - (2 * CLOCK_COLUMN_WIDTH * CLOCK_SIZE.toPx()).roundToInt()
+    val besideClock = (clockColumns - AGENDA_CLOCK_GAP.roundToPx() - side).coerceIn(0, fullWidth)
+
+    val total = rows.sumOf { it.minIntrinsicHeight(fullWidth) }
+    var y = minOf(AGENDA_TOP.roundToPx(), dockTop - AGENDA_DOCK_GAP.roundToPx() - total).coerceAtLeast(0)
+    val placed = rows.map { row ->
+        val rowWidth = if (y < clock.height) besideClock else fullWidth
+        val placeable = row.measure(Constraints(maxWidth = rowWidth))
+        (placeable to y).also { y += placeable.height }
+    }
+
+    layout(width, height) {
+        clock.place(width - clock.width, 0)
+        placed.forEach { (row, rowY) -> if (rowY + row.height <= dockTop) row.place(side, rowY) }
+        dock.place(0, dockTop)
     }
 }
 
@@ -201,7 +243,7 @@ private fun DateAndClock(
     ) {
         DateBlock(time, style, Modifier.padding(end = 28.dp))
         Spacer(Modifier.height(36.dp))
-        Row(Modifier.padding(end = 34.dp)) {
+        Row(Modifier.padding(end = CLOCK_END)) {
             VerticalText(time.hour, style)
             VerticalText(time.minutes, style)
         }

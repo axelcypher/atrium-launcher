@@ -116,14 +116,21 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
 - **Berechtigung:** `calendarAllowed` prüft das ViewModel bei jedem Lesen, also auch bei jedem `onStart`; fehlt sie,
   leert es die Termine und die Startseite zeigt „Kalender freigeben“ (auch wenn der Nutzer sie später wegnimmt). Beim
   Start fragt Atrium nicht. Tippen auf die Zeile fragt über `registerForActivityResult(RequestPermission)` in
-  `MainActivity`. Bleibt sie danach aus und erwartete das System weder vor noch nach der Frage eine Begründung
-  (`shouldShowRequestPermissionRationale`), hat es die Frage gesperrt und nicht gezeigt: Dann öffnet sich die App-Info
-  von Atrium, dort lässt sie sich erteilen. Das gilt auch, wenn der Nutzer die allererste Frage ohne Antwort wegwischt.
+  `MainActivity` und merkt sich das (SharedPreferences `settings`, `calendar_asked`, nur ja/nein). Hat Atrium schon
+  einmal gefragt und erwartet das System keine Begründung (`shouldShowRequestPermissionRationale`), sind weitere
+  Nachfragen gesperrt oder der erste Dialog wurde weggewischt: Dann öffnet das Tippen die App-Info von Atrium, dort lässt
+  sich die Berechtigung erteilen. Nach einer Antwort im Dialog öffnet sich nie von selbst etwas.
 - **Öffnen:** Tippen auf einen Termin startet `ACTION_VIEW` auf `Events.CONTENT_URI/<id>` mit `EXTRA_EVENT_BEGIN_TIME`
   und `EXTRA_EVENT_END_TIME` der Instanz, in eigener Aufgabe (`FLAG_ACTIVITY_NEW_TASK`, nicht in der des
   Startbildschirms). Gibt es keine App dafür, kommt „Der Termin lässt sich gerade nicht öffnen“.
 - **Oberfläche** (`ui.HomeAgenda`): je Termin eine Zeile mit Wochentag kurz (`java.time`, `TextStyle.SHORT` der
   Gerätesprache, im Deutschen „Mo.“), Datum `dd/MM` bzw. Uhrzeit `HH:mm` und Titel; ganztägige mit ihrem Anfangsdatum.
+- **Lage** (`homeLayout` in `ui/HomeScreen.kt`): Datum und Uhrzeit, die Zeilen der Listen und das Dock liegen in einem
+  gemeinsamen `Layout`. Jede Zeile ist ein eigener Knoten. Die Listen beginnen 456 dp unter der Statusleiste wie im
+  Entwurf; reicht der Platz bis zum Dock nicht (kleines Gerät, große Schrift), rücken sie nach oben bis 16 dp über das
+  Dock, und was dann noch nicht passt, entfällt. Zeilen neben der Uhrzeit (lange Uhrzeiten wie よんじゅうきゅうふん reichen
+  weit nach unten) enden 8 dp vor deren Spalten, statt darunter zu laufen. Die Spalten Wochentag und Datum/Uhrzeit sind
+  als Vielfaches der Schriftgröße breit und wachsen mit der Schrift des Systems.
   Eine leere Liste nimmt keinen Platz ein, ohne Hinweis. Bedienungshilfen lesen je Zeile Wochentag ausgeschrieben und
   Datum (`EEEEdMMMM`) bzw. Uhrzeit (`Hm`/`hm` nach der 24-Stunden-Einstellung) und Titel; Tippen heißt dort „Termin
   öffnen“, dazu „Apps öffnen“ wie an den Plätzen. Langes Drücken öffnet das Startmenü (die Zeile nimmt es selbst, weil

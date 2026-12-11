@@ -3,9 +3,10 @@ package de.axelcypher.atrium.ui
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -26,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
@@ -40,9 +43,14 @@ import java.time.format.TextStyle as JavaTextStyle
 private val ROW_HEIGHT = 19.dp
 private val LIST_GAP = 12.dp
 private val COLUMN_GAP = 8.dp
-private val WEEKDAY_WIDTH = 30.dp
-private val STAMP_WIDTH = 44.dp
 private val TEXT_SIZE = 13.5.sp
+
+/**
+ * Breite der Spalten Wochentag (30 dp) und Datum/Uhrzeit (44 dp) im Entwurf, als Vielfaches der Schriftgröße: So wachsen
+ * sie mit der Schrift des Systems und schneiden bei großer Schrift nichts ab.
+ */
+private const val WEEKDAY_EM = 30f / 13.5f
+private const val STAMP_EM = 44f / 13.5f
 
 /** Datum ganztägiger Termine und Uhrzeit der übrigen, fest wie im Entwurf. */
 private val DATE = DateTimeFormatter.ofPattern("dd/MM")
@@ -52,6 +60,9 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
  * Kalender-Listen der Startseite (Schritt 06, docs/architecture.md, „Kalender“): oben die ganztägigen Termine, darunter
  * die mit Uhrzeit, je Termin eine Zeile mit Wochentag, Datum bzw. Uhrzeit und Titel. Eine leere Liste nimmt keinen Platz
  * ein und zeigt keinen Hinweis. Ohne Berechtigung ([allowed]) steht an ihrer Stelle „Kalender freigeben“.
+ *
+ * Jede Zeile und der Abstand zwischen den Listen sind eigene Knoten ohne gemeinsamen Rahmen: Die Startseite legt sie
+ * selbst untereinander und gibt jeder Zeile ihre Breite (neben der Uhrzeit schmaler, `homeLayout` in HomeScreen.kt).
  *
  * Tippen öffnet den Termin bzw. fragt nach der Berechtigung, langes Drücken öffnet wie neben den Plätzen das Startmenü,
  * Wischen nach oben wie überall das App-Menü (die Zeilen geben das Ziehen an die Fläche weiter). [openApps] ist die
@@ -64,20 +75,25 @@ fun HomeAgenda(
     use24Hour: Boolean,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
-    modifier: Modifier = Modifier,
 ) {
     val shadow = homeTextShadow()
     val styles = remember(shadow) { AgendaStyles(shadow) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(LIST_GAP)) {
-        if (allowed) {
-            listOf(agenda.allDay, agenda.timed).filter { it.isNotEmpty() }.forEach { events ->
-                Column { events.forEach { EventRow(it, use24Hour, styles, actions, openApps) } }
-            }
-        } else {
-            AllowRow(styles, actions, openApps)
-        }
+    val density = LocalDensity.current
+    val widths = remember(density) {
+        with(density) { ColumnWidths((TEXT_SIZE.toPx() * WEEKDAY_EM).toDp(), (TEXT_SIZE.toPx() * STAMP_EM).toDp()) }
+    }
+    if (!allowed) {
+        AllowRow(styles, actions, openApps)
+        return
+    }
+    listOf(agenda.allDay, agenda.timed).filter { it.isNotEmpty() }.forEachIndexed { index, events ->
+        if (index > 0) Spacer(Modifier.height(LIST_GAP))
+        events.forEach { EventRow(it, use24Hour, styles, widths, actions, openApps) }
     }
 }
+
+/** Breite der Spalten Wochentag und Datum/Uhrzeit, aus der Schriftgröße gerechnet. */
+private class ColumnWidths(val weekday: Dp, val stamp: Dp)
 
 /** Schriften der Listen: 13.5 sp mit dem Textschatten der Startseite. */
 private class AgendaStyles(shadow: Shadow) {
@@ -103,6 +119,7 @@ private fun EventRow(
     event: CalendarEvent,
     use24Hour: Boolean,
     styles: AgendaStyles,
+    widths: ColumnWidths,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
 ) {
@@ -131,8 +148,8 @@ private fun EventRow(
             horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text.weekday, style = styles.weekday, maxLines = 1, softWrap = false, modifier = Modifier.width(WEEKDAY_WIDTH))
-            Text(text.stamp, style = styles.stamp, maxLines = 1, softWrap = false, modifier = Modifier.width(STAMP_WIDTH))
+            Text(text.weekday, style = styles.weekday, maxLines = 1, softWrap = false, modifier = Modifier.width(widths.weekday))
+            Text(text.stamp, style = styles.stamp, maxLines = 1, softWrap = false, modifier = Modifier.width(widths.stamp))
             Text(
                 title,
                 style = styles.title,

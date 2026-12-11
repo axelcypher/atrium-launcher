@@ -52,7 +52,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 03 | [Bereiche und versteckte Apps](steps/03-bereiche.md) | Bereiche mit Reihenfolge, Zuordnung App → Bereich, „Apps“ als Standard, Arbeitsprofil als „Geschäftlich“ (auch pausiert, gedämpft), Apps verstecken und wieder zeigen, Profilarten (ab Android 15 `LauncherUserInfo.userType`), Speicherung | 01, 02 | bestanden (8.9) |
 | 04 | [Layouts des App-Menüs](steps/04-layouts.md) | 1b, 1c, 4c links und 4c rechts, Auswahl im Startmenü (später Einstellungen) | 02, 03 | bestanden (9.2) |
 | 05 | [Startseite](steps/05-startseite.md) | Datum und Uhrzeit in Hiragana (Logik in `core`), Schnellzugriffe, Dock 2 × 5, einstellbare Apps; Datumswechsel auch bei sichtbarem Startbildschirm (dann auch Tag der Kalendersymbole, bisher nur in `onStart`) | 02 | bestanden (9.2) |
-| 06 | [Kalender-Listen](steps/06-kalender.md) | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender, Aktualisierung bei Änderungen | 05 | in Arbeit |
+| 06 | [Kalender-Listen](steps/06-kalender.md) | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender über „sichtbar“ im Kalender des Geräts, Aktualisierung bei Änderungen | 05 | in Arbeit |
 | 07 | Benachrichtigungspunkte und Musik | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04 | offen |
 | 08 | Einstellungen und Sicherung | Einstellungsseite, Sichern und Wiederherstellen als Datei | 03, 04, 05 | offen |
 | 09 | Erstes Release und Installation | Release 0.1.0, Installation auf dem Handy, Updates | 01–08 | offen |
