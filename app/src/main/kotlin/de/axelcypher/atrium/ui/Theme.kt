@@ -34,6 +34,14 @@ object AtriumColors {
     val RailSelected = Color.White.copy(alpha = 0.16f)
     /** Linie neben der Leiste (4c). */
     val RailLine = Color.White.copy(alpha = 0.10f)
+    /** Datum und Uhrzeit der Startseite. */
+    val HomeText = Color.White
+    /** Schatten unter Datum und Uhrzeit der Startseite. */
+    val HomeTextShadow = Color.Black.copy(alpha = 0.85f)
+    /** Schatten unter Symbolen und „+“ der Startseite (schwarz gefärbte Kopie). */
+    val HomeIconShadow = Color.Black.copy(alpha = 0.80f)
+    /** „+“ eines leeren Platzes der Startseite. */
+    val EmptySlot = Color.White.copy(alpha = 0.35f)
 }
 
 private val Scheme = darkColorScheme(

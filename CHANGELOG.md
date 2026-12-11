@@ -19,3 +19,8 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Zuklappen mit Raster), A–Z (Abschnitte je Anfangsbuchstabe mit Buchstabenleiste) und der Leiste der Bereiche links
   oder rechts (Suchfeld unten). Die Wahl gilt sofort und bleibt über Neustarts erhalten; Standard ist das Akkordeon.
   Mit Suchtext zeigen alle Layouts dieselbe Trefferliste (Schritt 04).
+- Startseite: Rechts oben stehen Wochentag, Tag und Monat, darunter die Uhrzeit senkrecht in Hiragana; links oben drei
+  Schnellzugriffe, unten ein Dock mit zwei Reihen zu fünf Apps. Langes Drücken auf einen Platz wählt eine App (Liste mit
+  Suche), zeigt die App-Info oder leert den Platz; die Wahl bleibt über Neustarts erhalten. Uhr, Datum und der Tag der
+  Kalendersymbole wechseln auch bei sichtbarer Startseite. Der Griff unten entfällt, Wischen nach oben öffnet das
+  App-Menü überall (Schritt 05).

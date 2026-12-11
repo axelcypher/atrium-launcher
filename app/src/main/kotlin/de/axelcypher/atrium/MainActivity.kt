@@ -16,8 +16,10 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.clock.ClockSource
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaSection
+import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.ui.AtriumTheme
 import de.axelcypher.atrium.ui.LauncherActions
@@ -27,6 +29,9 @@ import de.axelcypher.atrium.ui.LauncherState
 /** Einzige Activity: der Startbildschirm (Kategorie HOME). Oberfläche in [LauncherScreen]. */
 class MainActivity : ComponentActivity() {
     private val model: LauncherViewModel by viewModels()
+
+    // Uhr der Startseite: Broadcasts nur zwischen onStart und onStop.
+    private val clock by lazy { ClockSource(this) { model.refreshClock() } }
 
     private val actions = object : LauncherActions {
         override fun openMenu() = model.openMenu()
@@ -64,6 +69,16 @@ class MainActivity : ComponentActivity() {
         override fun chooseLayout() = model.chooseLayout()
         override fun leaveLayoutChoice() = model.leaveLayoutChoice()
         override fun selectArea(key: String) = model.selectArea(key)
+        override fun openSlotMenu(slot: HomeSlot) = model.openSlotMenu(slot)
+        override fun closeSlotMenu() = model.closeSlotMenu()
+        override fun openPicker(slot: HomeSlot) = model.openPicker(slot)
+        override fun setPickerQuery(value: String) {
+            model.pickerQuery = value
+        }
+
+        override fun pick(app: InstalledApp) = model.pick(app)
+        override fun pickBestMatch() = model.pickBestMatch()
+        override fun clearSlot(slot: HomeSlot) = model.clearSlot(slot)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,6 +104,11 @@ class MainActivity : ComponentActivity() {
             val choosingLayout by model.choosingLayout.collectAsStateWithLifecycle()
             val hiddenOpen by model.hiddenOpen.collectAsStateWithLifecycle()
             val icons by model.iconSource.collectAsStateWithLifecycle()
+            val now by model.now.collectAsStateWithLifecycle()
+            val home by model.home.collectAsStateWithLifecycle()
+            val slotMenu by model.slotMenu.collectAsStateWithLifecycle()
+            val pickerSlot by model.pickerSlot.collectAsStateWithLifecycle()
+            val pickerApps by model.pickerApps.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
@@ -105,6 +125,12 @@ class MainActivity : ComponentActivity() {
                         choosingLayout = choosingLayout,
                         hiddenOpen = hiddenOpen,
                         versionLabel = versionLabel,
+                        now = now,
+                        home = home,
+                        slotMenu = slotMenu,
+                        pickerSlot = pickerSlot,
+                        pickerApps = pickerApps,
+                        pickerQuery = model.pickerQuery,
                     ),
                     actions,
                 )
@@ -121,8 +147,16 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         model.refreshIfLocaleChanged()
-        // Der Startbildschirm kommt bei jedem Zurückkehren und nach dem Einschalten des Bildschirms nach vorn.
-        model.refreshCalendarDay()
+        // Erst anmelden, dann frisch lesen: So geht kein Wechsel dazwischen verloren. Der Startbildschirm kommt bei jedem
+        // Zurückkehren und nach dem Einschalten des Bildschirms nach vorn; refreshClock setzt auch den Tag der
+        // Kalendersymbole.
+        clock.start()
+        model.refreshClock()
+    }
+
+    override fun onStop() {
+        clock.stop()
+        super.onStop()
     }
 
     private fun startSafely(intent: Intent) {

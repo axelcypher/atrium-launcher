@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `clock.ClockSource`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` (darin `ui.HomeScreen` und `ui.AppPicker`) |
 
 ## Startbildschirm
 
@@ -19,7 +19,8 @@ Oberfläche mit Jetpack Compose.
   schließen über `BackHandler` in `LauncherScreen`, die Vorrang haben.
 - Die Home-Taste bei schon sichtbarem Atrium kommt als `onNewIntent` mit Kategorie HOME an und
   schließt alle Menüs (`LauncherViewModel.goHome`).
-- Zustand (App-Liste, Bereiche, Layout des App-Menüs, Suchtext, offene Menüs) liegt im `LauncherViewModel`, die
+- Zustand (App-Liste, Bereiche, Layout des App-Menüs, Suchtext, Plätze und Uhrzeit der Startseite, offene Menüs) liegt
+  im `LauncherViewModel`, die
   Oberfläche bekommt ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
   Compose-Zustand (`mutableStateOf`), nicht Flow: Ein Textfeld mit asynchron nachgeliefertem Wert
   verliert beim schnellen Tippen Zeichen. Der Inhalt des Menüs (`menu`, `MenuContent`: ohne Suche
@@ -27,6 +28,51 @@ Oberfläche mit Jetpack Compose.
   rechnet deshalb den besten Treffer frisch (`bestMatch`).
 - Die Suche wird geleert, wenn das App-Menü ganz ausgeblendet ist (`onDispose`), nicht schon beim
   Schließen; sonst spränge die Liste während der Ausblend-Animation.
+
+## Startseite
+
+Entwurf A (Maße in docs/design.md, „Startseite“): `ui.HomeScreen` zeigt rechts oben Datum und Uhrzeit in Hiragana,
+links oben drei Schnellzugriffe und unten das Dock mit zwei Reihen zu fünf Plätzen. Die Fläche zwischen Uhrzeit und
+Dock bleibt frei; dort kommen in Schritt 06 die Kalender-Listen hin.
+
+- **Hiragana** (`HiraganaClock` in `core`): macht aus einem `LocalDateTime` ein `HiraganaTime` mit Wochentag, Tag als
+  Zahl, Monat, Stunde und Minuten. Die Stunde zählt im 12-Stunden-Takt ab 0 mit ごぜん (0–11 Uhr) oder ごご davor
+  (0:30 ごぜんれいじ, 12:05 ごごれいじ), die Minuten aus Zehnern und Einern (16 じゅうろっぷん, 40 よんじゅっぷん), zur
+  vollen Stunde ちょうど. Die Uhrzeit steht in zwei senkrechten Spalten (links Stunde, rechts Minuten), ein Zeichen je
+  Zeile; alle Zeichen liegen im Basisbereich von Unicode (Test in `core`), ein `Char` ist also ein Zeichen.
+  Bedienungshilfen lesen Datum und Uhrzeit in der Gerätesprache vor (ICU-Skelette `EEEEdMMMM` und `Hm` bzw. `hm` nach
+  der 24-Stunden-Einstellung), nicht die Hiragana.
+- **Uhr** (`clock.ClockSource`): meldet sich in `MainActivity.onStart` für `ACTION_TIME_TICK`, `ACTION_TIME_CHANGED`,
+  `ACTION_TIMEZONE_CHANGED` und `ACTION_DATE_CHANGED` an (nur für das System sichtbar) und in `onStop` wieder ab; ist
+  Atrium nicht zu sehen, weckt die Uhr nichts. `onStart` (nach dem Anmelden) und jede Meldung rufen
+  `LauncherViewModel.refreshClock`: Es liest Uhrzeit und Zeitzone frisch vom System (`LocalDateTime.now()`, auf die
+  Minute, nichts zwischengespeichert) und setzt den Tag der Kalendersymbole (Abschnitt „Symbole“).
+- **Plätze** (`HomeSlot`, `HomeSlots` in `core`): drei Schnellzugriffe und zehn Dock-Plätze (Reihe 1 von links nach
+  rechts, dann Reihe 2), je ein `AppKey` oder leer, unveränderlich. Plätze außerhalb des Bereichs werfen nicht und
+  ändern nichts. `resolve` löst gegen die App-Liste auf (`HomeApps`): Fehlt die App eines Platzes (deinstalliert,
+  Profil entfernt), sieht er leer aus, bleibt aber belegt; kommt sie zurück, steht sie wieder da. Dieselbe App darf auf
+  mehreren Plätzen liegen; eine später versteckte App bleibt auf ihrem Platz.
+- **Speicher** (`settings.HomeStore`): SharedPreferences `home`, je Platz die Textform des `AppKey` unter `shortcut_0`
+  … `shortcut_2` und `dock_0` … `dock_9`, ein leerer Platz ohne Eintrag. Unlesbare oder fremde Werte gelten als leer.
+  Gelesen wird beim Start im Hintergrund, geschrieben je geändertem Platz auf dem Main-Thread mit `apply` (wie
+  `MenuLayoutStore`). Bis gelesen ist, ändert das ViewModel keinen Platz; bis Plätze und App-Liste zum ersten Mal
+  geladen sind (`home` ist `null`), zeigt die Startseite keine Plätze, damit nach einem Kaltstart nicht kurz das „+“
+  leerer Plätze erscheint. Von der System-Sicherung ausgenommen (`data_extraction_rules.xml`).
+- **Bedienung:** Tippen auf einen belegten Platz startet die App (mit den Grenzen des Knopfs für die Animation), auf
+  einen leeren tut es nichts. Langes Drücken öffnet das Menü am Platz (`slotMenu`): „App wählen …“, bei belegtem Platz
+  „App-Info“ (nur, wenn es die App gibt) und „Leeren“ (auch, wenn die App fehlt). „App wählen …“ öffnet die
+  Auswahl-Liste `ui.AppPicker` (`pickerSlot`): Suchfeld mit eigenem Suchtext (`pickerQuery`, Compose-Zustand wie die
+  Suche des App-Menüs), darunter `MenuContent.results` (ohne versteckte Apps, ohne Suche alphabetisch), im
+  Hintergrund gerechnet. Tippen auf eine App belegt den Platz und schließt die Liste, Enter nimmt den besten Treffer
+  (frisch gerechnet wie `bestMatch`). Zurück, Home-Taste (`goHome`) und Ziehen am Listenanfang schließen Menü und
+  Liste ohne Änderung.
+- **Gesten:** `HomeSurface` erkennt Wischen nach oben überall, auch über Dock und Schnellzugriffen (die Plätze
+  verbrauchen das Ziehen nicht), und langes Drücken außerhalb der Plätze (Startmenü). Ein Platz nimmt sein langes
+  Drücken selbst; zusätzlich öffnet `openHomeMenu` nichts, solange das Menü eines Platzes offen ist. Der Griff aus
+  Schritt 01 entfällt (Entwurf A hat keinen). Die Aktion „Apps öffnen“ für Bedienungshilfen gibt `HomeSurface` an
+  Datum und Uhrzeit und an jeden Platz weiter: Die Fläche selbst hat keinen Text, Bedienungshilfen erreichten sie nicht.
+- **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 40 dp, kleiner gezeichnet), ohne Kachel, mit
+  Schatten; Apps eines pausierten Profils 40 % deckend, ohne zeichenbares Symbol das `Monogram`.
 
 ## Apps
 
@@ -218,10 +264,11 @@ Profil-Abzeichen.
   Einträgen gilt der erste. Kaputte Einträge fallen weg. Drawable-Namen und Präfixe nur aus Buchstaben,
   Ziffern und `_`, damit ein Name beim Nachschlagen (`getIdentifier`) nie auf einen anderen Typ oder ein
   anderes Paket zeigt.
-- **Kalendersymbole:** Drawable-Name = Präfix + Tag im Monat. Den Tag bestimmt
-  `LauncherViewModel.refreshCalendarDay` in `MainActivity.onStart` neu (der Startbildschirm kommt bei
-  jedem Zurückkehren und nach dem Einschalten des Bildschirms nach vorn). Bleibt er über Mitternacht
-  sichtbar, folgt der Wechsel erst mit Schritt 05 (Uhr und Datum der Startseite).
+- **Kalendersymbole:** Drawable-Name = Präfix + Tag im Monat. Den Tag setzt `LauncherViewModel.refreshCalendarDay`
+  bei jedem `refreshClock` neu: in `MainActivity.onStart` (der Startbildschirm kommt bei jedem Zurückkehren und nach
+  dem Einschalten des Bildschirms nach vorn) und bei jeder Meldung der Uhr (Minute, Uhrzeit, Zeitzone, Datum;
+  Abschnitt „Startseite“). So wechselt er auch, wenn die Startseite über Mitternacht sichtbar bleibt. Tag und Uhrzeit
+  kommen aus demselben Lesen; die Oberfläche lädt nur, wenn sich der Tag geändert hat.
 - **Zwischenspeicher:** `LruCache` im Speicher (höchstens ein Achtel des Heaps), Schlüssel aus `AppKey`,
   Pixelgröße und, nur bei Kalendersymbolen, dem Tag. Bei jedem Laden der App-Liste
   (`LauncherViewModel.reload`: Start, Apps oder Profile geändert, auch ein Update des Packs selbst,
@@ -237,8 +284,8 @@ Profil-Abzeichen.
   Symbol dieser App. Die Bildschirmdichte wird bei jedem Zeichnen neu gelesen (Anzeigegröße geändert).
 - **Kaputtes Pack:** Wirft das Lesen des Packs (z. B. mitten im Update), geht es vorerst ohne Pack
   weiter (alles weiß); die App-Liste lädt trotzdem. Das Update meldet sich als App-Änderung und lädt neu.
-- **Oberfläche:** `LauncherState.icons` ist eine `IconSource` (Lader, Tag, Ladestand). Jede Zeile lädt ihr
-  Symbol per `produceState` mit den Schlüsseln `AppKey`, Größe und `IconSource`. Was schon im Speicher
+- **Oberfläche:** `LauncherState.icons` ist eine `IconSource` (Lader, Tag, Ladestand). Jede Zeile und jeder Platz der
+  Startseite lädt sein Symbol über `iconLook` (`produceState` mit den Schlüsseln `AppKey`, Größe und `IconSource`). Was schon im Speicher
   liegt, steht sofort da; sonst bleibt die Fläche leer, bis das Symbol fertig ist. Eine neue `IconSource`
   (neuer Ladestand oder Tag) lädt neu, das alte Symbol bleibt bis dahin stehen.
 - **Paket-Sichtbarkeit:** `<queries>` im Manifest enthält zusätzlich die beiden Pack-Aktionen; keine neue

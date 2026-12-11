@@ -13,13 +13,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,9 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -47,11 +47,14 @@ import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.HomeApps
+import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.IconSource
+import java.time.LocalDateTime
 
 /** Ab dieser Zugstrecke nach oben öffnet sich das App-Menü. */
 private val SWIPE_TO_OPEN = 64.dp
@@ -78,6 +81,17 @@ data class LauncherState(
     val choosingLayout: Boolean,
     val hiddenOpen: Boolean,
     val versionLabel: String,
+    /** Uhrzeit der Startseite auf die Minute. */
+    val now: LocalDateTime,
+    /** Plätze der Startseite mit ihren Apps; `null`, bis Plätze und App-Liste geladen sind. */
+    val home: HomeApps<InstalledApp>?,
+    /** Platz, dessen Menü offen ist. */
+    val slotMenu: HomeSlot?,
+    /** Platz, für den die Auswahl-Liste offen ist. */
+    val pickerSlot: HomeSlot?,
+    /** Apps der Auswahl-Liste (ohne versteckte), alphabetisch oder Treffer der Suche. */
+    val pickerApps: List<InstalledApp>,
+    val pickerQuery: String,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -111,21 +125,45 @@ interface LauncherActions {
     fun leaveLayoutChoice()
     /** Wählt in der Leiste den Abschnitt [key]. */
     fun selectArea(key: String)
+    /** Öffnet das Menü des Platzes [slot] (langes Drücken). */
+    fun openSlotMenu(slot: HomeSlot)
+    fun closeSlotMenu()
+    /** „App wählen …“: öffnet die Auswahl-Liste für [slot]. */
+    fun openPicker(slot: HomeSlot)
+    fun setPickerQuery(value: String)
+    /** Belegt den Platz der Auswahl-Liste mit [app] und schließt sie. */
+    fun pick(app: InstalledApp)
+    /** Enter in der Auswahl-Liste: nimmt den besten Treffer der Suche, falls es einen gibt. */
+    fun pickBestMatch()
+    /** „Leeren“: [slot] wird leer. */
+    fun clearSlot(slot: HomeSlot)
 }
 
 /**
- * Startbildschirm (Schritt 01): Hintergrundbild, Wischen nach oben oder der Griff unten öffnet das App-Menü,
- * langes Drücken das Startmenü (mit den versteckten Apps, Schritt 03, und dem Layout des App-Menüs, Schritt 04).
- * Widgets, Schnellzugriffe und Dock folgen in Schritt 05 (docs/plan.md).
+ * Startbildschirm: Hintergrundbild mit der Startseite (Schritt 05: Datum, Uhrzeit, Schnellzugriffe, Dock). Wischen nach
+ * oben öffnet überall das App-Menü, langes Drücken außerhalb der Plätze das Startmenü (mit den versteckten Apps,
+ * Schritt 03, und dem Layout des App-Menüs, Schritt 04). Darüber liegen App-Menü, versteckte Apps und die Auswahl-Liste
+ * der Plätze.
  */
 @Composable
 fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
-    BackHandler(enabled = state.menuOpen || state.homeMenuOpen || state.hiddenOpen) { actions.goHome() }
+    val anyOpen = state.menuOpen || state.homeMenuOpen || state.hiddenOpen ||
+        state.slotMenu != null || state.pickerSlot != null
+    BackHandler(enabled = anyOpen) { actions.goHome() }
     // Später angemeldet, hat also Vorrang: aus der Auswahl der Layouts zurück zu den Einträgen.
     BackHandler(enabled = state.homeMenuOpen && state.choosingLayout) { actions.leaveLayoutChoice() }
 
     Box(Modifier.fillMaxSize()) {
-        HomeSurface(onOpenMenu = actions::openMenu, onHomeMenu = actions::openHomeMenu)
+        HomeSurface(onOpenMenu = actions::openMenu, onHomeMenu = actions::openHomeMenu) { openApps ->
+            HomeScreen(
+                now = state.now,
+                home = state.home,
+                icons = state.icons,
+                slotMenu = state.slotMenu,
+                actions = actions,
+                openApps = openApps,
+            )
+        }
 
         AnimatedVisibility(
             visible = state.menuOpen,
@@ -151,6 +189,14 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             HiddenApps(apps = state.hiddenApps, icons = state.icons, actions = actions)
         }
 
+        AnimatedVisibility(
+            visible = state.pickerSlot != null,
+            enter = fadeIn() + slideInVertically { it / 8 },
+            exit = fadeOut() + slideOutVertically { it / 8 },
+        ) {
+            AppPicker(apps = state.pickerApps, query = state.pickerQuery, icons = state.icons, actions = actions)
+        }
+
         AnimatedVisibility(visible = state.homeMenuOpen, enter = fadeIn(), exit = fadeOut()) {
             HomeMenu(
                 versionLabel = state.versionLabel,
@@ -167,11 +213,28 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     }
 }
 
+/**
+ * Fläche der Startseite: Wischen nach oben öffnet das App-Menü, überall, auch über Dock und Schnellzugriffen (die Plätze
+ * geben das Ziehen weiter). Langes Drücken öffnet das Startmenü, wo kein Platz es selbst nimmt. [content] bekommt die
+ * Aktion „Apps öffnen“ für Bedienungshilfen und hängt sie an seine Elemente: Eine Fläche ohne eigenen Text erreichen
+ * Bedienungshilfen nicht.
+ */
 @Composable
-private fun HomeSurface(onOpenMenu: () -> Unit, onHomeMenu: () -> Unit) {
+private fun HomeSurface(
+    onOpenMenu: () -> Unit,
+    onHomeMenu: () -> Unit,
+    content: @Composable BoxScope.(openApps: CustomAccessibilityAction) -> Unit,
+) {
     val open by rememberUpdatedState(onOpenMenu)
     val longPress by rememberUpdatedState(onHomeMenu)
     val threshold = with(LocalDensity.current) { SWIPE_TO_OPEN.toPx() }
+    val label = stringResource(R.string.open_apps)
+    val openApps = remember(label) {
+        CustomAccessibilityAction(label) {
+            open()
+            true
+        }
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -195,23 +258,7 @@ private fun HomeSurface(onOpenMenu: () -> Unit, onHomeMenu: () -> Unit) {
             }
             .pointerInput(Unit) { detectTapGestures(onLongPress = { longPress() }) },
     ) {
-        val label = stringResource(R.string.open_apps)
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 8.dp)
-                .size(width = 96.dp, height = 40.dp)
-                .clickable(role = Role.Button, onClick = onOpenMenu)
-                .semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier
-                    .size(width = 40.dp, height = 5.dp)
-                    .background(AtriumColors.Text.copy(alpha = 0.6f), RoundedCornerShape(3.dp)),
-            )
-        }
+        content(openApps)
     }
 }
 

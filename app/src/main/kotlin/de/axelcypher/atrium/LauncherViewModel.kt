@@ -16,6 +16,9 @@ import de.axelcypher.atrium.core.AppSearch
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.HomeApps
+import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.HomeSlots
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.OpenAreas
@@ -24,6 +27,7 @@ import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.AppIcons
 import de.axelcypher.atrium.icons.IconPacks
 import de.axelcypher.atrium.icons.IconSource
+import de.axelcypher.atrium.settings.HomeStore
 import de.axelcypher.atrium.settings.MenuLayoutStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -46,7 +50,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /**
@@ -62,12 +67,16 @@ import java.util.Locale
  * jeder Änderung dort gespeichert (docs/architecture.md, „Bereiche“). Ebenso das Layout des App-Menüs ([layout],
  * [MenuLayoutStore]); welche Bereiche im Akkordeon offen sind und welcher in der Leiste gewählt ist, gilt nur, solange
  * das ViewModel lebt (docs/architecture.md, „App-Menü“).
+ *
+ * Die Plätze der Startseite ([home], [HomeStore]) kommen beim Start aus dem Speicher; jede Änderung wird sofort
+ * geschrieben. Die Uhr ([now]) liest [refreshClock] frisch vom System (docs/architecture.md, „Startseite“).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
     private val installed = InstalledApps(application)
     private val areaStore = AreaStore(application)
     private val layoutStore = MenuLayoutStore(application)
+    private val homeStore = HomeStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val reloads = Channel<Unit>(Channel.CONFLATED)
 
@@ -114,7 +123,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Gewählter Bereich der Leiste (4c); nicht gespeichert. */
     val railSelection: StateFlow<RailSelection> = _railSelection.asStateFlow()
 
-    private val _iconSource = MutableStateFlow(IconSource(icons, today(), generation = 0))
+    private val _now = MutableStateFlow(currentMinute())
+    /** Uhrzeit der Startseite auf die Minute; neu über [refreshClock]. */
+    val now: StateFlow<LocalDateTime> = _now.asStateFlow()
+
+    private val _iconSource = MutableStateFlow(IconSource(icons, _now.value.dayOfMonth, generation = 0))
     /** Symbole für die Oberfläche; neu nach jedem Laden der App-Liste und an einem neuen Tag (Kalendersymbole). */
     val iconSource: StateFlow<IconSource> = _iconSource.asStateFlow()
 
@@ -138,6 +151,39 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Versteckte Apps, die es gerade gibt, alphabetisch. */
     val hiddenApps: StateFlow<List<InstalledApp>> =
         combine(loaded, _areas) { state, areas -> areas.hiddenOf(state.apps) { it.entry } }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    // null, bis die gespeicherten Plätze gelesen sind: Vorher zeigt die Startseite keinen Platz und ändert keinen.
+    private val _slots = MutableStateFlow<HomeSlots?>(null)
+
+    /**
+     * Plätze der Startseite, aufgelöst gegen die App-Liste; `null`, bis Plätze und App-Liste zum ersten Mal geladen
+     * sind (sonst zeigten belegte Plätze nach einem Kaltstart kurz das „+“ leerer Plätze).
+     */
+    val home: StateFlow<HomeApps<InstalledApp>?> =
+        combine(loaded, _slots) { state, slots ->
+            if (state.locale == null || slots == null) null else slots.resolve(state.apps) { it.entry.key }
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _slotMenu = MutableStateFlow<HomeSlot?>(null)
+    /** Platz, dessen Menü (langes Drücken) offen ist. */
+    val slotMenu: StateFlow<HomeSlot?> = _slotMenu.asStateFlow()
+
+    private val _pickerSlot = MutableStateFlow<HomeSlot?>(null)
+    /** Platz, für den die Auswahl-Liste („App wählen …“) offen ist. */
+    val pickerSlot: StateFlow<HomeSlot?> = _pickerSlot.asStateFlow()
+
+    /** Suchtext der Auswahl-Liste; die Oberfläche setzt ihn direkt (wie [query]). */
+    var pickerQuery: String by mutableStateOf("")
+
+    /** Apps der Auswahl-Liste: ohne Suche alle nicht versteckten alphabetisch, mit Suche die Treffer. */
+    val pickerApps: StateFlow<List<InstalledApp>> =
+        combine(loaded, _areas, snapshotFlow { pickerQuery }) { state, areas, query ->
+            MenuContent.results(state.apps, areas, state.search, query) { it.entry }
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -170,6 +216,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val stored = layoutStore.read()
             if (!layoutChosen) _layout.value = stored
         }
+        viewModelScope.launch { _slots.value = homeStore.read() }
         viewModelScope.launch {
             // Verschwindet der gewählte Bereich der Leiste (leer, versteckt, gelöscht), ist wieder der erste gewählt; geprüft
             // bei jeder Änderung von Apps und Bereichen, gleich welches Layout und welche Suche gerade gilt.
@@ -218,19 +265,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (locale != null && locale != Locale.getDefault()) reloads.trySend(Unit)
     }
 
-    /** Bestimmt den Tag für Kalendersymbole neu; die Oberfläche lädt nur, wenn er sich geändert hat. */
-    fun refreshCalendarDay() {
-        _iconSource.update { it.copy(day = today()) }
+    /**
+     * Liest Uhrzeit und Zeitzone frisch vom System (in `onStart` und bei jeder Meldung der
+     * [de.axelcypher.atrium.clock.ClockSource]); wechselt das Datum, auch den Tag der Kalendersymbole.
+     */
+    fun refreshClock() {
+        val now = currentMinute()
+        _now.value = now
+        refreshCalendarDay(now.dayOfMonth)
+    }
+
+    /** Setzt den Tag für Kalendersymbole; die Oberfläche lädt nur, wenn er sich geändert hat (gleicher Wert: kein neuer). */
+    private fun refreshCalendarDay(day: Int) {
+        _iconSource.update { it.copy(day = day) }
     }
 
     fun openMenu() {
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
+        _slotMenu.value = null
+        _pickerSlot.value = null
         _menuOpen.value = true
     }
 
     fun openHomeMenu() {
-        if (_menuOpen.value || _hiddenOpen.value) return
+        // Ein Platz nimmt sein langes Drücken selbst (Menü des Platzes); dann nicht zusätzlich das Startmenü.
+        if (_menuOpen.value || _hiddenOpen.value || _pickerSlot.value != null || _slotMenu.value != null) return
         _choosingLayout.value = false
         _homeMenuOpen.value = true
     }
@@ -260,6 +320,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _menuOpen.value = false
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
+        _slotMenu.value = null
+        _pickerSlot.value = null
     }
 
     fun closeHomeMenu() {
@@ -284,6 +346,56 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Wählt in der Leiste den Abschnitt [key] ([de.axelcypher.atrium.core.AreaSection.key]). */
     fun selectArea(key: String) {
         _railSelection.value = RailSelection(key)
+    }
+
+    /**
+     * Öffnet das Menü des Platzes [slot] (langes Drücken). Erst wenn die Plätze gelesen sind und kein anderes Menü offen
+     * ist; sonst ändert sich nichts.
+     */
+    fun openSlotMenu(slot: HomeSlot) {
+        if (_slots.value == null || _menuOpen.value || _hiddenOpen.value || _homeMenuOpen.value) return
+        if (_pickerSlot.value != null) return
+        _slotMenu.value = slot
+    }
+
+    fun closeSlotMenu() {
+        _slotMenu.value = null
+    }
+
+    /** „App wählen …“: schließt das Menü des Platzes und öffnet die Auswahl-Liste für [slot]. */
+    fun openPicker(slot: HomeSlot) {
+        _slotMenu.value = null
+        if (_slots.value == null || !slot.exists) return
+        _pickerSlot.value = slot
+    }
+
+    /** Belegt den Platz der offenen Auswahl-Liste mit [app] und schließt die Liste. */
+    fun pick(app: InstalledApp) {
+        val slot = _pickerSlot.value ?: return
+        _pickerSlot.value = null
+        updateSlots(slot) { it.set(slot, app.entry.key) }
+    }
+
+    /** Enter in der Auswahl-Liste: belegt den Platz mit dem besten Treffer der Suche, frisch berechnet wie [bestMatch]. */
+    fun pickBestMatch() {
+        if (pickerQuery.isBlank()) return
+        val state = loaded.value
+        MenuContent.results(state.apps, _areas.value, state.search, pickerQuery) { it.entry }.firstOrNull()?.let(::pick)
+    }
+
+    /** „Leeren“: [slot] wird leer, auch wenn seine App gerade fehlt. */
+    fun clearSlot(slot: HomeSlot) {
+        _slotMenu.value = null
+        updateSlots(slot) { it.clear(slot) }
+    }
+
+    /** Ändert die Plätze und schreibt [slot]; erst nachdem die Plätze gelesen sind, sonst ändert sich nichts. */
+    private fun updateSlots(slot: HomeSlot, change: (HomeSlots) -> HomeSlots) {
+        val current = _slots.value ?: return
+        val next = change(current)
+        if (next == current) return
+        _slots.value = next
+        homeStore.write(slot, next[slot])
     }
 
     /** Startet [app] und schließt das Menü; `false`, wenn das System ablehnt. */
@@ -336,6 +448,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private companion object {
         const val TAG = "Atrium"
 
-        fun today(): Int = LocalDate.now().dayOfMonth
+        /** Jetzt, auf die Minute: Zeitzone und Uhrzeit jedes Mal neu vom System, nichts zwischengespeichert. */
+        fun currentMinute(): LocalDateTime = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
     }
 }
