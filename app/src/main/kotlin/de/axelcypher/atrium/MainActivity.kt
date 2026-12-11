@@ -1,10 +1,14 @@
 package de.axelcypher.atrium
 
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ContentUris
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
+import android.net.Uri
 import android.os.Bundle
+import android.provider.CalendarContract
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -12,10 +16,14 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.calendar.CalendarEvent
+import de.axelcypher.atrium.calendar.CalendarSource
 import de.axelcypher.atrium.clock.ClockSource
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaSection
@@ -32,6 +40,15 @@ class MainActivity : ComponentActivity() {
 
     // Uhr der Startseite: Broadcasts nur zwischen onStart und onStop.
     private val clock by lazy { ClockSource(this) { zone -> model.refreshClock(zone) } }
+
+    // Änderungen im Kalender: nur zwischen onStart und onStop und nur mit Berechtigung.
+    private val calendarChanges by lazy { CalendarSource(this) { model.refreshCalendar() } }
+
+    /** Antwort auf die Frage nach `READ_CALENDAR` (nur auf Tippen auf „Kalender freigeben“, [LauncherActions.allowCalendar]). */
+    private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) calendarChanges.start()
+        model.refreshCalendar()
+    }
 
     private val actions = object : LauncherActions {
         override fun openMenu() = model.openMenu()
@@ -79,6 +96,31 @@ class MainActivity : ComponentActivity() {
         override fun pick(app: InstalledApp) = model.pick(app)
         override fun pickBestMatch() = model.pickBestMatch()
         override fun clearSlot(slot: HomeSlot) = model.clearSlot(slot)
+
+        /**
+         * Fragt nach `READ_CALENDAR`. Hat Atrium schon einmal gefragt und erwartet das System keine Begründung, sind weitere
+         * Nachfragen gesperrt (zweimal abgelehnt) oder der erste Dialog wurde weggewischt: dann die App-Info von Atrium,
+         * dort lässt sich die Berechtigung erteilen. So öffnet sich die App-Info nie ungefragt nach einer Antwort.
+         */
+        override fun allowCalendar() {
+            val prefs = getSharedPreferences(PREFS_SETTINGS, MODE_PRIVATE)
+            val asked = prefs.getBoolean(KEY_CALENDAR_ASKED, false)
+            if (asked && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)) {
+                startSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            } else {
+                prefs.edit { putBoolean(KEY_CALENDAR_ASKED, true) }
+                calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+            }
+        }
+
+        override fun openEvent(event: CalendarEvent) {
+            // Eigene Aufgabe für die Kalender-App, nicht in der des Startbildschirms.
+            val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
+                .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.beginMillis)
+                .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.endMillis)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startSafely(intent, getString(R.string.event_open_failed))
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -110,6 +152,8 @@ class MainActivity : ComponentActivity() {
             val slotMenu by model.slotMenu.collectAsStateWithLifecycle()
             val pickerSlot by model.pickerSlot.collectAsStateWithLifecycle()
             val pickerApps by model.pickerApps.collectAsStateWithLifecycle()
+            val agenda by model.agenda.collectAsStateWithLifecycle()
+            val calendarAllowed by model.calendarAllowed.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
@@ -126,13 +170,15 @@ class MainActivity : ComponentActivity() {
                         choosingLayout = choosingLayout,
                         hiddenOpen = hiddenOpen,
                         versionLabel = versionLabel,
-                        now = now,
+                        now = now.toLocalDateTime(),
                         use24Hour = use24Hour,
                         home = home,
                         slotMenu = slotMenu,
                         pickerSlot = pickerSlot,
                         pickerApps = pickerApps,
                         pickerQuery = model.pickerQuery,
+                        agenda = agenda,
+                        calendarAllowed = calendarAllowed,
                     ),
                     actions,
                 )
@@ -154,22 +200,31 @@ class MainActivity : ComponentActivity() {
         // Kalendersymbole.
         clock.start()
         model.refreshClock()
+        // Ebenso beim Kalender: erst anmelden, dann lesen. Die Berechtigung wird dabei jedes Mal neu geprüft; fehlt sie,
+        // meldet sich die Quelle nicht an und die Startseite zeigt „Kalender freigeben“.
+        calendarChanges.start()
+        model.refreshCalendar()
     }
 
     override fun onStop() {
+        calendarChanges.stop()
         clock.stop()
         super.onStop()
     }
 
-    private fun startSafely(intent: Intent) {
+    private fun startSafely(intent: Intent, failure: String = getString(R.string.action_failed)) {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            toast(getString(R.string.action_failed))
+            toast(failure)
         } catch (_: SecurityException) {
-            toast(getString(R.string.action_failed))
+            toast(failure)
         }
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 }
+
+/** SharedPreferences `settings` (wie `MenuLayoutStore`): ob Atrium schon einmal nach `READ_CALENDAR` gefragt hat. */
+private const val PREFS_SETTINGS = "settings"
+private const val KEY_CALENDAR_ASKED = "calendar_asked"

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Kalender-Listen der Startseite (Schritt 06): nur lesen, nichts speichern oder verschicken. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <!--
       Paket-Sichtbarkeit (ab Android 11): Ein Launcher muss alle startbaren Apps sehen, dazu die
       Icon-Packs im Format von ADW/Nova (dieselben Aktionen wie IconPacks.PACK_ACTIONS).

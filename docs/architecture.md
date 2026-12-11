@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `clock.ClockSource`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` (darin `ui.HomeScreen` und `ui.AppPicker`) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaPlacement` (Lage der Listen) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda` und `ui.AppPicker`) |
 
 ## Startbildschirm
 
@@ -19,8 +19,8 @@ Oberfläche mit Jetpack Compose.
   schließen über `BackHandler` in `LauncherScreen`, die Vorrang haben.
 - Die Home-Taste bei schon sichtbarem Atrium kommt als `onNewIntent` mit Kategorie HOME an und
   schließt alle Menüs (`LauncherViewModel.goHome`).
-- Zustand (App-Liste, Bereiche, Layout des App-Menüs, Suchtext, Plätze und Uhrzeit der Startseite, offene Menüs) liegt
-  im `LauncherViewModel`, die
+- Zustand (App-Liste, Bereiche, Layout des App-Menüs, Suchtext, Plätze, Uhrzeit und Termine der Startseite, offene
+  Menüs) liegt im `LauncherViewModel`, die
   Oberfläche bekommt ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
   Compose-Zustand (`mutableStateOf`), nicht Flow: Ein Textfeld mit asynchron nachgeliefertem Wert
   verliert beim schnellen Tippen Zeichen. Der Inhalt des Menüs (`menu`, `MenuContent`: ohne Suche
@@ -32,8 +32,8 @@ Oberfläche mit Jetpack Compose.
 ## Startseite
 
 Entwurf A (Maße in docs/design.md, „Startseite“): `ui.HomeScreen` zeigt rechts oben Datum und Uhrzeit in Hiragana,
-links oben drei Schnellzugriffe und unten das Dock mit zwei Reihen zu fünf Plätzen. Die Fläche zwischen Uhrzeit und
-Dock bleibt frei; dort kommen in Schritt 06 die Kalender-Listen hin.
+links oben drei Schnellzugriffe und unten das Dock mit zwei Reihen zu fünf Plätzen. Zwischen Uhrzeit und Dock stehen
+links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
 
 - **Hiragana** (`HiraganaClock` in `core`): macht aus einem `LocalDateTime` ein `HiraganaTime` mit Wochentag, Tag als
   Zahl, Monat, Stunde und Minuten. Die Stunde zählt im 12-Stunden-Takt ab 0 mit ごぜん (0–11 Uhr) oder ごご davor
@@ -80,6 +80,63 @@ Dock bleibt frei; dort kommen in Schritt 06 die Kalender-Listen hin.
   Abdunklung. Solange eine Ebene offen ist, ist die Startseite für Bedienungshilfen ausgeblendet (`covered`).
 - **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 40 dp, kleiner gezeichnet), ohne Kachel, mit
   Schatten; Apps eines pausierten Profils 40 % deckend, ohne zeichenbares Symbol das `Monogram`.
+
+## Kalender
+
+Schritt 06: zwei Listen auf der Startseite, oben ganztägige Termine, darunter Termine mit Uhrzeit, aus den Kalendern des
+Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt nichts davon.
+
+- **Inhalt** (`Agenda` in `core`): bekommt Elemente mit je einem `AgendaEntry` (Titel; `AllDay` mit Anfang und Ende als
+  `LocalDate` oder `Timed` mit `LocalDateTime`, Ende jeweils exklusiv) und `now`, liefert `AgendaLists` mit den
+  Elementen selbst (wie `MenuContent`). Zeitraum ist heute und die folgenden 6 Tage nach dem Datum, nicht 7 × 24 Stunden
+  (`Agenda.DAYS`). Ganztägig zählt, was heute noch läuft oder im Zeitraum beginnt; ein mehrtägiger Termin, der vor heute
+  begann, steht mit seinem Anfangsdatum da. Mit Uhrzeit zählt, was nicht zu Ende ist (Ende nach `now`) und vor dem Ende
+  des Zeitraums beginnt; ein laufender Termin bleibt bis zu seinem Ende stehen, auch wenn er vor heute begann. Sortiert
+  nach Anfang, dann Titel (ohne Unterschied von Groß- und Kleinschreibung, bei Gleichheit genau); höchstens 3 ganztägige
+  (`MAX_ALL_DAY`) und 5 mit Uhrzeit (`MAX_TIMED`). Ein leerer Titel bleibt leer, die Oberfläche zeigt „(Ohne Titel)“.
+- **Umrechnung** (`AgendaEntry.of`, in `core` getestet): Ganztägige Termine liegen im Kalender als UTC-Mitternacht und
+  werden in UTC gelesen, alle anderen in der Zeitzone des Geräts. Deshalb bleibt ein Sommerzeit-Wechsel im Zeitraum ohne
+  Folgen für die Datumsgrenze.
+- **Lesen** (`calendar.CalendarReader`): `CalendarContract.Instances` (Serien sind dort aufgelöst) für das Fenster von
+  gestern bis zum Tag nach dem Zeitraum in der Zone des Geräts (ein Tag Rand je Seite für die UTC-Lage ganztägiger
+  Termine; Instances liefert auch Termine, die vorher begannen und noch laufen). Nur Kalender mit `VISIBLE = 1` (die
+  Auswahl trifft man in der Kalender-App), ohne `STATUS_CANCELED` und ohne `SELF_ATTENDEE_STATUS` abgelehnt; fehlt ein
+  Status (`NULL`), zählt der Termin. Gelesen werden nur `EVENT_ID`, Anfang und Ende der Instanz, Titel und „ganztägig“
+  (`CalendarEvent`).
+- **Wann gelesen wird** (`LauncherViewModel.refreshCalendar`): in `onStart`, nach der Antwort auf die Frage nach der
+  Berechtigung, bei jeder Meldung der `calendar.CalendarSource` (`ContentObserver` auf `CalendarContract.CONTENT_URI`
+  mit Nachfahren, angemeldet von `onStart` bis `onStop` und nur mit Berechtigung, wie `clock.ClockSource`) und wenn
+  `refreshClock` ein neues Datum oder eine neue Zeitzone sieht. Gelesen wird auf `Dispatchers.IO`; ein Kanal mit
+  `CONFLATED` macht aus vielen Meldungen kurz hintereinander höchstens ein weiteres Lesen (wie bei der App-Liste).
+- **Jede Minute:** `agenda` rechnet aus den gelesenen Terminen und `now` neu (`Agenda.of` im Hintergrund), ohne neu zu
+  lesen; so verschwindet ein beendeter Termin zur Minute.
+- **Datenschutz:** Die Termine liegen nur im Speicher des ViewModels, nie in Dateien, SharedPreferences, Logs oder
+  Absturzmeldungen. Ein Fehler beim Lesen wird nur mit der Klasse der Ausnahme geloggt (Meldung und Stack könnten Inhalte
+  tragen); die vorigen Termine bleiben stehen. Kein Schreiben in den Kalender, kein Internet.
+- **Berechtigung:** `calendarAllowed` prüft das ViewModel bei jedem Lesen, also auch bei jedem `onStart`; fehlt sie,
+  leert es die Termine und die Startseite zeigt „Kalender freigeben“ (auch wenn der Nutzer sie später wegnimmt). Beim
+  Start fragt Atrium nicht. Tippen auf die Zeile fragt über `registerForActivityResult(RequestPermission)` in
+  `MainActivity` und merkt sich das (SharedPreferences `settings`, `calendar_asked`, nur ja/nein). Hat Atrium schon
+  einmal gefragt und erwartet das System keine Begründung (`shouldShowRequestPermissionRationale`), sind weitere
+  Nachfragen gesperrt oder der erste Dialog wurde weggewischt: Dann öffnet das Tippen die App-Info von Atrium, dort lässt
+  sich die Berechtigung erteilen. Nach einer Antwort im Dialog öffnet sich nie von selbst etwas.
+- **Öffnen:** Tippen auf einen Termin startet `ACTION_VIEW` auf `Events.CONTENT_URI/<id>` mit `EXTRA_EVENT_BEGIN_TIME`
+  und `EXTRA_EVENT_END_TIME` der Instanz, in eigener Aufgabe (`FLAG_ACTIVITY_NEW_TASK`, nicht in der des
+  Startbildschirms). Gibt es keine App dafür, kommt „Der Termin lässt sich gerade nicht öffnen“.
+- **Oberfläche** (`ui.HomeAgenda`): je Termin eine Zeile mit Wochentag kurz (`java.time`, `TextStyle.SHORT` der
+  Gerätesprache, im Deutschen „Mo.“), Datum `dd/MM` bzw. Uhrzeit `HH:mm` und Titel; ganztägige mit ihrem Anfangsdatum.
+- **Lage** (`homeLayout` in `ui/HomeScreen.kt`, Rechnung in `core.AgendaPlacement`, dort getestet): Schnellzugriffe,
+  Datum, Uhrzeit, die Zeilen der Listen und das Dock liegen in einem gemeinsamen `Layout`. Jede Zeile ist ein eigener
+  Knoten. Die Listen beginnen 456 dp unter der Statusleiste wie im Entwurf; reicht der Platz bis zum Dock nicht (kleines
+  Gerät, große Schrift), rücken sie nach oben bis 16 dp über das Dock, aber nie höher als 16 dp unter Schnellzugriffe
+  und Datum. Was dann noch nicht passt, entfällt (wird weder gemessen noch gesetzt). Zeilen neben der Uhrzeit (lange
+  Uhrzeiten wie よんじゅうきゅうふん reichen weit nach unten) enden 8 dp vor deren Spalten, statt darunter zu laufen.
+  Datum und Uhrzeit sind zwei Knoten: Das Datum liest Datum und Uhrzeit vor, die Uhrzeit schweigt. Die Spalten
+  Wochentag und Datum/Uhrzeit sind als Vielfaches der Schriftgröße breit und wachsen mit der Schrift des Systems.
+  Eine leere Liste nimmt keinen Platz ein, ohne Hinweis. Bedienungshilfen lesen je Zeile Wochentag ausgeschrieben und
+  Datum (`EEEEdMMMM`) bzw. Uhrzeit (`Hm`/`hm` nach der 24-Stunden-Einstellung) und Titel; Tippen heißt dort „Termin
+  öffnen“, langes Drücken „Startmenü öffnen“, dazu „Apps öffnen“ wie an den Plätzen. Langes Drücken öffnet das
+  Startmenü (die Zeile nimmt es selbst, weil sie das Tippen verbraucht), Wischen nach oben geht an `HomeSurface` weiter.
 
 ## Apps
 
@@ -317,5 +374,6 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
 
 ## Berechtigungen
 
-Bisher keine. Spätere Schritte brauchen `READ_CALENDAR` (06) und den Benachrichtigungs-Zugriff (07);
-Internet ist nicht vorgesehen.
+- `READ_CALENDAR` (Schritt 06): nur lesen, für die Kalender-Listen (Abschnitt „Kalender“). Abgefragt erst auf Tippen
+  auf „Kalender freigeben“, nie beim Start.
+- Schritt 07 braucht den Benachrichtigungs-Zugriff. Internet ist nicht vorgesehen.

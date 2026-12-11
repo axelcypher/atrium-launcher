@@ -42,6 +42,8 @@ object AtriumColors {
     val HomeIconShadow = Color.Black.copy(alpha = 0.80f)
     /** „+“ eines leeren Platzes der Startseite. */
     val EmptySlot = Color.White.copy(alpha = 0.35f)
+    /** Wochentag und Datum bzw. Uhrzeit der Kalender-Listen; der Titel ist [HomeText]. */
+    val AgendaMeta = Color(0xFFE8E8E8)
 }
 
 private val Scheme = darkColorScheme(

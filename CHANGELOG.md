@@ -24,3 +24,8 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Suche), zeigt die App-Info oder leert den Platz; die Wahl bleibt über Neustarts erhalten. Uhr, Datum und der Tag der
   Kalendersymbole wechseln auch bei sichtbarer Startseite. Der Griff unten entfällt, Wischen nach oben öffnet das
   App-Menü überall (Schritt 05).
+- Kalender-Listen: Unter der Uhrzeit stehen die Termine aus den sichtbaren Kalendern des Geräts für heute und die
+  nächsten 6 Tage, oben bis zu 3 ganztägige, darunter bis zu 5 mit Uhrzeit; abgesagte und abgelehnte Termine fehlen,
+  beendete verschwinden zur Minute, Änderungen im Kalender erscheinen ohne Neustart. Tippen öffnet den Termin in der
+  Kalender-App. Atrium liest den Kalender nur (`READ_CALENDAR`, erst auf Tippen auf „Kalender freigeben“ erfragt) und
+  speichert nichts davon (Schritt 06).

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,6 +35,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -52,11 +53,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.calendar.CalendarEvent
+import de.axelcypher.atrium.core.AgendaLists
+import de.axelcypher.atrium.core.AgendaPlacement
 import de.axelcypher.atrium.core.HiraganaClock
 import de.axelcypher.atrium.core.HiraganaTime
 import de.axelcypher.atrium.core.HomeApps
@@ -81,6 +86,10 @@ private val DOCK_ICON = 30.dp
 /** Schriftgröße der senkrechten Uhrzeit; Spaltenbreite und Zeichenabstand hängen an ihr. */
 private val CLOCK_SIZE = 27.sp
 private const val CLOCK_COLUMN_WIDTH = 1.3f
+
+/** Abstand der Uhrzeit zum rechten Rand und zum Datum darüber. */
+private val CLOCK_END = 34.dp
+private val CLOCK_TOP = 36.dp
 private const val CLOCK_CHAR_GAP = 0.06f
 
 /** Schatten der Symbole und des „+“: Weichzeichnung und Versatz nach unten. */
@@ -90,13 +99,22 @@ private val SHADOW_OFFSET = 1.dp
 /** Schatten des Texts: Weichzeichnung. */
 private val TEXT_SHADOW_BLUR = 3.dp
 
+/** Lage der Kalender-Listen: unter der Statusleiste und seitlich (docs/design.md, „Startseite“). */
+private val AGENDA_TOP = 456.dp
+private val AGENDA_SIDE = 26.dp
+
+/** Mindestabstand der Listen unter Schnellzugriffen und Datum, über dem Dock und zu den Spalten der Uhrzeit. */
+private val AGENDA_TOP_GAP = 16.dp
+private val AGENDA_DOCK_GAP = 16.dp
+private val AGENDA_CLOCK_GAP = 8.dp
+
 /** Datum und Uhrzeit in der japanischen Systemschrift: Sprache des Texts Japanisch. */
 private val JAPANESE = LocaleList(Locale.JAPANESE.toLanguageTag())
 
 /**
  * Startseite nach Entwurf A (Schritt 05, docs/architecture.md, „Startseite“): rechts oben Datum und darunter die Uhrzeit
- * senkrecht in Hiragana, links oben drei Schnellzugriffe, unten das Dock mit zwei Reihen zu fünf Plätzen. Die Fläche
- * zwischen Uhrzeit und Dock bleibt frei (Kalender-Listen, Schritt 06).
+ * senkrecht in Hiragana, links oben drei Schnellzugriffe, unten das Dock mit zwei Reihen zu fünf Plätzen. Darunter links
+ * die Kalender-Listen ([agenda], Schritt 06), ohne Berechtigung ([calendarAllowed]) „Kalender freigeben“.
  *
  * Tippen auf einen belegten Platz startet die App, langes Drücken öffnet das Menü des Platzes ([slotMenu]). Solange
  * [home] `null` ist (Plätze oder App-Liste noch nicht geladen), zeigen die Plätze nichts. [openApps] ist die Aktion
@@ -112,6 +130,8 @@ fun HomeScreen(
     home: HomeApps<InstalledApp>?,
     icons: IconSource,
     slotMenu: HomeSlot?,
+    agenda: AgendaLists<CalendarEvent>,
+    calendarAllowed: Boolean,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
     modifier: Modifier = Modifier,
@@ -126,80 +146,109 @@ fun HomeScreen(
         val slotButton = @Composable { slot: HomeSlot, button: Dp, icon: Dp ->
             SlotButton(slot, home, button, icon, icons, menuOpen = slotMenu == slot, actions, openApps)
         }
-        Column(
-            Modifier.align(Alignment.TopStart).padding(start = 22.dp, top = 26.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            repeat(HomeSlot.Group.SHORTCUT.size) { slotButton(HomeSlot.shortcut(it), SHORTCUT_BUTTON, SHORTCUT_ICON) }
-        }
+        val time = remember(now) { HiraganaClock.of(now) }
+        val spoken = spokenDateTime(now, use24Hour)
+        val shadow = homeTextShadow()
+        val style = remember(shadow) { TextStyle(color = AtriumColors.HomeText, localeList = JAPANESE, shadow = shadow) }
 
-        DateAndClock(now, use24Hour, openApps, Modifier.align(Alignment.TopEnd))
-
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            (0 until HomeSlot.Group.DOCK.size).chunked(HomeSlot.DOCK_COLUMNS).forEach { row ->
-                Row(Modifier.fillMaxWidth()) {
-                    row.forEach { index ->
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            slotButton(HomeSlot.dock(index), DOCK_BUTTON, DOCK_ICON)
+        // Schnellzugriffe, Datum, Uhrzeit, Listen und Dock teilen sich die Fläche (homeLayout): Die Listen bleiben unter
+        // Schnellzugriffen und Datum und weichen der Uhrzeit und dem Dock aus.
+        Layout(
+            contents = listOf(
+                {
+                    Column(
+                        Modifier.padding(start = 22.dp, top = 26.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        repeat(HomeSlot.Group.SHORTCUT.size) {
+                            slotButton(HomeSlot.shortcut(it), SHORTCUT_BUTTON, SHORTCUT_ICON)
                         }
                     }
-                }
-            }
-        }
+                },
+                { DateBlock(time, style, spoken, openApps) },
+                { Clock(time, style) },
+                { HomeAgenda(agenda, calendarAllowed, use24Hour, actions, openApps) },
+                {
+                    Column(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        (0 until HomeSlot.Group.DOCK.size).chunked(HomeSlot.DOCK_COLUMNS).forEach { row ->
+                            Row(Modifier.fillMaxWidth()) {
+                                row.forEach { index ->
+                                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                        slotButton(HomeSlot.dock(index), DOCK_BUTTON, DOCK_ICON)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+            ),
+            modifier = Modifier.fillMaxSize(),
+            measurePolicy = homeLayout,
+        )
     }
 }
 
 /**
- * Datum (Wochentag, Tag, Monat) und darunter die Uhrzeit in zwei senkrechten Spalten: links die Stunde, rechts die
- * Minuten. Bedienungshilfen lesen Datum und Uhrzeit in der Gerätesprache vor, nicht die Hiragana.
+ * Lage der Teile der Startseite: links oben die Schnellzugriffe, rechts oben das Datum und [CLOCK_TOP] darunter die
+ * Uhrzeit, unten das Dock, dazwischen die Zeilen der Kalender-Listen (jede Zeile ein eigener Knoten, [HomeAgenda]). Wo
+ * die Zeilen liegen, rechnet [AgendaPlacement] (in `core` getestet): ab [AGENDA_TOP] wie im Entwurf; reicht der Platz bis
+ * [AGENDA_DOCK_GAP] über dem Dock nicht (kleines Gerät, große Schrift), rücken sie nach oben, aber höchstens bis
+ * [AGENDA_TOP_GAP] unter Schnellzugriffe und Datum. Was dann nicht passt, entfällt. Zeilen neben der Uhrzeit (lange
+ * Uhrzeiten reichen weit nach unten) enden [AGENDA_CLOCK_GAP] vor ihren Spalten, statt darunter zu laufen.
+ */
+private val homeLayout = MultiContentMeasurePolicy { (shortcutParts, dateParts, clockParts, rows, dockParts), constraints ->
+    val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    val width = constraints.maxWidth
+    val height = constraints.maxHeight
+    val shortcuts = shortcutParts.single().measure(loose)
+    val date = dateParts.single().measure(loose)
+    val clock = clockParts.single().measure(loose)
+    val dock = dockParts.single().measure(loose)
+    val clockTop = date.height + CLOCK_TOP.roundToPx()
+    val dockTop = height - dock.height
+
+    val side = AGENDA_SIDE.roundToPx()
+    val fullWidth = (width - 2 * side).coerceAtLeast(0)
+    val besideClock = (width - clock.width - AGENDA_CLOCK_GAP.roundToPx() - side).coerceIn(0, fullWidth)
+    val spots = AgendaPlacement.rows(
+        heights = rows.map { it.minIntrinsicHeight(fullWidth) },
+        preferredTop = AGENDA_TOP.roundToPx(),
+        floor = maxOf(shortcuts.height, date.height) + AGENDA_TOP_GAP.roundToPx(),
+        limit = dockTop - AGENDA_DOCK_GAP.roundToPx(),
+        clockBottom = clockTop + clock.height,
+    )
+    // Zeilen ohne Platz werden nicht gemessen und nicht gesetzt.
+    val placed = rows.zip(spots).mapNotNull { (row, spot) ->
+        spot?.let { row.measure(Constraints(maxWidth = if (it.besideClock) besideClock else fullWidth)) to it.y }
+    }
+
+    layout(width, height) {
+        shortcuts.place(0, 0)
+        date.place(width - date.width, 0)
+        clock.place(width - clock.width, clockTop)
+        placed.forEach { (row, y) -> row.place(side, y) }
+        dock.place(0, dockTop)
+    }
+}
+
+/**
+ * Datum rechts oben: Wochentag, Tag als Zahl und Monat, zueinander mittig. Bedienungshilfen lesen hier Datum und Uhrzeit
+ * in der Gerätesprache vor ([spoken]), nicht die Hiragana; dazu die Aktion „Apps öffnen“ ([openApps]).
  */
 @Composable
-private fun DateAndClock(
-    now: LocalDateTime,
-    use24Hour: Boolean,
-    openApps: CustomAccessibilityAction,
-    modifier: Modifier,
-) {
-    val time = remember(now) { HiraganaClock.of(now) }
-    val spoken = spokenDateTime(now, use24Hour)
-    val density = LocalDensity.current
-    val style = remember(density) {
-        TextStyle(
-            color = AtriumColors.HomeText,
-            localeList = JAPANESE,
-            shadow = with(density) {
-                Shadow(AtriumColors.HomeTextShadow, Offset(0f, SHADOW_OFFSET.toPx()), TEXT_SHADOW_BLUR.toPx())
-            },
-        )
-    }
+private fun DateBlock(time: HiraganaTime, style: TextStyle, spoken: String, openApps: CustomAccessibilityAction) {
     Column(
-        modifier
-            .padding(top = 20.dp)
+        Modifier
+            .padding(top = 20.dp, end = 28.dp)
             .clearAndSetSemantics {
                 contentDescription = spoken
                 customActions = listOf(openApps)
             },
-        horizontalAlignment = Alignment.End,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DateBlock(time, style, Modifier.padding(end = 28.dp))
-        Spacer(Modifier.height(36.dp))
-        Row(Modifier.padding(end = 34.dp)) {
-            VerticalText(time.hour, style)
-            VerticalText(time.minutes, style)
-        }
-    }
-}
-
-/** Wochentag, Tag als Zahl und Monat, zueinander mittig. */
-@Composable
-private fun DateBlock(time: HiraganaTime, style: TextStyle, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(time.weekday, style = style.copy(fontSize = 24.sp, fontWeight = FontWeight.Medium))
         Text(
             time.day.toString(),
@@ -212,6 +261,18 @@ private fun DateBlock(time: HiraganaTime, style: TextStyle, modifier: Modifier) 
             modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
         )
         Text(time.month, style = style.copy(fontSize = 21.sp, fontWeight = FontWeight.Medium))
+    }
+}
+
+/**
+ * Uhrzeit unter dem Datum in zwei senkrechten Spalten: links die Stunde, rechts die Minuten. Sie spricht nicht selbst,
+ * das Datum ([DateBlock]) liest sie mit vor.
+ */
+@Composable
+private fun Clock(time: HiraganaTime, style: TextStyle) {
+    Row(Modifier.padding(end = CLOCK_END).clearAndSetSemantics {}) {
+        VerticalText(time.hour, style)
+        VerticalText(time.minutes, style)
     }
 }
 
@@ -248,11 +309,28 @@ private fun VerticalText(text: String, style: TextStyle) {
 private fun spokenDateTime(now: LocalDateTime, use24Hour: Boolean): String {
     val locale = LocalConfiguration.current.locales[0]
     return remember(now, locale, use24Hour) {
-        // Die Felder von now unverändert zeigen: als UTC lesen und in UTC formatieren, ohne Umweg über eine Zeitzone.
-        val date = Date(now.toInstant(ZoneOffset.UTC).toEpochMilli())
-        fun format(skeleton: String) =
-            IcuDateFormat.getInstanceForSkeleton(skeleton, locale).apply { timeZone = IcuTimeZone.GMT_ZONE }.format(date)
-        "${format("EEEEdMMMM")}, ${format(if (use24Hour) "Hm" else "hm")}"
+        "${formatSkeleton(now, "EEEEdMMMM", locale)}, ${formatSkeleton(now, timeSkeleton(use24Hour), locale)}"
+    }
+}
+
+/** ICU-Skelett der Uhrzeit für Bedienungshilfen nach der 24-Stunden-Einstellung. */
+internal fun timeSkeleton(use24Hour: Boolean): String = if (use24Hour) "Hm" else "hm"
+
+/**
+ * [time] nach dem ICU-Skelett [skeleton] in [locale], z. B. „Freitag, 11. Dezember“ für `EEEEdMMMM`. Die Felder von
+ * [time] erscheinen unverändert: als UTC gelesen und in UTC formatiert, ohne Umweg über eine Zeitzone.
+ */
+internal fun formatSkeleton(time: LocalDateTime, skeleton: String, locale: Locale): String {
+    val date = Date(time.toInstant(ZoneOffset.UTC).toEpochMilli())
+    return IcuDateFormat.getInstanceForSkeleton(skeleton, locale).apply { timeZone = IcuTimeZone.GMT_ZONE }.format(date)
+}
+
+/** Textschatten der Startseite (Datum, Uhrzeit, Kalender-Listen): Schwarz 85 %, 1 nach unten, 3 weich. */
+@Composable
+internal fun homeTextShadow(): Shadow {
+    val density = LocalDensity.current
+    return remember(density) {
+        with(density) { Shadow(AtriumColors.HomeTextShadow, Offset(0f, SHADOW_OFFSET.toPx()), TEXT_SHADOW_BLUR.toPx()) }
     }
 }
 
