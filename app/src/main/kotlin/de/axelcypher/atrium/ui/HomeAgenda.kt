@@ -64,7 +64,8 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
  * Jede Zeile und der Abstand zwischen den Listen sind eigene Knoten ohne gemeinsamen Rahmen: Die Startseite legt sie
  * selbst untereinander und gibt jeder Zeile ihre Breite (neben der Uhrzeit schmaler, `homeLayout` in HomeScreen.kt).
  *
- * Tippen öffnet den Termin bzw. fragt nach der Berechtigung, langes Drücken öffnet wie neben den Plätzen das Startmenü,
+ * Tippen öffnet den Termin bzw. fragt nach der Berechtigung, langes Drücken öffnet wie neben den Plätzen das Startmenü
+ * (für Bedienungshilfen „Startmenü öffnen“),
  * Wischen nach oben wie überall das App-Menü (die Zeilen geben das Ziehen an die Fläche weiter). [openApps] ist die
  * Aktion „Apps öffnen“ für Bedienungshilfen, wie an Datum, Uhrzeit und Plätzen.
  */
@@ -134,6 +135,7 @@ private fun EventRow(
             .combinedClickable(
                 onClickLabel = stringResource(R.string.event_open),
                 onClick = { actions.openEvent(event) },
+                onLongClickLabel = stringResource(R.string.home_menu_open),
                 onLongClick = actions::openHomeMenu,
             )
             .semantics {
@@ -174,8 +176,8 @@ private fun rowText(entry: AgendaEntry, title: String, locale: Locale, use24Hour
     is AgendaEntry.Timed -> RowText(
         weekday = entry.start.dayOfWeek.getDisplayName(JavaTextStyle.SHORT, locale),
         stamp = TIME.format(entry.start),
-        spoken = "${formatSkeleton(entry.start, "EEEE", locale)}, " +
-            "${formatSkeleton(entry.start, timeSkeleton(use24Hour), locale)}, $title",
+        spoken = "${formatSkeleton(entry.start.toLocalDateTime(), "EEEE", locale)}, " +
+            "${formatSkeleton(entry.start.toLocalDateTime(), timeSkeleton(use24Hour), locale)}, $title",
     )
 }
 
@@ -185,7 +187,11 @@ private fun AllowRow(styles: AgendaStyles, actions: LauncherActions, openApps: C
     Box(
         Modifier
             .heightIn(min = ROW_HEIGHT)
-            .combinedClickable(onClick = actions::allowCalendar, onLongClick = actions::openHomeMenu)
+            .combinedClickable(
+                onClick = actions::allowCalendar,
+                onLongClickLabel = stringResource(R.string.home_menu_open),
+                onLongClick = actions::openHomeMenu,
+            )
             .semantics {
                 role = Role.Button
                 customActions = listOf(openApps)

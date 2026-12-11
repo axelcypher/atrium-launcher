@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 
 /**
  * Ein Termin für die Kalender-Listen der Startseite, ohne Android-Typen (docs/architecture.md, „Kalender“). Das Ende
@@ -16,8 +17,11 @@ public sealed interface AgendaEntry {
     /** Ganztägig von [start] bis vor [end], als Datum. */
     public data class AllDay(override val title: String, val start: LocalDate, val end: LocalDate) : AgendaEntry
 
-    /** Mit Uhrzeit von [start] bis vor [end], in der Zeitzone des Geräts. */
-    public data class Timed(override val title: String, val start: LocalDateTime, val end: LocalDateTime) : AgendaEntry
+    /**
+     * Mit Uhrzeit von [start] bis vor [end], in der Zeitzone des Geräts. Mit Zone, damit Zeitpunkte in der doppelten
+     * Stunde beim Wechsel auf Winterzeit eindeutig bleiben (Reihenfolge und Ende rechnen mit dem Zeitpunkt).
+     */
+    public data class Timed(override val title: String, val start: ZonedDateTime, val end: ZonedDateTime) : AgendaEntry
 
     public companion object {
         /**
@@ -31,7 +35,7 @@ public sealed interface AgendaEntry {
             return if (allDay) {
                 AllDay(title, begin.atOffset(ZoneOffset.UTC).toLocalDate(), end.atOffset(ZoneOffset.UTC).toLocalDate())
             } else {
-                Timed(title, LocalDateTime.ofInstant(begin, zone), LocalDateTime.ofInstant(end, zone))
+                Timed(title, ZonedDateTime.ofInstant(begin, zone), ZonedDateTime.ofInstant(end, zone))
             }
         }
     }
@@ -56,12 +60,13 @@ public data class AgendaLists<out T>(val allDay: List<T>, val timed: List<T>) {
  *
  * - **Ganztägig:** zählt, wenn der Termin heute noch läuft oder im Zeitraum beginnt; ein mehrtägiger Termin, der vor
  *   heute begann, steht also mit seinem Anfangsdatum da. Höchstens [MAX_ALL_DAY].
- * - **Mit Uhrzeit:** zählt, solange er nicht zu Ende ist ([AgendaEntry.Timed.end] nach `now`) und vor dem Ende des
- *   Zeitraums beginnt; ein laufender Termin bleibt bis zu seinem Ende stehen, auch wenn er vor heute begann. Höchstens
- *   [MAX_TIMED].
+ * - **Mit Uhrzeit:** zählt, solange er nicht zu Ende ist ([AgendaEntry.Timed.end] nach `now`, als Zeitpunkt) und vor
+ *   dem Ende des Zeitraums (Ortszeit) beginnt; ein laufender Termin bleibt bis zu seinem Ende stehen, auch wenn er vor
+ *   heute begann. Höchstens [MAX_TIMED].
  *
- * Beide Listen sind nach Anfang sortiert, dann nach Titel (ohne Unterschied von Groß- und Kleinschreibung, bei Gleichheit
- * genau).
+ * Beide Listen sind nach Anfang sortiert (mit Uhrzeit nach dem Zeitpunkt, so bleibt die doppelte Stunde beim Wechsel auf
+ * Winterzeit in der richtigen Reihenfolge), dann nach Titel (ohne Unterschied von Groß- und Kleinschreibung, bei
+ * Gleichheit genau).
  */
 public object Agenda {
     /** Länge des Zeitraums in Tagen, heute mitgezählt. */
@@ -76,19 +81,20 @@ public object Agenda {
     private val TITLE: Comparator<String> = String.CASE_INSENSITIVE_ORDER.then(naturalOrder())
 
     /**
-     * Die beiden Listen aus [items] zur Zeit [now] (Zeit des Geräts, auf die Minute). [entry] liefert zu jedem Element
-     * seinen Termin; die Listen enthalten die Elemente selbst.
+     * Die beiden Listen aus [items] zur Zeit [now] (Zeit des Geräts mit Zone, auf die Minute). [entry] liefert zu jedem
+     * Element seinen Termin; die Listen enthalten die Elemente selbst.
      */
-    public fun <T> of(items: List<T>, now: LocalDateTime, entry: (T) -> AgendaEntry): AgendaLists<T> {
+    public fun <T> of(items: List<T>, now: ZonedDateTime, entry: (T) -> AgendaEntry): AgendaLists<T> {
         val today = now.toLocalDate()
         val endDay = today.plusDays(DAYS.toLong())
-        val endTime = endDay.atStartOfDay()
+        val endTime: LocalDateTime = endDay.atStartOfDay()
+        val instant = now.toInstant()
         val allDay = ArrayList<Pair<T, AgendaEntry.AllDay>>()
         val timed = ArrayList<Pair<T, AgendaEntry.Timed>>()
         for (item in items) {
             when (val e = entry(item)) {
                 is AgendaEntry.AllDay -> if (e.start < endDay && (e.start >= today || e.end > today)) allDay += item to e
-                is AgendaEntry.Timed -> if (e.start < endTime && e.end > now) timed += item to e
+                is AgendaEntry.Timed -> if (e.start.toLocalDateTime() < endTime && e.end.toInstant() > instant) timed += item to e
             }
         }
         return AgendaLists(
@@ -97,7 +103,7 @@ public object Agenda {
                 .take(MAX_ALL_DAY)
                 .map { it.first },
             timed = timed
-                .sortedWith(compareBy<Pair<T, AgendaEntry.Timed>> { it.second.start }.thenBy(TITLE) { it.second.title })
+                .sortedWith(compareBy<Pair<T, AgendaEntry.Timed>> { it.second.start.toInstant() }.thenBy(TITLE) { it.second.title })
                 .take(MAX_TIMED)
                 .map { it.first },
         )

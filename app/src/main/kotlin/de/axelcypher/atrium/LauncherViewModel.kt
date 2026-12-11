@@ -1,8 +1,8 @@
 package de.axelcypher.atrium
 
 import android.app.Application
-import android.text.format.DateFormat
 import android.graphics.Rect
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +34,10 @@ import de.axelcypher.atrium.icons.IconPacks
 import de.axelcypher.atrium.icons.IconSource
 import de.axelcypher.atrium.settings.HomeStore
 import de.axelcypher.atrium.settings.MenuLayoutStore
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -55,10 +59,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 /**
  * Zustand des Startbildschirms: App-Liste, Bereiche, Symbole, Suche, welche Menüs offen sind.
@@ -138,8 +138,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var clockZone: ZoneId = ZoneId.systemDefault()
 
     private val _now = MutableStateFlow(currentMinute(clockZone))
-    /** Uhrzeit der Startseite auf die Minute; neu über [refreshClock]. */
-    val now: StateFlow<LocalDateTime> = _now.asStateFlow()
+    /**
+     * Uhrzeit der Startseite auf die Minute, mit Zone: In der doppelten Stunde beim Wechsel auf Winterzeit bleibt so
+     * eindeutig, welche Uhrzeit gilt (Kalender-Listen). Neu über [refreshClock].
+     */
+    val now: StateFlow<ZonedDateTime> = _now.asStateFlow()
 
     private val _use24Hour = MutableStateFlow(DateFormat.is24HourFormat(application))
     /** 24-Stunden-Einstellung des Systems, nur für das Vorlesen der Uhrzeit; neu über [refreshClock]. */
@@ -527,6 +530,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val TAG = "Atrium"
 
         /** Jetzt in [zone], auf die Minute: Uhrzeit jedes Mal neu vom System, nichts zwischengespeichert. */
-        fun currentMinute(zone: ZoneId): LocalDateTime = LocalDateTime.now(zone).truncatedTo(ChronoUnit.MINUTES)
+        fun currentMinute(zone: ZoneId): ZonedDateTime = ZonedDateTime.now(zone).truncatedTo(ChronoUnit.MINUTES)
     }
 }

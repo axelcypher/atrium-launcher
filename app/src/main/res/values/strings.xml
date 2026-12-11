@@ -15,6 +15,7 @@
     <string name="home_menu_home_app">Standard-Startbildschirm</string>
     <string name="home_menu_hidden">Versteckte Apps</string>
     <string name="home_menu_close">Schließen</string>
+    <string name="home_menu_open">Startmenü öffnen</string>
     <string name="app_menu_info">App-Info</string>
     <string name="app_menu_area">Bereich …</string>
     <string name="app_menu_hide">Verstecken</string>

@@ -19,12 +19,15 @@ class AgendaTest {
     private fun allDay(title: String, start: LocalDate, end: LocalDate = start.plusDays(1)) =
         AgendaEntry.AllDay(title, start, end)
 
+    /** Zone der einfachen Fälle; Fälle mit Sommer- und Winterzeit nennen ihre Zone selbst. */
+    private val zone = ZoneOffset.UTC
+
     private fun timed(title: String, start: LocalDateTime, minutes: Long = 60) =
-        AgendaEntry.Timed(title, start, start.plusMinutes(minutes))
+        AgendaEntry.Timed(title, start.atZone(zone), start.plusMinutes(minutes).atZone(zone))
 
     private fun at(d: Int, hour: Int, minute: Int = 0, month: Int = 12) = LocalDateTime.of(2026, month, d, hour, minute)
 
-    private fun lists(entries: List<AgendaEntry>, at: LocalDateTime = now) = Agenda.of(entries, at) { it }
+    private fun lists(entries: List<AgendaEntry>, at: LocalDateTime = now) = Agenda.of(entries, at.atZone(zone)) { it }
 
     private fun titles(entries: List<AgendaEntry>) = entries.map { it.title }
 
@@ -162,7 +165,7 @@ class AgendaTest {
     fun `Listen enthalten die Elemente selbst`() {
         data class Event(val id: Long, val entry: AgendaEntry)
         val event = Event(7, timed("Zahnarzt", at(15, 9, 0)))
-        val result = Agenda.of(listOf(event), now) { it.entry }
+        val result = Agenda.of(listOf(event), now.atZone(zone)) { it.entry }
         assertSame(event, result.timed.single())
     }
 
@@ -180,8 +183,8 @@ class AgendaTest {
         fun millis(time: LocalDateTime) = time.atZone(berlin).toInstant().toEpochMilli()
         val letzter = AgendaEntry.of("Spieleabend", false, millis(at(29, 23, 0, 3)), millis(at(29, 23, 30, 3)), berlin)
         val danach = AgendaEntry.of("Frühschicht", false, millis(at(30, 1, 0, 3)), millis(at(30, 2, 0, 3)), berlin)
-        assertEquals(at(29, 23, 0, 3), (letzter as AgendaEntry.Timed).start)
-        val result = Agenda.of(listOf(letzter, danach), jetzt) { it }
+        assertEquals(at(29, 23, 0, 3), (letzter as AgendaEntry.Timed).start.toLocalDateTime())
+        val result = Agenda.of(listOf(letzter, danach), jetzt.atZone(berlin)) { it }
         assertEquals(listOf("Spieleabend"), titles(result.timed))
     }
 
@@ -192,9 +195,9 @@ class AgendaTest {
         val berlin = ZoneId.of("Europe/Berlin")
         val begin = at(25, 1, 0, 10).atZone(berlin).toInstant()
         val entry = AgendaEntry.of("Wartung", false, begin.toEpochMilli(), begin.plusSeconds(4 * 3600).toEpochMilli(), berlin)
-        assertEquals(at(25, 4, 0, 10), (entry as AgendaEntry.Timed).end)
-        assertEquals(listOf(entry), Agenda.of(listOf(entry), at(25, 3, 59, 10)) { it }.timed)
-        assertTrue(Agenda.of(listOf(entry), at(25, 4, 0, 10)) { it }.timed.isEmpty())
+        assertEquals(at(25, 4, 0, 10), (entry as AgendaEntry.Timed).end.toLocalDateTime())
+        assertEquals(listOf(entry), Agenda.of(listOf(entry), at(25, 3, 59, 10).atZone(berlin)) { it }.timed)
+        assertTrue(Agenda.of(listOf(entry), at(25, 4, 0, 10).atZone(berlin)) { it }.timed.isEmpty())
     }
 
     @Test
@@ -209,8 +212,9 @@ class AgendaTest {
     @Test
     fun `Termine mit Uhrzeit werden in der Zone des Geraets gelesen`() {
         val begin = at(15, 8, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
-        val entry = AgendaEntry.of("Zahnarzt", false, begin, begin + 30 * 60_000, ZoneId.of("Europe/Berlin"))
-        assertEquals(AgendaEntry.Timed("Zahnarzt", at(15, 9, 0), at(15, 9, 30)), entry)
+        val berlin = ZoneId.of("Europe/Berlin")
+        val entry = AgendaEntry.of("Zahnarzt", false, begin, begin + 30 * 60_000, berlin)
+        assertEquals(AgendaEntry.Timed("Zahnarzt", at(15, 9, 0).atZone(berlin), at(15, 9, 30).atZone(berlin)), entry)
     }
 
     @Test

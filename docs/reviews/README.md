@@ -41,6 +41,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 03-bereiche | 1 | 8.9 | bestanden | [03-bereiche-attempt-1.md](03-bereiche-attempt-1.md) |
 | 04-layouts | 1 | 9.2 | bestanden | [04-layouts-attempt-1.md](04-layouts-attempt-1.md) |
 | 05-startseite | 1 | 9.2 | bestanden | [05-startseite-attempt-1.md](05-startseite-attempt-1.md) |
+| 06-kalender | 1 | 8.85 | bestanden | [06-kalender-attempt-1.md](06-kalender-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -61,3 +62,9 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 - 05-startseite: R3 offen (`HomeStore`, `ClockSource` und der neue Zustand im `LauncherViewModel` ohne Tests, wie
   01 R7). R4 bleibt bewusst und steht in `docs/design.md` (Uhrzeit wächst mit der Systemschrift). R1 und R2 sind
   behoben, die Review-Tests stehen in `core/src/test` (`HomeEdgeCaseTest`).
+- 06-kalender: R4 teilweise offen (die Rechnung der Lage steht jetzt in `core` als `AgendaPlacement` mit Tests;
+  `CalendarReader`, der neue Zustand im `LauncherViewModel` und der Ablauf der Berechtigung bleiben ohne Tests, wie
+  01 R7). R5 bleibt bewusst und steht in `docs/architecture.md` (nach einem weggewischten ersten Dialog öffnet das
+  nächste Tippen die App-Info). R1 (Listen nie über Schnellzugriffe und Datum), R2 (Termine als `ZonedDateTime`, eindeutig
+  auch in der doppelten Stunde bei der Umstellung auf Winterzeit) und R3 („Startmenü öffnen“ an Zeilen und „Kalender
+  freigeben“) sind behoben, die Review-Tests stehen in `core/src/test` (`AgendaEdgeCaseTest`, `AgendaDstFallBackTest`).

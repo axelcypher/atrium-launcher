@@ -1,6 +1,6 @@
 # 06 – Kalender-Listen
 
-Status: in Arbeit
+Status: bestanden (Review 8.85, Versuch 1)
 Abhängig von: 05 (Startseite)
 Komplexität: komplex
 
@@ -45,7 +45,7 @@ der Zeitzone des Geräts.
 
 | Element | Wert |
 | --- | --- |
-| Lage | 456 unter der Statusleiste (wie im Entwurf), links und rechts 26; die zwei Listen untereinander, 12 Abstand |
+| Lage | 456 unter der Statusleiste (wie im Entwurf), links und rechts 26; die zwei Listen untereinander, 12 Abstand; bei wenig Platz nach oben, aber nie über Schnellzugriffe und Datum (Review R1) |
 | Zeile | 19 hoch, 13.5 sp; drei Spalten mit 8 Abstand: Wochentag kurz (30 breit), dann Datum `TT/MM` (ganztägig) bzw. Uhrzeit `HH:mm` (44 breit, Ziffern gleich breit), dann der Titel halbfett, eine Zeile mit „…“ |
 | Farben | Wochentag und Datum/Uhrzeit `#E8E8E8`, Titel Weiß; Textschatten wie bei Datum und Uhrzeit der Startseite |
 | Wochentag | Kurzform der Gerätesprache mit Punkt wie im Entwurf („Mo.“, „Di.“ …), aus `java.time` |

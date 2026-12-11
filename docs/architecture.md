@@ -6,7 +6,7 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaPlacement` (Lage der Listen) |
 | `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda` und `ui.AppPicker`) |
 
 ## Startbildschirm
@@ -125,16 +125,18 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   Startbildschirms). Gibt es keine App dafür, kommt „Der Termin lässt sich gerade nicht öffnen“.
 - **Oberfläche** (`ui.HomeAgenda`): je Termin eine Zeile mit Wochentag kurz (`java.time`, `TextStyle.SHORT` der
   Gerätesprache, im Deutschen „Mo.“), Datum `dd/MM` bzw. Uhrzeit `HH:mm` und Titel; ganztägige mit ihrem Anfangsdatum.
-- **Lage** (`homeLayout` in `ui/HomeScreen.kt`): Datum und Uhrzeit, die Zeilen der Listen und das Dock liegen in einem
-  gemeinsamen `Layout`. Jede Zeile ist ein eigener Knoten. Die Listen beginnen 456 dp unter der Statusleiste wie im
-  Entwurf; reicht der Platz bis zum Dock nicht (kleines Gerät, große Schrift), rücken sie nach oben bis 16 dp über das
-  Dock, und was dann noch nicht passt, entfällt. Zeilen neben der Uhrzeit (lange Uhrzeiten wie よんじゅうきゅうふん reichen
-  weit nach unten) enden 8 dp vor deren Spalten, statt darunter zu laufen. Die Spalten Wochentag und Datum/Uhrzeit sind
-  als Vielfaches der Schriftgröße breit und wachsen mit der Schrift des Systems.
+- **Lage** (`homeLayout` in `ui/HomeScreen.kt`, Rechnung in `core.AgendaPlacement`, dort getestet): Schnellzugriffe,
+  Datum, Uhrzeit, die Zeilen der Listen und das Dock liegen in einem gemeinsamen `Layout`. Jede Zeile ist ein eigener
+  Knoten. Die Listen beginnen 456 dp unter der Statusleiste wie im Entwurf; reicht der Platz bis zum Dock nicht (kleines
+  Gerät, große Schrift), rücken sie nach oben bis 16 dp über das Dock, aber nie höher als 16 dp unter Schnellzugriffe
+  und Datum. Was dann noch nicht passt, entfällt (wird weder gemessen noch gesetzt). Zeilen neben der Uhrzeit (lange
+  Uhrzeiten wie よんじゅうきゅうふん reichen weit nach unten) enden 8 dp vor deren Spalten, statt darunter zu laufen.
+  Datum und Uhrzeit sind zwei Knoten: Das Datum liest Datum und Uhrzeit vor, die Uhrzeit schweigt. Die Spalten
+  Wochentag und Datum/Uhrzeit sind als Vielfaches der Schriftgröße breit und wachsen mit der Schrift des Systems.
   Eine leere Liste nimmt keinen Platz ein, ohne Hinweis. Bedienungshilfen lesen je Zeile Wochentag ausgeschrieben und
   Datum (`EEEEdMMMM`) bzw. Uhrzeit (`Hm`/`hm` nach der 24-Stunden-Einstellung) und Titel; Tippen heißt dort „Termin
-  öffnen“, dazu „Apps öffnen“ wie an den Plätzen. Langes Drücken öffnet das Startmenü (die Zeile nimmt es selbst, weil
-  sie das Tippen verbraucht), Wischen nach oben geht an `HomeSurface` weiter.
+  öffnen“, langes Drücken „Startmenü öffnen“, dazu „Apps öffnen“ wie an den Plätzen. Langes Drücken öffnet das
+  Startmenü (die Zeile nimmt es selbst, weil sie das Tippen verbraucht), Wischen nach oben geht an `HomeSurface` weiter.
 
 ## Apps
 

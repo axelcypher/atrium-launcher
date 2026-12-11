@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
                         choosingLayout = choosingLayout,
                         hiddenOpen = hiddenOpen,
                         versionLabel = versionLabel,
-                        now = now,
+                        now = now.toLocalDateTime(),
                         use24Hour = use24Hour,
                         home = home,
                         slotMenu = slotMenu,
