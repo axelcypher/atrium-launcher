@@ -12,9 +12,13 @@ import androidx.lifecycle.viewModelScope
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.apps.InstalledApps
 import de.axelcypher.atrium.core.AppSearch
+import de.axelcypher.atrium.icons.AppIcons
+import de.axelcypher.atrium.icons.IconPacks
+import de.axelcypher.atrium.icons.IconSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,21 +29,25 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.util.Locale
 
 /**
- * Zustand des Startbildschirms: App-Liste, Suche, ob App-Menü oder Startmenü offen sind.
+ * Zustand des Startbildschirms: App-Liste, Symbole, Suche, ob App-Menü oder Startmenü offen sind.
  *
  * Die App-Liste wird im Hintergrund geladen: beim Start, bei jeder Änderung an Apps oder Profilen und
- * wenn sich die Gerätesprache geändert hat (Namen und Sortierung hängen von ihr ab). Auch die Suche
+ * wenn sich die Gerätesprache geändert hat (Namen und Sortierung hängen von ihr ab). Mit jedem Laden wird
+ * auch das Icon-Pack neu gelesen und der Zwischenspeicher der Symbole geleert. Auch die Suche
  * läuft im Hintergrund, nie im Hauptthread. Der Suchtext ist Compose-Zustand statt Flow, damit das
  * Textfeld beim Tippen synchron bleibt (keine verlorenen Zeichen, kein springender Cursor).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
     private val installed = InstalledApps(application)
+    private val icons = AppIcons(application, viewModelScope)
     private val reloads = Channel<Unit>(Channel.CONFLATED)
 
     /** Mit diesen Apps und dieser Sprache wurde zuletzt erfolgreich geladen; [search] passt zur Sprache. */
@@ -54,6 +62,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _homeMenuOpen = MutableStateFlow(false)
     /** Startmenü (langes Drücken auf den Startbildschirm) offen. */
     val homeMenuOpen: StateFlow<Boolean> = _homeMenuOpen.asStateFlow()
+
+    private val _iconSource = MutableStateFlow(IconSource(icons, today(), generation = 0))
+    /** Symbole für die Oberfläche; neu nach jedem Laden der App-Liste und an einem neuen Tag (Kalendersymbole). */
+    val iconSource: StateFlow<IconSource> = _iconSource.asStateFlow()
 
     /** Suchtext im App-Menü; die Oberfläche setzt ihn direkt. */
     var query: String by mutableStateOf("")
@@ -76,11 +88,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val locale = Locale.getDefault()
         try {
             val search = AppSearch(locale)
-            val sorted = withContext(Dispatchers.Default) {
+            val (sorted, iconGeneration) = withContext(Dispatchers.Default) {
+                // Icon-Pack neu lesen (auch ein Update des Packs kommt als App-Änderung an), parallel zur Liste.
+                val iconReload = async { icons.reload(IconPacks.WHICONS) }
                 val apps = installed.load()
                 val byKey = apps.associateBy { it.entry.key }
-                search.sorted(apps.map { it.entry }).mapNotNull { byKey[it.key] }
+                search.sorted(apps.map { it.entry }).mapNotNull { byKey[it.key] } to iconReload.await()
             }
+            _iconSource.update { it.copy(generation = iconGeneration) }
             loaded.value = Loaded(sorted, locale, search)
         } catch (e: CancellationException) {
             throw e
@@ -109,6 +124,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun refreshIfLocaleChanged() {
         val locale = loaded.value.locale
         if (locale != null && locale != Locale.getDefault()) reloads.trySend(Unit)
+    }
+
+    /** Bestimmt den Tag für Kalendersymbole neu; die Oberfläche lädt nur, wenn er sich geändert hat. */
+    fun refreshCalendarDay() {
+        _iconSource.update { it.copy(day = today()) }
     }
 
     fun openMenu() {
@@ -149,5 +169,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private companion object {
         const val TAG = "Atrium"
+
+        fun today(): Int = LocalDate.now().dayOfMonth
     }
 }

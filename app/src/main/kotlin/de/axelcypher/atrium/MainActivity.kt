@@ -67,10 +67,12 @@ class MainActivity : ComponentActivity() {
             val apps by model.shown.collectAsStateWithLifecycle()
             val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
             val homeMenuOpen by model.homeMenuOpen.collectAsStateWithLifecycle()
+            val icons by model.iconSource.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
                         apps = apps,
+                        icons = icons,
                         query = model.query,
                         menuOpen = menuOpen,
                         homeMenuOpen = homeMenuOpen,
@@ -91,6 +93,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         model.refreshIfLocaleChanged()
+        // Der Startbildschirm kommt bei jedem Zurückkehren und nach dem Einschalten des Bildschirms nach vorn.
+        model.refreshCalendarDay()
     }
 
     private fun startSafely(intent: Intent) {

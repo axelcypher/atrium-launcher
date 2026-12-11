@@ -16,5 +16,5 @@ Vault (Mount `apps`), Eintrag `server/atrium-launcher/android`.
 - RSA 4096, PKCS12. Er liegt außerhalb jedes Repos auf dem PC des Auftraggebers und im Vault.
 - **Nie tauschen:** Mit einem anderen Schlüssel nimmt das installierte Atrium keine Updates mehr an,
   dann muss es neu installiert werden (Einstellungen der App gehen dabei verloren).
-- Stand: angelegt am 11.12.2026 (gültig bis 2126), die vier Repo-Secrets sind gesetzt. Der
-  Vault-Eintrag folgt; bis dahin liegt die einzige Sicherung auf dem PC des Auftraggebers.
+- Stand: angelegt am 11.12.2026 (gültig bis 2126). Die vier Repo-Secrets sind gesetzt, der
+  Vault-Eintrag (alle fünf Felder) ebenfalls; vor dem Schreiben gegen die Datei geprüft.

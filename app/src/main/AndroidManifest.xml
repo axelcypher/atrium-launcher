@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Paket-Sichtbarkeit (ab Android 11): Ein Launcher muss alle startbaren Apps sehen. -->
+    <!--
+      Paket-Sichtbarkeit (ab Android 11): Ein Launcher muss alle startbaren Apps sehen, dazu die
+      Icon-Packs im Format von ADW/Nova (dieselben Aktionen wie IconPacks.PACK_ACTIONS).
+    -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="org.adw.launcher.THEMES" />
+        </intent>
+        <intent>
+            <action android:name="com.novalauncher.THEME" />
         </intent>
     </queries>
 

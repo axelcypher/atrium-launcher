@@ -1,6 +1,8 @@
 package de.axelcypher.atrium.ui
 
+import android.graphics.Bitmap
 import android.graphics.Rect
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -40,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -59,19 +63,24 @@ import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.core.Monogram
+import de.axelcypher.atrium.icons.IconSource
 
 /** Ab dieser Zugstrecke nach unten am Listenanfang schließt das App-Menü. */
 private val PULL_TO_CLOSE = 96.dp
 
+/** Kantenlänge der Symbole im App-Menü (docs/design.md). */
+private val ICON_SIZE = 40.dp
+
 /**
- * App-Menü, erste Fassung (Schritt 01): Suche oben, darunter alle Apps als Liste. Die Layouts 1b, 1c und 4c
- * folgen in Schritt 04 (docs/plan.md).
+ * App-Menü, erste Fassung (Schritt 01): Suche oben, darunter alle Apps als Liste mit Symbol (Schritt 02). Die
+ * Layouts 1b, 1c und 4c folgen in Schritt 04 (docs/plan.md).
  *
  * Schließen: Zurück, Home-Taste oder am Listenanfang nach unten ziehen.
  */
 @Composable
 fun AppMenu(
     apps: List<InstalledApp>,
+    icons: IconSource,
     query: String,
     onQueryChange: (String) -> Unit,
     onGo: () -> Unit,
@@ -136,7 +145,7 @@ fun AppMenu(
             contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             items(apps, key = { it.entry.key.toString() }) { app ->
-                AppRow(app, onLaunch = onLaunch, onDetails = onDetails)
+                AppRow(app, icons, onLaunch = onLaunch, onDetails = onDetails)
             }
         }
     }
@@ -184,6 +193,7 @@ private fun SearchField(
 @Composable
 private fun AppRow(
     app: InstalledApp,
+    icons: IconSource,
     onLaunch: (InstalledApp, Rect?) -> Unit,
     onDetails: (InstalledApp) -> Unit,
 ) {
@@ -201,7 +211,7 @@ private fun AppRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start,
         ) {
-            MonogramTile(app.entry.label)
+            AppIcon(app, icons)
             Spacer(Modifier.width(14.dp))
             Text(
                 app.entry.label,
@@ -248,12 +258,49 @@ private class RowPosition {
     }
 }
 
-/** Kürzel-Kachel wie in den Entwürfen; Schritt 02 ersetzt sie durch das Symbol aus dem Icon-Pack. */
+/** Ladezustand eines Symbols. */
+private sealed interface IconLook {
+    /** Lädt noch: leere Fläche, damit nicht kurz das Kürzel aufblitzt. */
+    data object Loading : IconLook
+
+    /** Kein Symbol zeichenbar, auch keine Silhouette: Kürzel als letzte Rückfallstufe. */
+    data object Missing : IconLook
+
+    /** Gleichheit über das Bitmap: Liefert das Laden dasselbe wie der Zwischenspeicher, wird nicht neu gezeichnet. */
+    data class Ready(val bitmap: Bitmap) : IconLook
+}
+
+/**
+ * Symbol einer App (docs/architecture.md, „Symbole“), ohne Kachel-Hintergrund. Geladen wird im Hintergrund
+ * über [IconSource]; was schon im Zwischenspeicher liegt, steht sofort da (kein Flackern beim Zurückscrollen).
+ * Eine neue [IconSource] lädt neu, das bisherige Symbol bleibt bis dahin stehen.
+ */
+@Composable
+private fun AppIcon(app: InstalledApp, icons: IconSource) {
+    val sizePx = with(LocalDensity.current) { ICON_SIZE.roundToPx() }
+    val initial = remember(app.entry.key, sizePx, icons) {
+        icons.cached(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Loading
+    }
+    val look by produceState(initial, app.entry.key, sizePx, icons) {
+        value = icons.load(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Missing
+    }
+    when (val current = look) {
+        is IconLook.Ready -> Image(
+            remember(current.bitmap) { current.bitmap.asImageBitmap() },
+            contentDescription = null,
+            modifier = Modifier.size(ICON_SIZE),
+        )
+        IconLook.Missing -> MonogramTile(app.entry.label)
+        IconLook.Loading -> Spacer(Modifier.size(ICON_SIZE))
+    }
+}
+
+/** Kürzel-Kachel wie in den Entwürfen; nur noch Rückfall, wenn sich gar kein Symbol zeichnen lässt. */
 @Composable
 private fun MonogramTile(label: String) {
     Box(
         Modifier
-            .size(40.dp)
+            .size(ICON_SIZE)
             .background(AtriumColors.Tile, RoundedCornerShape(12.dp))
             .border(1.dp, AtriumColors.TileBorder, RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center,
