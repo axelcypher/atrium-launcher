@@ -73,9 +73,12 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 - **Startseite** (Schritt 05): Die Fläche zwischen Uhrzeit und Dock bleibt frei (Kalender-Listen, Schritt 06). Kein
   Griff unten (Entwurf A hat keinen); Wischen nach oben öffnet überall das App-Menü, auch über Dock und
   Schnellzugriffen. Symbole wie im App-Menü, ohne Kachel, pausiert 40 % deckend, als letzter Rückfall das Kürzel.
+  Datum und Uhrzeit sind in sp angegeben und wachsen mit der Schriftgröße des Systems; bei sehr großer Schrift kann
+  die Uhrzeit bis ans Dock reichen. Begrenzt wird das bewusst nicht, die Entwürfe gehen von der normalen Größe aus.
 - **Plätze:** Leere Plätze zeigen ein schwaches „+“, damit man sie zum Belegen findet; fehlt die App eines Platzes,
   sieht er ebenso leer aus. Langes Drücken öffnet am Platz ein Menü wie im App-Menü: „App wählen …“, bei belegtem
   Platz „App-Info“ und „Leeren“. Für Bedienungshilfen heißt ein leerer Platz „Leerer Platz“, ein belegter wie seine App
-  (mit „Arbeit“ oder „Klon“); Datum und Uhrzeit werden in der Gerätesprache vorgelesen. Die Aktion „Apps öffnen“ steht
-  an Datum und Uhrzeit und an jedem Platz.
+  (mit „Arbeit“ oder „Klon“), das lange Drücken heißt dort „Platz ändern“ bzw. auf einem leeren Platz „App wählen …“;
+  Datum und Uhrzeit werden in der Gerätesprache vorgelesen. Die Aktion „Apps öffnen“ steht an Datum und Uhrzeit und an
+  jedem Platz.
 - Texte in der Tonalität der Entwürfe: kurz, deutsch, ohne Ausrufezeichen.

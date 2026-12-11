@@ -34,10 +34,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -279,6 +281,8 @@ private fun SlotButton(
     val label = app?.let { appLabel(it) } ?: stringResource(R.string.slot_empty)
     val pausedLabel = stringResource(R.string.paused_state)
     val chooseLabel = stringResource(R.string.slot_choose)
+    val editLabel = stringResource(R.string.slot_edit)
+    val haptics = LocalHapticFeedback.current
     Box {
         Box(
             Modifier
@@ -288,13 +292,22 @@ private fun SlotButton(
                     if (app != null) {
                         Modifier.combinedClickable(
                             onClick = { actions.launch(app, position.screenBounds()) },
+                            onLongClickLabel = editLabel,
                             onLongClick = { actions.openSlotMenu(slot) },
                         )
                     } else {
                         // Leer: nur langes Drücken. Ohne Tipp-Aktion bieten Bedienungshilfen kein wirkungsloses
-                        // „Doppeltippen zum Aktivieren“ an, sondern das lange Drücken mit „App wählen …“.
+                        // „Doppeltippen zum Aktivieren“ an, sondern das lange Drücken mit „App wählen …“. Die Haptik
+                        // gibt combinedClickable beim belegten Platz selbst, hier von Hand.
                         Modifier
-                            .pointerInput(slot) { detectTapGestures(onLongPress = { actions.openSlotMenu(slot) }) }
+                            .pointerInput(slot) {
+                                detectTapGestures(
+                                    onLongPress = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        actions.openSlotMenu(slot)
+                                    },
+                                )
+                            }
                             .semantics {
                                 onLongClick(label = chooseLabel) {
                                     actions.openSlotMenu(slot)

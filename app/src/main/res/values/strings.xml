@@ -45,6 +45,7 @@
     <string name="alphabet_empty">keine Apps</string>
     <string name="slot_choose">App wählen …</string>
     <string name="slot_clear">Leeren</string>
+    <string name="slot_edit">Platz ändern</string>
     <string name="slot_empty">Leerer Platz</string>
     <plurals name="app_count">
         <item quantity="one">%1$d App</item>

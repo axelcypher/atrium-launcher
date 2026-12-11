@@ -1,6 +1,6 @@
 # 05 – Startseite
 
-Status: in Arbeit
+Status: bestanden (Review 9.2, Versuch 1)
 Abhängig von: 02 (Symbole), 03 (versteckte Apps), 04 (Startmenü)
 Komplexität: komplex
 
