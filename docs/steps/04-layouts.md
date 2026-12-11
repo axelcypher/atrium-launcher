@@ -1,6 +1,6 @@
 # 04 – Layouts des App-Menüs
 
-Status: Review
+Status: bestanden (Review 9.2, Versuch 1)
 Abhängig von: 02, 03
 Komplexität: komplex
 

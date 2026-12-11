@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,10 +71,10 @@ import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.IconSource
 import kotlinx.coroutines.launch
 
-/** Spalten im Raster des Akkordeons (docs/design.md). */
 /** Mindesthöhe je Buchstabe der Leiste in A–Z (10.5 sp Text); darunter fällt die Leiste weg. */
 private val LETTER_MIN_HEIGHT = 14.dp
 
+/** Spalten im Raster des Akkordeons (docs/design.md). */
 private const val GRID_COLUMNS = 5
 
 private const val CONTENT_HEADER = "header"
@@ -373,6 +374,8 @@ internal fun RailLayout(
             LazyColumn(
                 state = railState,
                 modifier = Modifier
+                    // Für Bedienungshilfen eine Reiterliste (Zahl und Lage der Reiter werden angesagt).
+                    .selectableGroup()
                     .padding(start = if (mirrored) 0.dp else 6.dp, end = if (mirrored) 6.dp else 0.dp)
                     .width(76.dp)
                     .fillMaxHeight(),

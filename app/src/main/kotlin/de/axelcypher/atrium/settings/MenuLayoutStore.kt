@@ -2,6 +2,7 @@ package de.axelcypher.atrium.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.core.content.edit
 import de.axelcypher.atrium.core.MenuLayout
 import kotlinx.coroutines.Dispatchers
@@ -22,9 +23,18 @@ class MenuLayoutStore(context: Context) {
     // Erst im Hintergrund anlegen: Das Laden der Datei beginnt mit dem ersten Zugriff.
     private val prefs: SharedPreferences by lazy { this.context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE) }
 
-    /** Gespeichertes Layout; ohne Wahl oder bei unbekannter Kennung [MenuLayout.DEFAULT]. */
+    /**
+     * Gespeichertes Layout; ohne Wahl, bei unbekannter Kennung oder bei einem Wert anderen Typs (z. B. aus einer anderen
+     * Version) [MenuLayout.DEFAULT], nie eine Ausnahme.
+     */
     suspend fun read(): MenuLayout = withContext(Dispatchers.IO) {
-        MenuLayout.fromId(prefs.getString(KEY_LAYOUT, null))
+        val id = try {
+            prefs.getString(KEY_LAYOUT, null)
+        } catch (_: ClassCastException) {
+            Log.w(TAG, "Layout des App-Menüs nicht lesbar, es gilt das Standard-Layout")
+            null
+        }
+        MenuLayout.fromId(id)
     }
 
     /**
@@ -36,6 +46,7 @@ class MenuLayoutStore(context: Context) {
     }
 
     private companion object {
+        const val TAG = "Atrium"
         const val FILE_NAME = "settings"
         const val KEY_LAYOUT = "menu_layout"
     }

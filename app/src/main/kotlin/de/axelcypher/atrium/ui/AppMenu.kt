@@ -483,6 +483,7 @@ internal fun ListRow(
                 )
             }
             if (mirrored) {
+                trailing?.let { hint(it, 11.sp, 0.dp, 8.dp) }
                 badge?.let { hint(it, 12.sp, 0.dp, 8.dp) }
                 AppName(app, nameSize, TextAlign.End, Modifier.weight(1f))
                 gap()
