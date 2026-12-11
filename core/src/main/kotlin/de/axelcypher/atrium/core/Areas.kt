@@ -47,6 +47,9 @@ public data class AreaSection<T>(val area: Area?, val apps: List<T>) {
     /** Überschrift: Name des Bereichs oder [Areas.WORK_NAME]. */
     val title: String get() = area?.name ?: Areas.WORK_NAME
 
+    /** „Geschäftlich“ (das Arbeitsprofil): zeigt in den Layouts „Arbeitsprofil“ statt der Zahl der Apps. */
+    val isWork: Boolean get() = area == null
+
     /** Eindeutig unter allen Abschnitten, für Listen-Schlüssel; passt nie zur Textform eines [AppKey]. */
     val key: String get() = area?.let { "area:${it.id}" } ?: "work"
 }
@@ -81,6 +84,9 @@ public class Areas private constructor(
     public fun areaOf(app: AppKey): Area = assignments[app]?.let(::find) ?: default
 
     public fun isHidden(app: AppKey): Boolean = app in hidden
+
+    /** Name des Bereichs, in dem [app] im Menü steht: für Apps aus dem Arbeitsprofil [WORK_NAME], sonst [areaOf]. */
+    public fun titleOf(app: AppEntry): String = if (app.profile == ProfileKind.WORK) WORK_NAME else areaOf(app.key).name
 
     /** Legt einen Bereich mit dem Namen [name] am Ende an; die Kennung ist neu und zufällig. */
     public fun create(name: String): AreaEdit {
@@ -202,7 +208,7 @@ public class Areas private constructor(
             Normalizer.normalize(name, Normalizer.Form.NFC).replace(INVISIBLE, "").replace(SPACES, " ").trim()
 
         /**
-         * Zustand aus gelesenen Daten (Datei, später Import und Sicherung); was nicht passt, fällt einzeln weg:
+         * Zustand aus gelesenen Daten (Datei, später die Sicherung aus Schritt 08); was nicht passt, fällt einzeln weg:
          * Bereiche mit ungültiger Kennung oder ungültigem Namen, spätere Doppel (Kennung oder Name), Zuordnungen zum
          * Standardbereich oder zu unbekannten Bereichen. Der Standardbereich steht dort, wo er in [areas] zuerst
          * vorkommt, sonst vorn; ist sein Name ungültig, heißt er [DEFAULT_NAME].

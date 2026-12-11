@@ -14,12 +14,17 @@ import de.axelcypher.atrium.apps.InstalledApps
 import de.axelcypher.atrium.areas.AreaStore
 import de.axelcypher.atrium.core.AppSearch
 import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.MenuContent
+import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.ProfileKind
+import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.AppIcons
 import de.axelcypher.atrium.icons.IconPacks
 import de.axelcypher.atrium.icons.IconSource
+import de.axelcypher.atrium.settings.MenuLayoutStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -53,12 +59,15 @@ import java.util.Locale
  * Flow, damit das Textfeld beim Tippen synchron bleibt (keine verlorenen Zeichen, kein springender Cursor).
  *
  * Bereiche, Zuordnungen und versteckte Apps ([areas]) kommen beim Start aus dem [AreaStore] und werden nach
- * jeder Änderung dort gespeichert (docs/architecture.md, „Bereiche“).
+ * jeder Änderung dort gespeichert (docs/architecture.md, „Bereiche“). Ebenso das Layout des App-Menüs ([layout],
+ * [MenuLayoutStore]); welche Bereiche im Akkordeon offen sind und welcher in der Leiste gewählt ist, gilt nur, solange
+ * das ViewModel lebt (docs/architecture.md, „App-Menü“).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
     private val installed = InstalledApps(application)
     private val areaStore = AreaStore(application)
+    private val layoutStore = MenuLayoutStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val reloads = Channel<Unit>(Channel.CONFLATED)
 
@@ -83,6 +92,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Bereiche, Zuordnungen und versteckte Apps; ändern nur über [assignArea], [createArea], [hide], [unhide]. */
     val areas: StateFlow<Areas> = _areas.asStateFlow()
 
+    // null, bis das gespeicherte Layout gelesen ist: Das Menü rechnet erst danach, damit es nach einem Kaltstart nicht
+    // kurz im Standard-Layout erscheint.
+    private val _layout = MutableStateFlow<MenuLayout?>(null)
+    /** Gewähltes Layout des App-Menüs; ändern nur über [setLayout]. */
+    val layout: StateFlow<MenuLayout> =
+        _layout.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, MenuLayout.DEFAULT)
+
+    private val _choosingLayout = MutableStateFlow(false)
+    /** Startmenü zeigt die Auswahl der Layouts statt der Einträge. */
+    val choosingLayout: StateFlow<Boolean> = _choosingLayout.asStateFlow()
+
+    // Wahl schon vor dem Ende des Lesens getroffen: Das Gelesene darf sie nicht überschreiben. Nur auf dem Main-Thread.
+    private var layoutChosen = false
+
+    private val _openAreas = MutableStateFlow(OpenAreas())
+    /** Aufgeklappte Bereiche im Akkordeon (1b); nicht gespeichert. */
+    val openAreas: StateFlow<OpenAreas> = _openAreas.asStateFlow()
+
+    private val _railSelection = MutableStateFlow(RailSelection())
+    /** Gewählter Bereich der Leiste (4c); nicht gespeichert. */
+    val railSelection: StateFlow<RailSelection> = _railSelection.asStateFlow()
+
     private val _iconSource = MutableStateFlow(IconSource(icons, today(), generation = 0))
     /** Symbole für die Oberfläche; neu nach jedem Laden der App-Liste und an einem neuen Tag (Kalendersymbole). */
     val iconSource: StateFlow<IconSource> = _iconSource.asStateFlow()
@@ -90,12 +121,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Suchtext im App-Menü; die Oberfläche setzt ihn direkt. */
     var query: String by mutableStateOf("")
 
-    /** Inhalt des App-Menüs: ohne Suche Abschnitte nach Bereichen, mit Suche Treffer; ohne versteckte Apps. */
+    /**
+     * Inhalt des App-Menüs im gewählten Layout: ohne Suche Abschnitte nach Bereichen oder Anfangsbuchstaben, mit Suche
+     * Treffer; ohne versteckte Apps. Trägt das Layout, für das er gerechnet ist.
+     */
     val menu: StateFlow<MenuContent<InstalledApp>> =
-        combine(loaded, _areas, snapshotFlow { query }) { state, areas, query -> Triple(state, areas, query) }
-            .mapLatest { (state, areas, query) -> MenuContent.of(state.apps, areas, state.search, query) { it.entry } }
+        combine(loaded, _areas, snapshotFlow { query }, _layout.filterNotNull(), ::MenuInput)
+            .mapLatest { (state, areas, query, layout) ->
+                MenuContent.of(state.apps, areas, state.search, query, layout) { it.entry }
+            }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, MenuContent.Sections(emptyList()))
+            .stateIn(viewModelScope, SharingStarted.Eagerly, MenuContent.Sections(MenuLayout.DEFAULT, emptyList()))
+
+    private data class MenuInput(val state: Loaded, val areas: Areas, val query: String, val layout: MenuLayout)
 
     /** Versteckte Apps, die es gerade gibt, alphabetisch. */
     val hiddenApps: StateFlow<List<InstalledApp>> =
@@ -128,6 +166,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             reloads.receiveAsFlow().collect { reload() }
         }
         reloads.trySend(Unit)
+        viewModelScope.launch {
+            val stored = layoutStore.read()
+            if (!layoutChosen) _layout.value = stored
+        }
+        viewModelScope.launch {
+            // Verschwindet der gewählte Bereich der Leiste (leer, versteckt, gelöscht), ist wieder der erste gewählt; geprüft
+            // bei jeder Änderung von Apps und Bereichen, gleich welches Layout und welche Suche gerade gilt.
+            combine(loaded, _areas) { state, areas -> areas.group(state.apps) { it.entry } }
+                .flowOn(Dispatchers.Default)
+                .collect { sections -> _railSelection.update { it.refresh(sections) } }
+        }
     }
 
     private suspend fun reload() {
@@ -181,7 +230,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun openHomeMenu() {
-        if (!_menuOpen.value && !_hiddenOpen.value) _homeMenuOpen.value = true
+        if (_menuOpen.value || _hiddenOpen.value) return
+        _choosingLayout.value = false
+        _homeMenuOpen.value = true
+    }
+
+    /** Zeigt im Startmenü die Auswahl der Layouts. */
+    fun chooseLayout() {
+        _choosingLayout.value = true
+    }
+
+    /** Zurück von der Auswahl der Layouts zu den Einträgen des Startmenüs. */
+    fun leaveLayoutChoice() {
+        _choosingLayout.value = false
     }
 
     /** Öffnet die Liste der versteckten Apps (Eintrag im Startmenü). */
@@ -203,6 +264,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun closeHomeMenu() {
         _homeMenuOpen.value = false
+    }
+
+    /** Wählt das Layout des App-Menüs; gilt sofort und wird gespeichert. */
+    fun setLayout(layout: MenuLayout) {
+        layoutChosen = true
+        _layout.value = layout
+        layoutStore.write(layout)
+    }
+
+    /**
+     * Klappt im Akkordeon den Abschnitt [key] auf oder zu ([de.axelcypher.atrium.core.AreaSection.key]); [sections] sind
+     * die Abschnitte, die die Oberfläche gerade zeigt (für den Standard „erster offen“).
+     */
+    fun toggleArea(key: String, sections: List<AreaSection<*>>) {
+        _openAreas.update { it.toggle(key, sections) }
+    }
+
+    /** Wählt in der Leiste den Abschnitt [key] ([de.axelcypher.atrium.core.AreaSection.key]). */
+    fun selectArea(key: String) {
+        _railSelection.value = RailSelection(key)
     }
 
     /** Startet [app] und schließt das Menü; `false`, wenn das System ablehnt. */

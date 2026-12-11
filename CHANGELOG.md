@@ -15,3 +15,7 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   einem Bereich zu, legt einen neuen an oder versteckt sie; „Versteckte Apps“ im Startmenü zeigt sie wieder.
   Ab Android 15 werden Klon-Profile mit dem Hinweis „Klon“ gezeigt und private Profile ausgelassen. Alles
   bleibt in `areas.json` auf dem Gerät gespeichert (Schritt 03).
+- Layouts des App-Menüs: „Layout des App-Menüs“ im Startmenü wählt zwischen Akkordeon (Bereiche zum Auf- und
+  Zuklappen mit Raster), A–Z (Abschnitte je Anfangsbuchstabe mit Buchstabenleiste) und der Leiste der Bereiche links
+  oder rechts (Suchfeld unten). Die Wahl gilt sofort und bleibt über Neustarts erhalten; Standard ist das Akkordeon.
+  Mit Suchtext zeigen alle Layouts dieselbe Trefferliste (Schritt 04).

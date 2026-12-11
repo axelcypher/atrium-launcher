@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` |
 
 ## Startbildschirm
 
@@ -19,11 +19,11 @@ Oberfläche mit Jetpack Compose.
   schließen über `BackHandler` in `LauncherScreen`, die Vorrang haben.
 - Die Home-Taste bei schon sichtbarem Atrium kommt als `onNewIntent` mit Kategorie HOME an und
   schließt alle Menüs (`LauncherViewModel.goHome`).
-- Zustand (App-Liste, Bereiche, Suchtext, offene Menüs) liegt im `LauncherViewModel`, die Oberfläche bekommt
-  ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
+- Zustand (App-Liste, Bereiche, Layout des App-Menüs, Suchtext, offene Menüs) liegt im `LauncherViewModel`, die
+  Oberfläche bekommt ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
   Compose-Zustand (`mutableStateOf`), nicht Flow: Ein Textfeld mit asynchron nachgeliefertem Wert
   verliert beim schnellen Tippen Zeichen. Der Inhalt des Menüs (`menu`, `MenuContent`: ohne Suche
-  Abschnitte, mit Suche Treffer) rechnet im Hintergrund und darf dem Text kurz nachlaufen; Enter
+  Abschnitte je Layout, mit Suche Treffer) rechnet im Hintergrund und darf dem Text kurz nachlaufen; Enter
   rechnet deshalb den besten Treffer frisch (`bestMatch`).
 - Die Suche wird geleert, wenn das App-Menü ganz ausgeblendet ist (`onDispose`), nicht schon beim
   Schließen; sonst spränge die Liste während der Ausblend-Animation.
@@ -89,7 +89,7 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   lassen sich verstecken.
 - **Verwaiste Einträge:** Zuordnungen und versteckte Apps zu Apps, die es gerade nicht gibt, bleiben
   erhalten (die App kann zurückkommen) und stören nicht.
-- **Menü** (`MenuContent.of`): ohne Suche Abschnitte (`Areas.group`): die Bereiche in ihrer Reihenfolge,
+- **Menü** (`MenuContent.of`, Layouts im Abschnitt „App-Menü“): ohne Suche Abschnitte (`Areas.group`): die Bereiche in ihrer Reihenfolge,
   darin die Apps alphabetisch (die App-Liste ist schon sortiert), versteckte Apps und leere Bereiche
   weggelassen, „Geschäftlich“ zuletzt. Mit Suche keine Abschnitte, sondern die Treffer nach Güte
   (`MenuContent.results`, auch für Enter), ohne versteckte Apps.
@@ -117,7 +117,6 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   legt aber vorher eine Kopie `areas.json.broken-<Zeit>` daneben, damit die nächste Änderung die Datei
   nicht unbesehen ersetzt (z. B. nach dem Zurückgehen auf eine ältere Version). Gleiche Kopien entstehen
   nicht doppelt, es bleiben höchstens drei. Scheitert die Kopie, speichert er in diesem Prozess nichts. Eine neue Fassung bekommt eine neue Nummer.
-  Der Import aus Nova (Schritt 10) baut über `Areas.of` oder die Änderungen denselben Zustand.
 - **Datei:** `areas.json` in `filesDir`, geschrieben von `AreaStore` über `android.util.AtomicFile`: erst in
   die Nachbardatei `areas.json.new`, dann umbenennen; bricht das Schreiben ab, bleibt die vorige Fassung.
   Lesen und Schreiben laufen auf `Dispatchers.IO`, nie gleichzeitig (ein Mutex für den ganzen Prozess,
@@ -130,6 +129,60 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   Schreiben läuft beim Schließen zu Ende (`NonCancellable`); eine Änderung, die der Sammler nicht mehr
   abgeholt hat, schreibt `onCleared` über `AreaStore.writeDetached` nach. Die Abschnitte
   rechnen im Hintergrund (`Dispatchers.Default`), wie die Suche.
+
+## App-Menü
+
+Vier wählbare Layouts (Vorgabe, docs/plan.md); sie unterscheiden sich nur ohne Suche. Logik in `core`
+(`MenuLayout`, `MenuContent`, `AlphabetIndex`, `OpenAreas`, `RailSelection`), Zeichnen in `ui.AppMenu` (Rahmen,
+Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Suche). Maße in docs/design.md.
+
+| Layout (`MenuLayout`, Kennung) | Suchfeld | ohne Suche (`MenuContent`) |
+| --- | --- | --- |
+| 1b Akkordeon (`ACCORDION`, `accordion`) | oben | `Sections`: je Bereich eine Kopfzeile, aufgeklappt ein Raster mit 5 Spalten |
+| 1c A–Z (`ALPHABET`, `alphabet`) | oben | `Alphabet`: alle sichtbaren Apps nach Anfangsbuchstaben, Buchstabenleiste rechts |
+| 4c Leiste links (`RAIL_LEFT`, `rail-left`) | unten | `Sections`: Leiste der Bereiche links, daneben die Apps des gewählten |
+| 4c Leiste rechts (`RAIL_RIGHT`, `rail-right`) | unten | wie links, gespiegelt |
+
+- **Gemeinsam:** Mit Suchtext zeigt jedes Layout dieselbe Trefferliste (`Results`, ohne Überschriften, Enter startet
+  den besten Treffer). Starten, langes Drücken („App-Info“, „Bereich …“, „Verstecken“), Pull-to-close, versteckte Apps,
+  Hinweise „Arbeit“ und „Klon“ und gedämpfte Apps eines pausierten Profils gelten in jedem Layout; „Geschäftlich“
+  steht überall zuletzt.
+- **Layout im Inhalt:** `MenuContent` trägt das Layout, für das er gerechnet ist (`layout`); die Oberfläche zeichnet
+  danach, nicht nach der neuesten Wahl. So passen Suchfeld und Inhalt auch zusammen, solange der neue Inhalt im
+  Hintergrund noch rechnet.
+- **Wahl und Speicherung:** Eintrag „Layout des App-Menüs“ im Startmenü, an derselben Stelle die vier Layouts, das
+  aktive mit Haken (die Einstellungsseite in Schritt 08 übernimmt das); ob die Auswahl zu sehen ist, hält das
+  ViewModel (`choosingLayout`, beim Öffnen des Startmenüs zurückgesetzt), Zurück führt aus der Auswahl zu den
+  Einträgen. `LauncherViewModel.setLayout` gilt sofort.
+  `settings.MenuLayoutStore` legt die Kennung in den SharedPreferences `settings` unter `menu_layout` ab. Gelesen
+  wird beim Start des ViewModels auf `Dispatchers.IO` (eine Wahl vor dem Ende des Lesens bleibt); bis dahin rechnet
+  das Menü nicht, damit es nach einem Kaltstart nicht kurz im Standard-Layout erscheint. Geschrieben bei
+  jeder Wahl auf dem Main-Thread mit `apply`: sofort im Speicher und in der Reihenfolge der Aufrufe, auf die Platte im
+  Hintergrund. Ohne oder mit unbekannter Kennung gilt `MenuLayout.DEFAULT` (1b Akkordeon). Von der System-Sicherung
+  ausgenommen wie `areas.json`.
+- **Akkordeon:** Welche Bereiche offen sind, hält das ViewModel als `OpenAreas` (Schlüssel der Abschnitte), solange
+  es lebt; nicht gespeichert. Ohne Eingriff ist der erste Bereich offen; das erste Auf- oder Zuklappen schreibt den
+  ganzen Zustand fest, mit den Abschnitten, die die Oberfläche gerade zeigt. „Geschäftlich“ klappt wie jeder Bereich, rechts „Arbeitsprofil“ statt der Zahl.
+- **A–Z** (`AlphabetIndex`): Anfangsbuchstabe ist das erste sichtbare Zeichen des Namens (Leer- und Formatzeichen am
+  Anfang zählen nicht), in Kompatibilitätsform (NFKD: Ligaturen, Vollbreite), groß und ohne Akzente wie in
+  `AppSearch.normalize` (Ä → A, ß → S); lateinische Buchstaben
+  ohne Zerlegung zählen zu ihrem Grundbuchstaben (Æ, Ø, Œ, Ł, Đ, Ð, ı). Alles andere (Ziffern, Satzzeichen, Symbole,
+  andere Schriften, leerer Name) steht unter „#“, vorn. Die Abschnitte folgen der Leiste (`#`, A–Z), innerhalb bleibt
+  die Sortierung der Suche. `headerIndex`/`headerIndexAt` rechnen in der flachen Liste (Überschrift plus Apps je
+  Abschnitt) für Sprünge und für die festsitzende Überschrift. Die Leiste (`AlphabetIndex.BAR`) verteilt 27 Zeichen
+  gleichmäßig, `barLetterAt` wandelt die Lage beim Tippen oder Ziehen in einen Buchstaben; ohne Apps keine Funktion.
+  Ist zu wenig Höhe für alle Zeichen (unter 14 dp je Zeichen, z. B. bei offener Tastatur), fällt die Leiste weg.
+  Jede Zeile nennt rechts den Bereich (`Areas.titleOf`, Arbeits-Apps „Geschäftlich“).
+- **Leiste:** Der gewählte Bereich ist `RailSelection` im ViewModel (nicht gespeichert), zuerst der erste.
+  Verschwindet der gewählte Abschnitt (leer, versteckt, gelöscht), setzt ein Sammler von App-Liste und Bereichen die
+  Wahl zurück (`refresh`), gleich welches Layout und welche Suche gerade gilt: wieder der erste, auch wenn der alte
+  zurückkommt. Jeder Bereich hat einen eigenen Listenzustand und beginnt oben; die Leiste rollt zum gewählten Knopf,
+  wenn er nicht sichtbar ist.
+- **Bedienungshilfen:** Kopfzeilen des Akkordeons sind Überschriften mit dem Zustand „aufgeklappt“ oder
+  „zugeklappt“ und der Aktion „Aufklappen“ bzw. „Zuklappen“, die Zahl heißt „N Apps“; Leistenknöpfe sind Reiter mit
+  dem Namen des Bereichs (das Kürzel wird nicht vorgelesen); Buchstaben der Leiste sind Knöpfe („Springen“), ohne Apps
+  „keine Apps“ und deaktiviert; „#“ heißt „Ziffern und andere Zeichen“. Im Raster des Akkordeons steht der Hinweis
+  „Arbeit“ oder „Klon“ nur für Bedienungshilfen im Namen.
 
 ## Symbole
 
