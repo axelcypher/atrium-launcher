@@ -1,8 +1,8 @@
 package de.axelcypher.atrium.ui
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,15 +34,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -97,11 +98,15 @@ private val JAPANESE = LocaleList(Locale.JAPANESE.toLanguageTag())
  *
  * Tippen auf einen belegten Platz startet die App, langes Drücken öffnet das Menü des Platzes ([slotMenu]). Solange
  * [home] `null` ist (Plätze oder App-Liste noch nicht geladen), zeigen die Plätze nichts. [openApps] ist die Aktion
- * „Apps öffnen“ für Bedienungshilfen; sie hängt an Datum und Uhrzeit und an jedem Platz.
+ * „Apps öffnen“ für Bedienungshilfen; sie hängt an Datum und Uhrzeit und an jedem Platz. Liegt eine Ebene darüber
+ * ([covered]: App-Menü, Startmenü, versteckte Apps, Auswahl-Liste), ist die Startseite für Bedienungshilfen ausgeblendet,
+ * sonst führte das Weiterwischen aus der Ebene auf Plätze darunter.
  */
 @Composable
 fun HomeScreen(
     now: LocalDateTime,
+    use24Hour: Boolean,
+    covered: Boolean,
     home: HomeApps<InstalledApp>?,
     icons: IconSource,
     slotMenu: HomeSlot?,
@@ -110,7 +115,12 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     // Sichere Fläche: Abstände oben ab der Statusleiste, unten ab der Navigationsleiste.
-    Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
+    ) {
         val slotButton = @Composable { slot: HomeSlot, button: Dp, icon: Dp ->
             SlotButton(slot, home, button, icon, icons, menuOpen = slotMenu == slot, actions, openApps)
         }
@@ -121,7 +131,7 @@ fun HomeScreen(
             repeat(HomeSlot.Group.SHORTCUT.size) { slotButton(HomeSlot.shortcut(it), SHORTCUT_BUTTON, SHORTCUT_ICON) }
         }
 
-        DateAndClock(now, openApps, Modifier.align(Alignment.TopEnd))
+        DateAndClock(now, use24Hour, openApps, Modifier.align(Alignment.TopEnd))
 
         Column(
             Modifier
@@ -148,9 +158,14 @@ fun HomeScreen(
  * Minuten. Bedienungshilfen lesen Datum und Uhrzeit in der Gerätesprache vor, nicht die Hiragana.
  */
 @Composable
-private fun DateAndClock(now: LocalDateTime, openApps: CustomAccessibilityAction, modifier: Modifier) {
+private fun DateAndClock(
+    now: LocalDateTime,
+    use24Hour: Boolean,
+    openApps: CustomAccessibilityAction,
+    modifier: Modifier,
+) {
     val time = remember(now) { HiraganaClock.of(now) }
-    val spoken = spokenDateTime(now)
+    val spoken = spokenDateTime(now, use24Hour)
     val density = LocalDensity.current
     val style = remember(density) {
         TextStyle(
@@ -223,17 +238,19 @@ private fun VerticalText(text: String, style: TextStyle) {
     }
 }
 
-/** Datum und Uhrzeit in der Gerätesprache, z. B. „Freitag, 11. Dezember, 18:16“; Uhrzeit nach der 24-Stunden-Einstellung. */
+/**
+ * Datum und Uhrzeit in der Gerätesprache, z. B. „Freitag, 11. Dezember, 18:16“; Uhrzeit nach der 24-Stunden-Einstellung
+ * ([use24Hour], vom ViewModel mit der Uhr gelesen, damit ein Umstellen sofort gilt).
+ */
 @Composable
-private fun spokenDateTime(now: LocalDateTime): String {
+private fun spokenDateTime(now: LocalDateTime, use24Hour: Boolean): String {
     val locale = LocalConfiguration.current.locales[0]
-    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    return remember(now, locale, is24Hour) {
+    return remember(now, locale, use24Hour) {
         // Die Felder von now unverändert zeigen: als UTC lesen und in UTC formatieren, ohne Umweg über eine Zeitzone.
         val date = Date(now.toInstant(ZoneOffset.UTC).toEpochMilli())
         fun format(skeleton: String) =
             IcuDateFormat.getInstanceForSkeleton(skeleton, locale).apply { timeZone = IcuTimeZone.GMT_ZONE }.format(date)
-        "${format("EEEEdMMMM")}, ${format(if (is24Hour) "Hm" else "hm")}"
+        "${format("EEEEdMMMM")}, ${format(if (use24Hour) "Hm" else "hm")}"
     }
 }
 
@@ -261,14 +278,30 @@ private fun SlotButton(
     val position = remember { RowPosition() }
     val label = app?.let { appLabel(it) } ?: stringResource(R.string.slot_empty)
     val pausedLabel = stringResource(R.string.paused_state)
+    val chooseLabel = stringResource(R.string.slot_choose)
     Box {
         Box(
             Modifier
                 .size(size)
                 .onGloballyPositioned { position.coordinates = it }
-                .combinedClickable(
-                    onClick = { app?.let { actions.launch(it, position.screenBounds()) } },
-                    onLongClick = { actions.openSlotMenu(slot) },
+                .then(
+                    if (app != null) {
+                        Modifier.combinedClickable(
+                            onClick = { actions.launch(app, position.screenBounds()) },
+                            onLongClick = { actions.openSlotMenu(slot) },
+                        )
+                    } else {
+                        // Leer: nur langes Drücken. Ohne Tipp-Aktion bieten Bedienungshilfen kein wirkungsloses
+                        // „Doppeltippen zum Aktivieren“ an, sondern das lange Drücken mit „App wählen …“.
+                        Modifier
+                            .pointerInput(slot) { detectTapGestures(onLongPress = { actions.openSlotMenu(slot) }) }
+                            .semantics {
+                                onLongClick(label = chooseLabel) {
+                                    actions.openSlotMenu(slot)
+                                    true
+                                }
+                            }
+                    },
                 )
                 .semantics {
                     contentDescription = label

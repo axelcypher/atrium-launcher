@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
     private val model: LauncherViewModel by viewModels()
 
     // Uhr der Startseite: Broadcasts nur zwischen onStart und onStop.
-    private val clock by lazy { ClockSource(this) { model.refreshClock() } }
+    private val clock by lazy { ClockSource(this) { zone -> model.refreshClock(zone) } }
 
     private val actions = object : LauncherActions {
         override fun openMenu() = model.openMenu()
@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
             val hiddenOpen by model.hiddenOpen.collectAsStateWithLifecycle()
             val icons by model.iconSource.collectAsStateWithLifecycle()
             val now by model.now.collectAsStateWithLifecycle()
+            val use24Hour by model.use24Hour.collectAsStateWithLifecycle()
             val home by model.home.collectAsStateWithLifecycle()
             val slotMenu by model.slotMenu.collectAsStateWithLifecycle()
             val pickerSlot by model.pickerSlot.collectAsStateWithLifecycle()
@@ -126,6 +127,7 @@ class MainActivity : ComponentActivity() {
                         hiddenOpen = hiddenOpen,
                         versionLabel = versionLabel,
                         now = now,
+                        use24Hour = use24Hour,
                         home = home,
                         slotMenu = slotMenu,
                         pickerSlot = pickerSlot,

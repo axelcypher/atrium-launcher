@@ -1,6 +1,7 @@
 package de.axelcypher.atrium
 
 import android.app.Application
+import android.text.format.DateFormat
 import android.graphics.Rect
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -51,6 +52,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
@@ -126,6 +128,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _now = MutableStateFlow(currentMinute())
     /** Uhrzeit der Startseite auf die Minute; neu über [refreshClock]. */
     val now: StateFlow<LocalDateTime> = _now.asStateFlow()
+
+    private val _use24Hour = MutableStateFlow(DateFormat.is24HourFormat(application))
+    /** 24-Stunden-Einstellung des Systems, nur für das Vorlesen der Uhrzeit; neu über [refreshClock]. */
+    val use24Hour: StateFlow<Boolean> = _use24Hour.asStateFlow()
 
     private val _iconSource = MutableStateFlow(IconSource(icons, _now.value.dayOfMonth, generation = 0))
     /** Symbole für die Oberfläche; neu nach jedem Laden der App-Liste und an einem neuen Tag (Kalendersymbole). */
@@ -266,12 +272,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Liest Uhrzeit und Zeitzone frisch vom System (in `onStart` und bei jeder Meldung der
-     * [de.axelcypher.atrium.clock.ClockSource]); wechselt das Datum, auch den Tag der Kalendersymbole.
+     * Liest Uhrzeit, Zeitzone und 24-Stunden-Einstellung frisch vom System (in `onStart` und bei jeder Meldung der
+     * [de.axelcypher.atrium.clock.ClockSource]); wechselt das Datum, auch den Tag der Kalendersymbole. [zone] ist die
+     * neue Zone aus einem Zeitzonen-Wechsel, sonst gilt die Standard-Zone.
      */
-    fun refreshClock() {
-        val now = currentMinute()
+    fun refreshClock(zone: ZoneId? = null) {
+        val now = currentMinute(zone)
         _now.value = now
+        _use24Hour.value = DateFormat.is24HourFormat(getApplication())
         refreshCalendarDay(now.dayOfMonth)
     }
 
@@ -366,6 +374,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openPicker(slot: HomeSlot) {
         _slotMenu.value = null
         if (_slots.value == null || !slot.exists) return
+        // Neu öffnen beginnt ohne Suche, auch wenn die vorige Liste noch ausblendet (dann läuft ihr onDispose nicht).
+        pickerQuery = ""
         _pickerSlot.value = slot
     }
 
@@ -448,7 +458,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private companion object {
         const val TAG = "Atrium"
 
-        /** Jetzt, auf die Minute: Zeitzone und Uhrzeit jedes Mal neu vom System, nichts zwischengespeichert. */
-        fun currentMinute(): LocalDateTime = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
+        /**
+         * Jetzt, auf die Minute: Zeitzone ([zone], sonst die Standard-Zone) und Uhrzeit jedes Mal neu vom System,
+         * nichts zwischengespeichert.
+         */
+        fun currentMinute(zone: ZoneId? = null): LocalDateTime =
+            LocalDateTime.now(zone ?: ZoneId.systemDefault()).truncatedTo(ChronoUnit.MINUTES)
     }
 }

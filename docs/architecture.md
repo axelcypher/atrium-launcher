@@ -41,12 +41,14 @@ Dock bleibt frei; dort kommen in Schritt 06 die Kalender-Listen hin.
   vollen Stunde ちょうど. Die Uhrzeit steht in zwei senkrechten Spalten (links Stunde, rechts Minuten), ein Zeichen je
   Zeile; alle Zeichen liegen im Basisbereich von Unicode (Test in `core`), ein `Char` ist also ein Zeichen.
   Bedienungshilfen lesen Datum und Uhrzeit in der Gerätesprache vor (ICU-Skelette `EEEEdMMMM` und `Hm` bzw. `hm` nach
-  der 24-Stunden-Einstellung), nicht die Hiragana.
+  der 24-Stunden-Einstellung, die `refreshClock` mit der Uhr liest, damit ein Umstellen sofort gilt), nicht die Hiragana.
 - **Uhr** (`clock.ClockSource`): meldet sich in `MainActivity.onStart` für `ACTION_TIME_TICK`, `ACTION_TIME_CHANGED`,
   `ACTION_TIMEZONE_CHANGED` und `ACTION_DATE_CHANGED` an (nur für das System sichtbar) und in `onStop` wieder ab; ist
   Atrium nicht zu sehen, weckt die Uhr nichts. `onStart` (nach dem Anmelden) und jede Meldung rufen
-  `LauncherViewModel.refreshClock`: Es liest Uhrzeit und Zeitzone frisch vom System (`LocalDateTime.now()`, auf die
-  Minute, nichts zwischengespeichert) und setzt den Tag der Kalendersymbole (Abschnitt „Symbole“).
+  `LauncherViewModel.refreshClock`: Es liest Uhrzeit und Zeitzone frisch vom System (`LocalDateTime.now`, auf die
+  Minute, nichts zwischengespeichert) und setzt den Tag der Kalendersymbole (Abschnitt „Symbole“). Bei
+  `ACTION_TIMEZONE_CHANGED` gilt die Zone aus dem Broadcast (`EXTRA_TIMEZONE`): Die Standard-Zone des Prozesses setzt
+  das System unabhängig davon zurück, sie kann beim Eintreffen noch die alte sein.
 - **Plätze** (`HomeSlot`, `HomeSlots` in `core`): drei Schnellzugriffe und zehn Dock-Plätze (Reihe 1 von links nach
   rechts, dann Reihe 2), je ein `AppKey` oder leer, unveränderlich. Plätze außerhalb des Bereichs werfen nicht und
   ändern nichts. `resolve` löst gegen die App-Liste auf (`HomeApps`): Fehlt die App eines Platzes (deinstalliert,
@@ -65,12 +67,17 @@ Dock bleibt frei; dort kommen in Schritt 06 die Kalender-Listen hin.
   Suche des App-Menüs), darunter `MenuContent.results` (ohne versteckte Apps, ohne Suche alphabetisch), im
   Hintergrund gerechnet. Tippen auf eine App belegt den Platz und schließt die Liste, Enter nimmt den besten Treffer
   (frisch gerechnet wie `bestMatch`). Zurück, Home-Taste (`goHome`) und Ziehen am Listenanfang schließen Menü und
-  Liste ohne Änderung.
+  Liste ohne Änderung. Jedes Öffnen der Liste beginnt ohne Suchtext, auch während die vorige noch ausblendet.
 - **Gesten:** `HomeSurface` erkennt Wischen nach oben überall, auch über Dock und Schnellzugriffen (die Plätze
   verbrauchen das Ziehen nicht), und langes Drücken außerhalb der Plätze (Startmenü). Ein Platz nimmt sein langes
   Drücken selbst; zusätzlich öffnet `openHomeMenu` nichts, solange das Menü eines Platzes offen ist. Der Griff aus
   Schritt 01 entfällt (Entwurf A hat keinen). Die Aktion „Apps öffnen“ für Bedienungshilfen gibt `HomeSurface` an
   Datum und Uhrzeit und an jeden Platz weiter: Die Fläche selbst hat keinen Text, Bedienungshilfen erreichten sie nicht.
+  Ein leerer Platz bietet Bedienungshilfen nur das lange Drücken an („App wählen …“), kein wirkungsloses Tippen.
+- **Ebenen darüber:** App-Menü, versteckte Apps und Auswahl-Liste nehmen auf ihrer ganzen Fläche jede Berührung an
+  (`blockTouchesBelow` in `LauncherScreen`, ohne etwas zu verbrauchen); sonst reichten Teile ohne eigene Bedienung
+  (Titel, Ränder, „Keine App gefunden“) ein Tippen an die Plätze darunter weiter. Das Startmenü hat dafür seine
+  Abdunklung. Solange eine Ebene offen ist, ist die Startseite für Bedienungshilfen ausgeblendet (`covered`).
 - **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 40 dp, kleiner gezeichnet), ohne Kachel, mit
   Schatten; Apps eines pausierten Profils 40 % deckend, ohne zeichenbares Symbol das `Monogram`.
 

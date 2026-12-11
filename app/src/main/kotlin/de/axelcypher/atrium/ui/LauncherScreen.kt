@@ -9,6 +9,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -83,6 +85,8 @@ data class LauncherState(
     val versionLabel: String,
     /** Uhrzeit der Startseite auf die Minute. */
     val now: LocalDateTime,
+    /** 24-Stunden-Einstellung des Systems, für das Vorlesen der Uhrzeit. */
+    val use24Hour: Boolean,
     /** Plätze der Startseite mit ihren Apps; `null`, bis Plätze und App-Liste geladen sind. */
     val home: HomeApps<InstalledApp>?,
     /** Platz, dessen Menü offen ist. */
@@ -157,6 +161,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         HomeSurface(onOpenMenu = actions::openMenu, onHomeMenu = actions::openHomeMenu) { openApps ->
             HomeScreen(
                 now = state.now,
+                use24Hour = state.use24Hour,
+                covered = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.pickerSlot != null,
                 home = state.home,
                 icons = state.icons,
                 slotMenu = state.slotMenu,
@@ -178,6 +184,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 openAreas = state.openAreas,
                 railSelection = state.railSelection,
                 actions = actions,
+                modifier = Modifier.blockTouchesBelow(),
             )
         }
 
@@ -186,7 +193,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             enter = fadeIn() + slideInVertically { it / 8 },
             exit = fadeOut() + slideOutVertically { it / 8 },
         ) {
-            HiddenApps(apps = state.hiddenApps, icons = state.icons, actions = actions)
+            HiddenApps(apps = state.hiddenApps, icons = state.icons, actions = actions, modifier = Modifier.blockTouchesBelow())
         }
 
         AnimatedVisibility(
@@ -194,7 +201,13 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             enter = fadeIn() + slideInVertically { it / 8 },
             exit = fadeOut() + slideOutVertically { it / 8 },
         ) {
-            AppPicker(apps = state.pickerApps, query = state.pickerQuery, icons = state.icons, actions = actions)
+            AppPicker(
+                apps = state.pickerApps,
+                query = state.pickerQuery,
+                icons = state.icons,
+                actions = actions,
+                modifier = Modifier.blockTouchesBelow(),
+            )
         }
 
         AnimatedVisibility(visible = state.homeMenuOpen, enter = fadeIn(), exit = fadeOut()) {
@@ -211,6 +224,15 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             )
         }
     }
+}
+
+/**
+ * Macht eine Ebene über der Startseite auf ihrer ganzen Fläche zum Ziel für Berührungen: Teile ohne eigene Bedienung
+ * (Titel, Ränder, „Keine App gefunden“) reichen ein Tippen sonst an die Plätze der Startseite darunter weiter. Wartet
+ * nur und verbraucht nichts, die Bedienelemente der Ebene bekommen alles wie bisher.
+ */
+private fun Modifier.blockTouchesBelow(): Modifier = pointerInput(Unit) {
+    awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
 }
 
 /**
