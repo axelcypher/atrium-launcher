@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -22,24 +23,34 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.MenuContent
+import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.OpenAreas
+import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.IconSource
 
 /** Ab dieser Zugstrecke nach oben öffnet sich das App-Menü. */
@@ -47,8 +58,14 @@ private val SWIPE_TO_OPEN = 64.dp
 
 /** Was der Startbildschirm anzeigt; alles kommt aus dem [de.axelcypher.atrium.LauncherViewModel]. */
 data class LauncherState(
-    /** Inhalt des App-Menüs: Abschnitte nach Bereichen oder Suchtreffer, ohne versteckte Apps. */
+    /** Inhalt des App-Menüs im Layout, für das er gerechnet ist; ohne versteckte Apps. */
     val menu: MenuContent<InstalledApp>,
+    /** Gewähltes Layout (Haken im Startmenü); das App-Menü zeichnet nach [MenuContent.layout]. */
+    val layout: MenuLayout,
+    /** Aufgeklappte Bereiche im Akkordeon. */
+    val openAreas: OpenAreas,
+    /** Gewählter Bereich der Leiste. */
+    val railSelection: RailSelection,
     /** Bereiche für „Bereich …“ (Auswahl und aktueller Bereich einer App). */
     val areas: Areas,
     /** Versteckte Apps, alphabetisch. */
@@ -57,6 +74,8 @@ data class LauncherState(
     val query: String,
     val menuOpen: Boolean,
     val homeMenuOpen: Boolean,
+    /** Startmenü zeigt die Auswahl der Layouts. */
+    val choosingLayout: Boolean,
     val hiddenOpen: Boolean,
     val versionLabel: String,
 )
@@ -82,16 +101,28 @@ interface LauncherActions {
     fun createArea(app: InstalledApp, name: String): AreaError?
     fun hide(app: InstalledApp)
     fun unhide(app: InstalledApp)
+    /** Wählt das Layout des App-Menüs (Startmenü). */
+    fun setLayout(layout: MenuLayout)
+    /** Klappt im Akkordeon den Abschnitt [key] auf oder zu; [sections] wie gerade gezeigt. */
+    fun toggleArea(key: String, sections: List<AreaSection<*>>)
+    /** Zeigt im Startmenü die Auswahl der Layouts. */
+    fun chooseLayout()
+    /** Zurück von der Auswahl der Layouts zu den Einträgen des Startmenüs. */
+    fun leaveLayoutChoice()
+    /** Wählt in der Leiste den Abschnitt [key]. */
+    fun selectArea(key: String)
 }
 
 /**
  * Startbildschirm (Schritt 01): Hintergrundbild, Wischen nach oben oder der Griff unten öffnet das App-Menü,
- * langes Drücken das Startmenü (mit den versteckten Apps, Schritt 03). Widgets, Schnellzugriffe und Dock folgen in
- * Schritt 05 (docs/plan.md).
+ * langes Drücken das Startmenü (mit den versteckten Apps, Schritt 03, und dem Layout des App-Menüs, Schritt 04).
+ * Widgets, Schnellzugriffe und Dock folgen in Schritt 05 (docs/plan.md).
  */
 @Composable
 fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     BackHandler(enabled = state.menuOpen || state.homeMenuOpen || state.hiddenOpen) { actions.goHome() }
+    // Später angemeldet, hat also Vorrang: aus der Auswahl der Layouts zurück zu den Einträgen.
+    BackHandler(enabled = state.homeMenuOpen && state.choosingLayout) { actions.leaveLayoutChoice() }
 
     Box(Modifier.fillMaxSize()) {
         HomeSurface(onOpenMenu = actions::openMenu, onHomeMenu = actions::openHomeMenu)
@@ -106,6 +137,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 areas = state.areas,
                 icons = state.icons,
                 query = state.query,
+                openAreas = state.openAreas,
+                railSelection = state.railSelection,
                 actions = actions,
             )
         }
@@ -121,9 +154,13 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         AnimatedVisibility(visible = state.homeMenuOpen, enter = fadeIn(), exit = fadeOut()) {
             HomeMenu(
                 versionLabel = state.versionLabel,
+                layout = state.layout,
+                choosingLayout = state.choosingLayout,
+                onChooseLayout = actions::chooseLayout,
                 onWallpaper = actions::changeWallpaper,
                 onHomeApp = actions::chooseHomeApp,
                 onHidden = actions::openHidden,
+                onLayout = actions::setLayout,
                 onClose = actions::closeHomeMenu,
             )
         }
@@ -178,12 +215,21 @@ private fun HomeSurface(onOpenMenu: () -> Unit, onHomeMenu: () -> Unit) {
     }
 }
 
+/**
+ * Startmenü: Hintergrund, Standard-Startbildschirm, versteckte Apps und „Layout des App-Menüs“. Der letzte Eintrag
+ * zeigt an derselben Stelle die vier Layouts, das aktive mit Haken; die Wahl gilt sofort und schließt das Menü. Die
+ * Einstellungsseite (Schritt 08) übernimmt diese Auswahl.
+ */
 @Composable
 private fun HomeMenu(
     versionLabel: String,
+    layout: MenuLayout,
+    choosingLayout: Boolean,
+    onChooseLayout: () -> Unit,
     onWallpaper: () -> Unit,
     onHomeApp: () -> Unit,
     onHidden: () -> Unit,
+    onLayout: (MenuLayout) -> Unit,
     onClose: () -> Unit,
 ) {
     Box(
@@ -202,16 +248,34 @@ private fun HomeMenu(
                 .navigationBarsPadding()
                 .padding(vertical = 12.dp),
         ) {
-            MenuEntry(stringResource(R.string.home_menu_wallpaper)) {
-                onClose()
-                onWallpaper()
+            if (choosingLayout) {
+                Text(
+                    stringResource(R.string.home_menu_layout),
+                    color = AtriumColors.TextDim,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
+                )
+                Column(Modifier.selectableGroup()) {
+                    MenuLayout.entries.forEach { option ->
+                        LayoutEntry(layoutName(option), selected = option == layout) {
+                            onLayout(option)
+                            onClose()
+                        }
+                    }
+                }
+            } else {
+                MenuEntry(stringResource(R.string.home_menu_wallpaper)) {
+                    onClose()
+                    onWallpaper()
+                }
+                MenuEntry(stringResource(R.string.home_menu_home_app)) {
+                    onClose()
+                    onHomeApp()
+                }
+                // Schließt das Startmenü selbst (LauncherViewModel.openHidden).
+                MenuEntry(stringResource(R.string.home_menu_hidden), onHidden)
+                MenuEntry(stringResource(R.string.home_menu_layout), onClick = onChooseLayout)
             }
-            MenuEntry(stringResource(R.string.home_menu_home_app)) {
-                onClose()
-                onHomeApp()
-            }
-            // Schließt das Startmenü selbst (LauncherViewModel.openHidden).
-            MenuEntry(stringResource(R.string.home_menu_hidden), onHidden)
             MenuEntry(stringResource(R.string.home_menu_close), onClose)
             Text(
                 versionLabel,
@@ -235,3 +299,29 @@ private fun MenuEntry(text: String, onClick: () -> Unit) {
             .padding(horizontal = 24.dp, vertical = 14.dp),
     )
 }
+
+/** Ein Layout zur Wahl im Startmenü, das aktive mit Haken; für Bedienungshilfen ein Auswahlknopf. */
+@Composable
+private fun LayoutEntry(text: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, color = AtriumColors.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        if (selected) Text("✓", color = AtriumColors.Text, fontSize = 16.sp, modifier = Modifier.clearAndSetSemantics {})
+    }
+}
+
+/** Name eines Layouts in der Auswahl. */
+@Composable
+private fun layoutName(layout: MenuLayout): String = stringResource(
+    when (layout) {
+        MenuLayout.ACCORDION -> R.string.layout_accordion
+        MenuLayout.ALPHABET -> R.string.layout_alphabet
+        MenuLayout.RAIL_LEFT -> R.string.layout_rail_left
+        MenuLayout.RAIL_RIGHT -> R.string.layout_rail_right
+    },
+)

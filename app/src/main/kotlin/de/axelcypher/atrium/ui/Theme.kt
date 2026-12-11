@@ -18,6 +18,22 @@ object AtriumColors {
     val Field = Color.White.copy(alpha = 0.08f)
     val FieldBorder = Color.White.copy(alpha = 0.14f)
     val Sheet = Color(0xF20C0C0C)
+    /** Name unter dem Symbol im Raster des Akkordeons. */
+    val GridLabel = Color(0xFFDCDCDC)
+    /** Kachel mit dem Kürzel eines Bereichs (Akkordeon). */
+    val AreaTile = Color.White.copy(alpha = 0.08f)
+    /** Linie zwischen den Bereichen im Akkordeon. */
+    val AreaDivider = Color.White.copy(alpha = 0.08f)
+    val ChevronOpen = Color(0xFFCFCFCF)
+    val ChevronClosed = Color(0xFF8C8C8C)
+    /** Buchstabe der Leiste ohne Apps (A–Z). */
+    val LetterOff = Color(0xFF6F6F6F)
+    /** Feste Überschrift in A–Z, solange sie oben steht: wie das Blatt, damit keine Zeile durchscheint. */
+    val PinnedHeading = Sheet
+    /** Gewählter Knopf der Leiste (4c). */
+    val RailSelected = Color.White.copy(alpha = 0.16f)
+    /** Linie neben der Leiste (4c). */
+    val RailLine = Color.White.copy(alpha = 0.10f)
 }
 
 private val Scheme = darkColorScheme(

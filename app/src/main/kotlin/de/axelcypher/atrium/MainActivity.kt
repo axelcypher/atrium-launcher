@@ -17,6 +17,8 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaSection
+import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.ui.AtriumTheme
 import de.axelcypher.atrium.ui.LauncherActions
 import de.axelcypher.atrium.ui.LauncherScreen
@@ -57,6 +59,11 @@ class MainActivity : ComponentActivity() {
         override fun createArea(app: InstalledApp, name: String): AreaError? = model.createArea(app, name)
         override fun hide(app: InstalledApp) = model.hide(app)
         override fun unhide(app: InstalledApp) = model.unhide(app)
+        override fun setLayout(layout: MenuLayout) = model.setLayout(layout)
+        override fun toggleArea(key: String, sections: List<AreaSection<*>>) = model.toggleArea(key, sections)
+        override fun chooseLayout() = model.chooseLayout()
+        override fun leaveLayoutChoice() = model.leaveLayoutChoice()
+        override fun selectArea(key: String) = model.selectArea(key)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,21 +80,29 @@ class MainActivity : ComponentActivity() {
         setContent {
             val menu by model.menu.collectAsStateWithLifecycle()
             val areas by model.areas.collectAsStateWithLifecycle()
+            val layout by model.layout.collectAsStateWithLifecycle()
+            val openAreas by model.openAreas.collectAsStateWithLifecycle()
+            val railSelection by model.railSelection.collectAsStateWithLifecycle()
             val hiddenApps by model.hiddenApps.collectAsStateWithLifecycle()
             val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
             val homeMenuOpen by model.homeMenuOpen.collectAsStateWithLifecycle()
+            val choosingLayout by model.choosingLayout.collectAsStateWithLifecycle()
             val hiddenOpen by model.hiddenOpen.collectAsStateWithLifecycle()
             val icons by model.iconSource.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
                         menu = menu,
+                        layout = layout,
+                        openAreas = openAreas,
+                        railSelection = railSelection,
                         areas = areas,
                         hiddenApps = hiddenApps,
                         icons = icons,
                         query = model.query,
                         menuOpen = menuOpen,
                         homeMenuOpen = homeMenuOpen,
+                        choosingLayout = choosingLayout,
                         hiddenOpen = hiddenOpen,
                         versionLabel = versionLabel,
                     ),

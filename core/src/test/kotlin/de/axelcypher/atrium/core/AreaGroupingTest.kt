@@ -126,11 +126,11 @@ class AreaGroupingTest {
     @Test
     fun `Menue ohne Suche gruppiert, mit Suche nach Treffern ohne Abschnitte`() {
         val state = areas.assign(music.key, media).areas
-        val grouped = MenuContent.of(apps, state, search, "  ") { it }
+        val grouped = MenuContent.of(apps, state, search, "  ", MenuLayout.ACCORDION) { it }
         assertTrue(grouped is MenuContent.Sections)
         assertEquals(listOf("Apps", "Medien", "Geschäftlich"), titles((grouped as MenuContent.Sections).sections))
 
-        val found = MenuContent.of(apps, state, search, "ma") { it }
+        val found = MenuContent.of(apps, state, search, "ma", MenuLayout.ACCORDION) { it }
         assertTrue(found is MenuContent.Results)
         // Nach Güte: Name beginnt mit „ma“ (beide Mail) vor Wortanfang; Bereiche spielen keine Rolle.
         assertEquals(listOf(mail, workMail), (found as MenuContent.Results).apps)

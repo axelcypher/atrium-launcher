@@ -1,0 +1,501 @@
+package de.axelcypher.atrium.ui
+
+import android.graphics.Rect
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.axelcypher.atrium.R
+import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.core.AlphabetIndex
+import de.axelcypher.atrium.core.AreaSection
+import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.Monogram
+import de.axelcypher.atrium.core.OpenAreas
+import de.axelcypher.atrium.core.RailSelection
+import de.axelcypher.atrium.icons.IconSource
+import kotlinx.coroutines.launch
+
+/** Mindesthöhe je Buchstabe der Leiste in A–Z (10.5 sp Text); darunter fällt die Leiste weg. */
+private val LETTER_MIN_HEIGHT = 14.dp
+
+/** Spalten im Raster des Akkordeons (docs/design.md). */
+private const val GRID_COLUMNS = 5
+
+private const val CONTENT_HEADER = "header"
+private const val CONTENT_GRID_ROW = "grid-row"
+private const val CONTENT_LETTER = "letter"
+private const val CONTENT_ROW = "row"
+
+/**
+ * 1b Akkordeon (docs/architecture.md, „App-Menü“): je Bereich eine Kopfzeile, Tippen klappt auf und zu; aufgeklappt
+ * ein Raster mit fünf Spalten. Welche offen sind, steht in [openAreas] (ohne Eingriff der erste Bereich).
+ */
+@Composable
+internal fun AccordionLayout(
+    sections: List<AreaSection<InstalledApp>>,
+    openAreas: OpenAreas,
+    icons: IconSource,
+    onToggle: (String) -> Unit,
+    onLaunch: (InstalledApp, Rect?) -> Unit,
+    appMenu: AppMenuItems,
+    modifier: Modifier,
+) {
+    val open = openAreas.openKeys(sections)
+    LazyColumn(modifier, contentPadding = PaddingValues(bottom = 16.dp)) {
+        sections.forEachIndexed { position, section ->
+            val expanded = section.key in open
+            item(key = section.key, contentType = CONTENT_HEADER) {
+                AccordionHeader(section, expanded, divider = position > 0, onToggle = { onToggle(section.key) })
+            }
+            if (expanded) {
+                val rows = section.apps.chunked(GRID_COLUMNS)
+                itemsIndexed(
+                    rows,
+                    // Abschnitts-Schlüssel haben kein „/“, passen also nie zu einer App.
+                    key = { row, _ -> "${section.key}:$row" },
+                    contentType = { _, _ -> CONTENT_GRID_ROW },
+                ) { row, apps ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = if (row == rows.lastIndex) 14.dp else 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        apps.forEach { app ->
+                            AppTile(app, icons, onLaunch, menu = { dismiss -> appMenu(app, dismiss) }, Modifier.weight(1f))
+                        }
+                        repeat(GRID_COLUMNS - apps.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Kopfzeile eines Bereichs im Akkordeon, 52 dp hoch: Kachel mit dem Kürzel, Name, Zahl der Apps (bei „Geschäftlich“
+ * „Arbeitsprofil“) und ein Pfeil. Für Bedienungshilfen eine Überschrift mit dem Zustand „aufgeklappt“ oder „zugeklappt“.
+ */
+@Composable
+private fun AccordionHeader(section: AreaSection<InstalledApp>, expanded: Boolean, divider: Boolean, onToggle: () -> Unit) {
+    val state = stringResource(if (expanded) R.string.area_expanded else R.string.area_collapsed)
+    val clickLabel = stringResource(if (expanded) R.string.area_collapse else R.string.area_expand)
+    val count = section.apps.size
+    val countText = if (section.isWork) stringResource(R.string.work_profile) else count.toString()
+    val countDescription =
+        if (section.isWork) countText else pluralStringResource(R.plurals.app_count, count, count)
+    Column {
+        if (divider) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(AtriumColors.AreaDivider))
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onToggle)
+                .semantics {
+                    heading()
+                    stateDescription = state
+                }
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .background(AtriumColors.AreaTile, RoundedCornerShape(10.dp))
+                    .clearAndSetSemantics {},
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(Monogram.of(section.title), color = AtriumColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                section.title,
+                color = AtriumColors.Text,
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                countText,
+                color = AtriumColors.TextDim,
+                fontSize = 12.sp,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = countDescription },
+            )
+            Spacer(Modifier.width(8.dp))
+            Chevron(up = expanded, color = if (expanded) AtriumColors.ChevronOpen else AtriumColors.ChevronClosed)
+        }
+    }
+}
+
+/** Pfeil der Kopfzeile: offen nach oben, zu nach unten. */
+@Composable
+private fun Chevron(up: Boolean, color: Color) {
+    Canvas(Modifier.size(12.dp)) {
+        val stroke = 1.6.dp.toPx()
+        val (outer, tip) = if (up) size.height * 0.7f to size.height * 0.3f else size.height * 0.3f to size.height * 0.7f
+        drawLine(color, Offset(size.width * 0.1f, outer), Offset(size.width * 0.5f, tip), stroke, StrokeCap.Round)
+        drawLine(color, Offset(size.width * 0.5f, tip), Offset(size.width * 0.9f, outer), stroke, StrokeCap.Round)
+    }
+}
+
+/**
+ * 1c A–Z (docs/architecture.md, „App-Menü“): alle sichtbaren Apps in Abschnitten je Anfangsbuchstabe mit fester
+ * Überschrift, rechts die Buchstabenleiste. Jede Zeile nennt rechts den Bereich der App.
+ */
+@Composable
+internal fun AlphabetLayout(
+    index: AlphabetIndex<InstalledApp>,
+    areas: Areas,
+    icons: IconSource,
+    onLaunch: (InstalledApp, Rect?) -> Unit,
+    appMenu: AppMenuItems,
+    modifier: Modifier,
+) {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // Überschrift, die gerade oben festsitzt (die Liste ist unter ihr weitergescrollt); nur sie bekommt eine Fläche.
+    val pinned by remember(index, listState) {
+        derivedStateOf {
+            val first = listState.firstVisibleItemIndex
+            index.headerIndexAt(first)?.takeIf { first > it || listState.firstVisibleItemScrollOffset > 0 }
+        }
+    }
+    Row(modifier) {
+        LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
+            index.sections.forEach { section ->
+                val header = index.headerIndex(section.letter)
+                stickyHeader(key = section.key, contentType = CONTENT_LETTER) { _ ->
+                    LetterHeading(section.letter, pinned = header != null && header == pinned)
+                }
+                items(section.apps, key = { it.entry.key.toString() }, contentType = { CONTENT_ROW }) { app ->
+                    ListRow(
+                        app,
+                        icons,
+                        height = 40.dp,
+                        iconSize = SMALL_ICON_SIZE,
+                        nameSize = 15.sp,
+                        onLaunch = onLaunch,
+                        menu = { dismiss -> appMenu(app, dismiss) },
+                        trailing = areas.titleOf(app.entry),
+                        horizontalPadding = 16.dp,
+                    )
+                }
+            }
+        }
+        LetterBar(
+            letters = index.letters,
+            onJump = { letter -> index.headerIndex(letter)?.let { scope.launch { listState.scrollToItem(it) } } },
+            modifier = Modifier.width(24.dp).fillMaxHeight(),
+        )
+    }
+}
+
+/** Feste Überschrift eines Abschnitts in A–Z (13 sp, fett, weiß); oben festsitzend mit Fläche. */
+@Composable
+private fun LetterHeading(letter: Char, pinned: Boolean) {
+    val other = stringResource(R.string.alphabet_other)
+    Text(
+        letter.toString(),
+        color = AtriumColors.Text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (pinned) AtriumColors.PinnedHeading else Color.Transparent)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .semantics {
+                heading()
+                if (letter == AlphabetIndex.OTHER) contentDescription = other
+            },
+    )
+}
+
+/**
+ * Buchstabenleiste in A–Z: `#` und A–Z gleichmäßig über die Höhe verteilt. Tippen oder Ziehen springt zum Abschnitt;
+ * Buchstaben ohne Apps sind gedämpft und ohne Funktion. Für Bedienungshilfen ist jeder Buchstabe ein Knopf.
+ */
+@Composable
+private fun LetterBar(letters: Set<Char>, onJump: (Char) -> Unit, modifier: Modifier) {
+    // Zu wenig Höhe (z. B. Tastatur offen): Die Buchstaben passten nicht mehr, die Leiste fällt weg.
+    BoxWithConstraints(modifier) {
+        if (maxHeight >= LETTER_MIN_HEIGHT * AlphabetIndex.BAR.size) LetterColumn(letters, onJump)
+    }
+}
+
+@Composable
+private fun LetterColumn(letters: Set<Char>, onJump: (Char) -> Unit) {
+    val available by rememberUpdatedState(letters)
+    val jump by rememberUpdatedState(onJump)
+    val other = stringResource(R.string.alphabet_other)
+    val jumpLabel = stringResource(R.string.alphabet_jump)
+    val empty = stringResource(R.string.alphabet_empty)
+    Column(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitEachGesture {
+                var last: Char? = null
+                val onBar = { y: Float ->
+                    val letter = AlphabetIndex.barLetterAt(y / size.height)
+                    // Nur bei einem neuen Buchstaben mit Apps springen; gedämpfte haben keine Funktion.
+                    if (letter != last && letter in available) {
+                        last = letter
+                        jump(letter)
+                    }
+                }
+                val down = awaitFirstDown()
+                down.consume()
+                onBar(down.position.y)
+                drag(down.id) { change ->
+                    change.consume()
+                    onBar(change.position.y)
+                }
+            }
+        },
+    ) {
+        AlphabetIndex.BAR.forEach { letter ->
+            val enabled = letter in letters
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {
+                        if (letter == AlphabetIndex.OTHER) contentDescription = other
+                        role = Role.Button
+                        if (enabled) {
+                            onClick(label = jumpLabel) {
+                                onJump(letter)
+                                true
+                            }
+                        } else {
+                            stateDescription = empty
+                            disabled()
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    letter.toString(),
+                    color = if (enabled) AtriumColors.Text else AtriumColors.LetterOff,
+                    fontSize = 10.5.sp,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 4c Leiste links oder ([mirrored]) rechts (docs/architecture.md, „App-Menü“): je Bereich ein Knopf in der Leiste,
+ * daneben die Apps des gewählten Bereichs ([selection], ohne Wahl der erste).
+ */
+@Composable
+internal fun RailLayout(
+    sections: List<AreaSection<InstalledApp>>,
+    selection: RailSelection,
+    mirrored: Boolean,
+    icons: IconSource,
+    onSelect: (String) -> Unit,
+    onLaunch: (InstalledApp, Rect?) -> Unit,
+    appMenu: AppMenuItems,
+    modifier: Modifier,
+) {
+    val selected = selection.selected(sections) ?: return
+    val railState = rememberLazyListState()
+    val selectedIndex = sections.indexOfFirst { it.key == selected.key }
+    // Der gewählte Knopf bleibt sichtbar, auch beim erneuten Öffnen mit vielen Bereichen.
+    LaunchedEffect(selected.key) {
+        val visible = railState.layoutInfo.visibleItemsInfo
+        if (selectedIndex >= 0 && visible.none { it.index == selectedIndex && it.offset >= 0 }) {
+            railState.scrollToItem(selectedIndex)
+        }
+    }
+    Row(modifier) {
+        val rail = @Composable {
+            LazyColumn(
+                state = railState,
+                modifier = Modifier
+                    // Für Bedienungshilfen eine Reiterliste (Zahl und Lage der Reiter werden angesagt).
+                    .selectableGroup()
+                    .padding(start = if (mirrored) 0.dp else 6.dp, end = if (mirrored) 6.dp else 0.dp)
+                    .width(76.dp)
+                    .fillMaxHeight(),
+                contentPadding = PaddingValues(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                items(sections, key = { it.key }, contentType = { CONTENT_HEADER }) { section ->
+                    RailButton(section, section.key == selected.key, onClick = { onSelect(section.key) })
+                }
+            }
+        }
+        val line = @Composable { Box(Modifier.width(1.dp).fillMaxHeight().background(AtriumColors.RailLine)) }
+        if (mirrored) {
+            SelectedArea(selected, mirrored = true, icons, onLaunch, appMenu, Modifier.weight(1f))
+            line()
+            rail()
+        } else {
+            rail()
+            line()
+            SelectedArea(selected, mirrored = false, icons, onLaunch, appMenu, Modifier.weight(1f))
+        }
+    }
+}
+
+/**
+ * Knopf eines Bereichs in der Leiste, 72 dp breit: Kürzel über dem Namen; gewählt mit heller Fläche, weiß und fett.
+ * Für Bedienungshilfen ein Reiter mit dem Namen des Bereichs.
+ */
+@Composable
+private fun RailButton(section: AreaSection<InstalledApp>, selected: Boolean, onClick: () -> Unit) {
+    val color = if (selected) AtriumColors.Text else AtriumColors.TextDim
+    val weight = if (selected) FontWeight.Bold else FontWeight.Normal
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .width(72.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (selected) AtriumColors.RailSelected else Color.Transparent)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .padding(horizontal = 4.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                Monogram.of(section.title),
+                color = color,
+                fontSize = 20.sp,
+                fontWeight = weight,
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+            Text(
+                section.title,
+                color = color,
+                fontSize = 10.5.sp,
+                fontWeight = weight,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/**
+ * Der gewählte Bereich neben der Leiste: Überschrift mit Namen und „N Apps“ (bei „Geschäftlich“ „Arbeitsprofil“),
+ * darunter seine Apps als Zeilen 44 dp hoch. Jeder Bereich beginnt oben.
+ */
+@Composable
+private fun SelectedArea(
+    section: AreaSection<InstalledApp>,
+    mirrored: Boolean,
+    icons: IconSource,
+    onLaunch: (InstalledApp, Rect?) -> Unit,
+    appMenu: AppMenuItems,
+    modifier: Modifier,
+) {
+    val align = if (mirrored) TextAlign.End else TextAlign.Start
+    val count = section.apps.size
+    Column(modifier.fillMaxHeight()) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)) {
+            Text(
+                section.title,
+                color = AtriumColors.Text,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = align,
+                modifier = Modifier.fillMaxWidth().semantics { heading() },
+            )
+            Text(
+                if (section.isWork) stringResource(R.string.work_profile) else pluralStringResource(R.plurals.app_count, count, count),
+                color = AtriumColors.TextDim,
+                fontSize = 13.sp,
+                textAlign = align,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        // Eigener Listenzustand je Bereich: Ein anderer Bereich beginnt oben.
+        key(section.key) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = rememberLazyListState(),
+                contentPadding = PaddingValues(bottom = 16.dp),
+            ) {
+                items(section.apps, key = { it.entry.key.toString() }, contentType = { CONTENT_ROW }) { app ->
+                    ListRow(
+                        app,
+                        icons,
+                        height = 44.dp,
+                        iconSize = SMALL_ICON_SIZE,
+                        nameSize = 15.sp,
+                        onLaunch = onLaunch,
+                        menu = { dismiss -> appMenu(app, dismiss) },
+                        mirrored = mirrored,
+                        horizontalPadding = 16.dp,
+                    )
+                }
+            }
+        }
+    }
+}

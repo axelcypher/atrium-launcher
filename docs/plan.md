@@ -29,6 +29,11 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 - Aussehen schwarz-weiß wie in den Entwürfen, nicht der Latinum-Look ([design.md](design.md)).
 - Das Musik-Feld im App-Menü (heute Spotify-Widget in Nova) bleibt als eingebaute Karte.
 - Der Bereich „Geschäftlich“ ist das Arbeitsprofil von Android.
+- Standard-Layout des App-Menüs ohne gespeicherte Wahl: 1b Akkordeon (erstes der Vorgabe).
+- Bereiche haben keine eigenen Symbole; Akkordeon und Leiste zeigen das Kürzel des Namens.
+- Was die Entwürfe für die Layouts offenlassen, steht in [design.md](design.md) („Layouts des App-Menüs“): kleine
+  Symbole 28 dp, Fläche der festen Überschrift in A–Z, Hinweis „Arbeit“/„Klon“ im Raster nur für Bedienungshilfen,
+  Namen der Layouts in der Auswahl ohne Nummern der Entwürfe.
 
 ## Schritte
 
@@ -37,17 +42,17 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 01 | [Grundgerüst](steps/01-grundgeruest.md) | Startbildschirm-Activity, Hintergrundbild, App-Liste aller Profile mit Suche, App starten und App-Info, Startmenü, CI | – | abgenommen (8.8) |
 | 02 | [Symbole](steps/02-symbole.md) | Whicons als Icon-Pack (`appfilter.xml`), sonst einfarbige Ebene der App in Weiß, sonst weiße Silhouette; Zwischenspeicher | 01 | bestanden (9.0) |
 | 03 | [Bereiche und versteckte Apps](steps/03-bereiche.md) | Bereiche mit Reihenfolge, Zuordnung App → Bereich, „Apps“ als Standard, Arbeitsprofil als „Geschäftlich“ (auch pausiert, gedämpft), Apps verstecken und wieder zeigen, Profilarten (ab Android 15 `LauncherUserInfo.userType`), Speicherung | 01, 02 | bestanden (8.9) |
-| 04 | Layouts des App-Menüs | 1b, 1c, 4c links und 4c rechts, Auswahl in den Einstellungen | 02, 03 | offen |
+| 04 | [Layouts des App-Menüs](steps/04-layouts.md) | 1b, 1c, 4c links und 4c rechts, Auswahl im Startmenü (später Einstellungen) | 02, 03 | bestanden (9.2) |
 | 05 | Startseite | Datum und Uhrzeit in Hiragana (Logik in `core`), Schnellzugriffe, Dock 2 × 5, einstellbare Apps; Datumswechsel auch bei sichtbarem Startbildschirm (dann auch Tag der Kalendersymbole, bisher nur in `onStart`) | 02 | offen |
 | 06 | Kalender-Listen | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender, Aktualisierung bei Änderungen | 05 | offen |
 | 07 | Benachrichtigungspunkte und Musik | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04 | offen |
 | 08 | Einstellungen und Sicherung | Einstellungsseite, Sichern und Wiederherstellen als Datei | 03, 04, 05 | offen |
 | 09 | Erstes Release und Installation | Release 0.1.0, Installation auf dem Handy, Updates | 01–08 | offen |
-| 10 | Import aus Nova | Einmaliger Import einer Nova-Sicherung (Datei-Auswahl auf dem Gerät): Tabs und Ordner der App-Schublade als Bereiche, Zuordnungen, versteckte Apps; Format nach einer echten Sicherung des Auftraggebers (bleibt privat, nie im Repo) | 03 | wartet auf Sicherung |
+| 10 | ~~Import aus Nova~~ | entfällt: Bereiche richtet der Auftraggeber von Hand ein (Entscheidung vom 11.12.2026) | – | entfällt |
 
-03 und 05 können parallel laufen, sobald 02 gemergt ist; jeder ändert nur seine eigenen Dateien.
-10 kommt direkt nach 03 (Entscheidung des Auftraggebers vom 11.12.2026: Bereiche anfangs aus der
-Nova-Sicherung übernehmen).
+04 und 05 können parallel laufen; jeder ändert nur seine eigenen Dateien. Der Import aus Nova
+entfällt (Entscheidung des Auftraggebers vom 11.12.2026): Er gibt keine Sicherung heraus und ordnet
+die Apps in Atrium von Hand den Bereichen zu.
 
 ## Nicht geplant
 
