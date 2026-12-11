@@ -1,0 +1,398 @@
+package de.axelcypher.atrium.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.axelcypher.atrium.R
+import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.core.HiraganaClock
+import de.axelcypher.atrium.core.HiraganaTime
+import de.axelcypher.atrium.core.HomeApps
+import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.ProfileKind
+import de.axelcypher.atrium.icons.IconSource
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.util.Date
+import java.util.Locale
+import android.icu.text.DateFormat as IcuDateFormat
+import android.icu.util.TimeZone as IcuTimeZone
+
+/** Knopf und Symbol der Schnellzugriffe (docs/design.md, „Startseite“). */
+private val SHORTCUT_BUTTON = 48.dp
+private val SHORTCUT_ICON = 32.dp
+
+/** Knopf und Symbol im Dock. */
+private val DOCK_BUTTON = 52.dp
+private val DOCK_ICON = 30.dp
+
+/** Schriftgröße der senkrechten Uhrzeit; Spaltenbreite und Zeichenabstand hängen an ihr. */
+private val CLOCK_SIZE = 27.sp
+private const val CLOCK_COLUMN_WIDTH = 1.3f
+private const val CLOCK_CHAR_GAP = 0.06f
+
+/** Schatten der Symbole und des „+“: Weichzeichnung und Versatz nach unten. */
+private val ICON_SHADOW_BLUR = 2.dp
+private val SHADOW_OFFSET = 1.dp
+
+/** Schatten des Texts: Weichzeichnung. */
+private val TEXT_SHADOW_BLUR = 3.dp
+
+/** Datum und Uhrzeit in der japanischen Systemschrift: Sprache des Texts Japanisch. */
+private val JAPANESE = LocaleList(Locale.JAPANESE.toLanguageTag())
+
+/**
+ * Startseite nach Entwurf A (Schritt 05, docs/architecture.md, „Startseite“): rechts oben Datum und darunter die Uhrzeit
+ * senkrecht in Hiragana, links oben drei Schnellzugriffe, unten das Dock mit zwei Reihen zu fünf Plätzen. Die Fläche
+ * zwischen Uhrzeit und Dock bleibt frei (Kalender-Listen, Schritt 06).
+ *
+ * Tippen auf einen belegten Platz startet die App, langes Drücken öffnet das Menü des Platzes ([slotMenu]). Solange
+ * [home] `null` ist (Plätze oder App-Liste noch nicht geladen), zeigen die Plätze nichts. [openApps] ist die Aktion
+ * „Apps öffnen“ für Bedienungshilfen; sie hängt an Datum und Uhrzeit und an jedem Platz. Liegt eine Ebene darüber
+ * ([covered]: App-Menü, Startmenü, versteckte Apps, Auswahl-Liste), ist die Startseite für Bedienungshilfen ausgeblendet,
+ * sonst führte das Weiterwischen aus der Ebene auf Plätze darunter.
+ */
+@Composable
+fun HomeScreen(
+    now: LocalDateTime,
+    use24Hour: Boolean,
+    covered: Boolean,
+    home: HomeApps<InstalledApp>?,
+    icons: IconSource,
+    slotMenu: HomeSlot?,
+    actions: LauncherActions,
+    openApps: CustomAccessibilityAction,
+    modifier: Modifier = Modifier,
+) {
+    // Sichere Fläche: Abstände oben ab der Statusleiste, unten ab der Navigationsleiste.
+    Box(
+        modifier
+            .fillMaxSize()
+            .then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
+    ) {
+        val slotButton = @Composable { slot: HomeSlot, button: Dp, icon: Dp ->
+            SlotButton(slot, home, button, icon, icons, menuOpen = slotMenu == slot, actions, openApps)
+        }
+        Column(
+            Modifier.align(Alignment.TopStart).padding(start = 22.dp, top = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            repeat(HomeSlot.Group.SHORTCUT.size) { slotButton(HomeSlot.shortcut(it), SHORTCUT_BUTTON, SHORTCUT_ICON) }
+        }
+
+        DateAndClock(now, use24Hour, openApps, Modifier.align(Alignment.TopEnd))
+
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            (0 until HomeSlot.Group.DOCK.size).chunked(HomeSlot.DOCK_COLUMNS).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { index ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            slotButton(HomeSlot.dock(index), DOCK_BUTTON, DOCK_ICON)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Datum (Wochentag, Tag, Monat) und darunter die Uhrzeit in zwei senkrechten Spalten: links die Stunde, rechts die
+ * Minuten. Bedienungshilfen lesen Datum und Uhrzeit in der Gerätesprache vor, nicht die Hiragana.
+ */
+@Composable
+private fun DateAndClock(
+    now: LocalDateTime,
+    use24Hour: Boolean,
+    openApps: CustomAccessibilityAction,
+    modifier: Modifier,
+) {
+    val time = remember(now) { HiraganaClock.of(now) }
+    val spoken = spokenDateTime(now, use24Hour)
+    val density = LocalDensity.current
+    val style = remember(density) {
+        TextStyle(
+            color = AtriumColors.HomeText,
+            localeList = JAPANESE,
+            shadow = with(density) {
+                Shadow(AtriumColors.HomeTextShadow, Offset(0f, SHADOW_OFFSET.toPx()), TEXT_SHADOW_BLUR.toPx())
+            },
+        )
+    }
+    Column(
+        modifier
+            .padding(top = 20.dp)
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                customActions = listOf(openApps)
+            },
+        horizontalAlignment = Alignment.End,
+    ) {
+        DateBlock(time, style, Modifier.padding(end = 28.dp))
+        Spacer(Modifier.height(36.dp))
+        Row(Modifier.padding(end = 34.dp)) {
+            VerticalText(time.hour, style)
+            VerticalText(time.minutes, style)
+        }
+    }
+}
+
+/** Wochentag, Tag als Zahl und Monat, zueinander mittig. */
+@Composable
+private fun DateBlock(time: HiraganaTime, style: TextStyle, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(time.weekday, style = style.copy(fontSize = 24.sp, fontWeight = FontWeight.Medium))
+        Text(
+            time.day.toString(),
+            style = style.copy(
+                fontSize = 88.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 88.sp,
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+            ),
+            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+        )
+        Text(time.month, style = style.copy(fontSize = 21.sp, fontWeight = FontWeight.Medium))
+    }
+}
+
+/**
+ * Eine senkrechte Spalte der Uhrzeit: ein Zeichen je Zeile, mittig in der Spalte (Breite 1.3 × Schriftgröße,
+ * Zeichenabstand 6 % der Schriftgröße). Kleine Kana (っ, ゅ, ょ) stehen wie alle anderen mittig, nicht versetzt. Die
+ * Hiragana liegen alle im Basisbereich von Unicode, ein `Char` ist also ein Zeichen (Test in `core`).
+ */
+@Composable
+private fun VerticalText(text: String, style: TextStyle) {
+    val (width, gap) = with(LocalDensity.current) {
+        (CLOCK_SIZE * CLOCK_COLUMN_WIDTH).toDp() to (CLOCK_SIZE * CLOCK_CHAR_GAP).toDp()
+    }
+    val charStyle = style.copy(
+        fontSize = CLOCK_SIZE,
+        fontWeight = FontWeight.Medium,
+        lineHeight = CLOCK_SIZE,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    )
+    Column(
+        Modifier.width(width),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        text.forEach { Text(it.toString(), style = charStyle) }
+    }
+}
+
+/**
+ * Datum und Uhrzeit in der Gerätesprache, z. B. „Freitag, 11. Dezember, 18:16“; Uhrzeit nach der 24-Stunden-Einstellung
+ * ([use24Hour], vom ViewModel mit der Uhr gelesen, damit ein Umstellen sofort gilt).
+ */
+@Composable
+private fun spokenDateTime(now: LocalDateTime, use24Hour: Boolean): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(now, locale, use24Hour) {
+        // Die Felder von now unverändert zeigen: als UTC lesen und in UTC formatieren, ohne Umweg über eine Zeitzone.
+        val date = Date(now.toInstant(ZoneOffset.UTC).toEpochMilli())
+        fun format(skeleton: String) =
+            IcuDateFormat.getInstanceForSkeleton(skeleton, locale).apply { timeZone = IcuTimeZone.GMT_ZONE }.format(date)
+        "${format("EEEEdMMMM")}, ${format(if (use24Hour) "Hm" else "hm")}"
+    }
+}
+
+/**
+ * Ein Platz der Startseite: belegt das Symbol der App, leer (oder App fehlt) ein schwaches „+“. Tippen startet die App
+ * (mit den Grenzen des Knopfs für die Animation), auf einem leeren Platz tut es nichts. Langes Drücken öffnet das Menü
+ * am Platz: „App wählen …“, bei belegtem Platz „App-Info“ (nur wenn es die App gibt) und „Leeren“.
+ */
+@Composable
+private fun SlotButton(
+    slot: HomeSlot,
+    home: HomeApps<InstalledApp>?,
+    size: Dp,
+    iconSize: Dp,
+    icons: IconSource,
+    menuOpen: Boolean,
+    actions: LauncherActions,
+    openApps: CustomAccessibilityAction,
+) {
+    if (home == null) {
+        Spacer(Modifier.size(size))
+        return
+    }
+    val app = home[slot]
+    val position = remember { RowPosition() }
+    val label = app?.let { appLabel(it) } ?: stringResource(R.string.slot_empty)
+    val pausedLabel = stringResource(R.string.paused_state)
+    val chooseLabel = stringResource(R.string.slot_choose)
+    val editLabel = stringResource(R.string.slot_edit)
+    val haptics = LocalHapticFeedback.current
+    Box {
+        Box(
+            Modifier
+                .size(size)
+                .onGloballyPositioned { position.coordinates = it }
+                .then(
+                    if (app != null) {
+                        Modifier.combinedClickable(
+                            onClick = { actions.launch(app, position.screenBounds()) },
+                            onLongClickLabel = editLabel,
+                            onLongClick = { actions.openSlotMenu(slot) },
+                        )
+                    } else {
+                        // Leer: nur langes Drücken. Ohne Tipp-Aktion bieten Bedienungshilfen kein wirkungsloses
+                        // „Doppeltippen zum Aktivieren“ an, sondern das lange Drücken mit „App wählen …“. Die Haptik
+                        // gibt combinedClickable beim belegten Platz selbst, hier von Hand.
+                        Modifier
+                            .pointerInput(slot) {
+                                detectTapGestures(
+                                    onLongPress = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        actions.openSlotMenu(slot)
+                                    },
+                                )
+                            }
+                            .semantics {
+                                onLongClick(label = chooseLabel) {
+                                    actions.openSlotMenu(slot)
+                                    true
+                                }
+                            }
+                    },
+                )
+                .semantics {
+                    contentDescription = label
+                    if (app?.paused == true) stateDescription = pausedLabel
+                    customActions = listOf(openApps)
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            // Nur der Platz spricht (Name oder „Leerer Platz“), nicht „+“ oder das Kürzel darin.
+            Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                if (app != null) HomeIcon(app, icons, iconSize) else EmptyMark()
+            }
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = actions::closeSlotMenu) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.slot_choose)) },
+                onClick = { actions.openPicker(slot) },
+            )
+            if (app != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.app_menu_info)) },
+                    onClick = {
+                        actions.closeSlotMenu()
+                        actions.showDetails(app)
+                    },
+                )
+            }
+            if (home.isAssigned(slot)) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.slot_clear)) },
+                    onClick = { actions.clearSlot(slot) },
+                )
+            }
+        }
+    }
+}
+
+/** Name einer App für Bedienungshilfen, mit dem Hinweis „Arbeit“ oder „Klon“. */
+@Composable
+private fun appLabel(app: InstalledApp): String = when (app.entry.profile) {
+    ProfileKind.MAIN -> app.entry.label
+    ProfileKind.WORK -> "${app.entry.label}, ${stringResource(R.string.work_badge)}"
+    ProfileKind.CLONE -> "${app.entry.label}, ${stringResource(R.string.clone_badge)}"
+}
+
+/**
+ * Symbol einer App auf der Startseite ([iconLook], wie im App-Menü), ohne Kachel, mit Schatten: darunter eine schwarz
+ * gefärbte, weichgezeichnete Kopie. Pausiert 40 % deckend; lässt sich gar kein Symbol zeichnen, das Kürzel.
+ */
+@Composable
+private fun HomeIcon(app: InstalledApp, icons: IconSource, size: Dp) {
+    Box(if (app.paused) Modifier.alpha(PAUSED_ICON_ALPHA) else Modifier, contentAlignment = Alignment.Center) {
+        when (val look = iconLook(app, icons)) {
+            is IconLook.Ready -> {
+                val image = remember(look.bitmap) { look.bitmap.asImageBitmap() }
+                Image(
+                    image,
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(AtriumColors.HomeIconShadow),
+                    modifier = Modifier.size(size).shadowCopy(),
+                )
+                Image(image, contentDescription = null, modifier = Modifier.size(size))
+            }
+            IconLook.Missing -> MonogramTile(app.entry.label, size)
+            IconLook.Loading -> Spacer(Modifier.size(size))
+        }
+    }
+}
+
+/** „+“ eines leeren Platzes: 20 groß, dünn, Weiß 35 %, mit Schatten wie die Symbole. */
+@Composable
+private fun EmptyMark() {
+    Box(contentAlignment = Alignment.Center) {
+        Text("+", color = AtriumColors.HomeIconShadow, fontSize = 20.sp, fontWeight = FontWeight.Light, modifier = Modifier.shadowCopy())
+        Text("+", color = AtriumColors.EmptySlot, fontSize = 20.sp, fontWeight = FontWeight.Light)
+    }
+}
+
+/** Lage und Weichzeichnung der Schatten-Kopie unter Symbol und „+“ (2 weich, 1 nach unten). */
+private fun Modifier.shadowCopy(): Modifier =
+    offset(y = SHADOW_OFFSET).blur(ICON_SHADOW_BLUR, BlurredEdgeTreatment.Unbounded)

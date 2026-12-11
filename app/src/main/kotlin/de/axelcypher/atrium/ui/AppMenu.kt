@@ -89,11 +89,11 @@ import de.axelcypher.atrium.icons.IconSource
 /** Ab dieser Zugstrecke nach unten am Listenanfang schließt das App-Menü. */
 private val PULL_TO_CLOSE = 96.dp
 
-/** Kantenlänge der Symbole im App-Menü (docs/design.md). */
+/** Kantenlänge der Symbole im App-Menü (docs/design.md); in dieser Größe werden alle Symbole geladen. */
 private val ICON_SIZE = 40.dp
 
-/** Deckkraft der Symbole pausierter Apps (docs/design.md). */
-private const val PAUSED_ICON_ALPHA = 0.4f
+/** Deckkraft der Symbole pausierter Apps (docs/design.md), auch auf der Startseite. */
+internal const val PAUSED_ICON_ALPHA = 0.4f
 
 private const val CONTENT_APP = "app"
 
@@ -252,9 +252,9 @@ internal fun rememberPullToClose(onClose: () -> Unit): NestedScrollConnection {
     }
 }
 
-/** Eingabefeld im Stil der Entwürfe (Suchfeld, Name eines Bereichs). */
+/** Eingabefeld im Stil der Entwürfe (Suchfeld des App-Menüs und der Auswahl-Liste, Name eines Bereichs). */
 @Composable
-private fun TextInput(
+internal fun TextInput(
     value: String,
     onValueChange: (String) -> Unit,
     hint: String,
@@ -429,15 +429,15 @@ private fun areaErrorText(error: AreaError): String = when (error) {
 }
 
 /**
- * Eine App-Zeile (Suchtreffer, versteckte Apps): Symbol, Name, Hinweis „Arbeit“ oder „Klon“, 56 dp hoch. Tippen
- * startet, langes Drücken öffnet ein Menü mit [menu].
+ * Eine App-Zeile (Suchtreffer, versteckte Apps, Auswahl-Liste der Startseite): Symbol, Name, Hinweis „Arbeit“ oder
+ * „Klon“, 56 dp hoch. Tippen ruft [onLaunch], langes Drücken öffnet ein Menü mit [menu] (ohne [menu] nichts).
  */
 @Composable
 internal fun AppRow(
     app: InstalledApp,
     icons: IconSource,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    menu: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
 ) {
     ListRow(app, icons, height = 56.dp, iconSize = ICON_SIZE, nameSize = 16.sp, onLaunch = onLaunch, menu = menu)
 }
@@ -455,7 +455,7 @@ internal fun ListRow(
     iconSize: Dp,
     nameSize: TextUnit,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    menu: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
     trailing: String? = null,
     mirrored: Boolean = false,
     horizontalPadding: Dp = 20.dp,
@@ -556,14 +556,15 @@ private fun badgeOf(app: InstalledApp): Int? = when (app.entry.profile) {
 }
 
 /**
- * Startbare Fläche einer App in jedem Layout: Tippen startet, langes Drücken öffnet ein Menü mit [menu]. Apps eines
- * pausierten Profils heißen für Bedienungshilfen „pausiert“; Tippen startet sie trotzdem, das System fragt dann selbst.
+ * Startbare Fläche einer App in jedem Layout: Tippen startet, langes Drücken öffnet ein Menü mit [menu] (ohne [menu]
+ * tut es nichts). Apps eines pausierten Profils heißen für Bedienungshilfen „pausiert“; Tippen startet sie trotzdem,
+ * das System fragt dann selbst.
  */
 @Composable
 private fun LaunchTarget(
     app: InstalledApp,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    menu: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -575,19 +576,24 @@ private fun LaunchTarget(
         Box(
             Modifier
                 .onGloballyPositioned { position.coordinates = it }
-                .combinedClickable(onClick = { onLaunch(app, position.screenBounds()) }, onLongClick = { expanded = true })
+                .combinedClickable(
+                    onClick = { onLaunch(app, position.screenBounds()) },
+                    onLongClick = if (menu != null) ({ expanded = true }) else null,
+                )
                 .semantics { if (app.paused) stateDescription = pausedLabel },
         ) {
             content()
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            menu { expanded = false }
+        if (menu != null) {
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                menu { expanded = false }
+            }
         }
     }
 }
 
-/** Lage einer Zeile auf dem Bildschirm, für die Startanimation der App. */
-private class RowPosition {
+/** Lage einer Zeile oder eines Platzes der Startseite auf dem Bildschirm, für die Startanimation der App. */
+internal class RowPosition {
     var coordinates: LayoutCoordinates? = null
 
     fun screenBounds(): Rect? {
@@ -603,7 +609,7 @@ private class RowPosition {
 }
 
 /** Ladezustand eines Symbols. */
-private sealed interface IconLook {
+internal sealed interface IconLook {
     /** Lädt noch: leere Fläche, damit nicht kurz das Kürzel aufblitzt. */
     data object Loading : IconLook
 
@@ -615,13 +621,13 @@ private sealed interface IconLook {
 }
 
 /**
- * Symbol einer App (docs/architecture.md, „Symbole“), ohne Kachel-Hintergrund, [size] groß; pausiert 40 % deckend.
- * Geladen wird im Hintergrund über [IconSource], immer in der Größe [ICON_SIZE] (ein Zwischenspeicher für alle
- * Layouts, kleinere Symbole werden verkleinert gezeichnet); was schon im Zwischenspeicher liegt, steht sofort da (kein
- * Flackern beim Zurückscrollen). Eine neue [IconSource] lädt neu, das bisherige Symbol bleibt bis dahin stehen.
+ * Ladezustand des Symbols von [app] (docs/architecture.md, „Symbole“). Geladen wird im Hintergrund über [IconSource],
+ * immer in der Größe [ICON_SIZE] (ein Zwischenspeicher für alle Layouts und die Startseite, kleinere Symbole werden
+ * verkleinert gezeichnet); was schon im Zwischenspeicher liegt, steht sofort da (kein Flackern beim Zurückscrollen).
+ * Eine neue [IconSource] lädt neu, das bisherige Symbol bleibt bis dahin stehen.
  */
 @Composable
-private fun AppIcon(app: InstalledApp, icons: IconSource, size: Dp) {
+internal fun iconLook(app: InstalledApp, icons: IconSource): IconLook {
     val sizePx = with(LocalDensity.current) { ICON_SIZE.roundToPx() }
     val initial = remember(app.entry.key, sizePx, icons) {
         icons.cached(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Loading
@@ -629,6 +635,13 @@ private fun AppIcon(app: InstalledApp, icons: IconSource, size: Dp) {
     val look by produceState(initial, app.entry.key, sizePx, icons) {
         value = icons.load(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Missing
     }
+    return look
+}
+
+/** Symbol einer App ([iconLook]), ohne Kachel-Hintergrund, [size] groß; pausiert 40 % deckend. */
+@Composable
+private fun AppIcon(app: InstalledApp, icons: IconSource, size: Dp) {
+    val look = iconLook(app, icons)
     Box(if (app.paused) Modifier.alpha(PAUSED_ICON_ALPHA) else Modifier) {
         when (val current = look) {
             is IconLook.Ready -> Image(
@@ -644,7 +657,7 @@ private fun AppIcon(app: InstalledApp, icons: IconSource, size: Dp) {
 
 /** Kürzel-Kachel wie in den Entwürfen; nur noch Rückfall, wenn sich gar kein Symbol zeichnen lässt. */
 @Composable
-private fun MonogramTile(label: String, size: Dp) {
+internal fun MonogramTile(label: String, size: Dp) {
     // Ecken und Schrift wachsen mit der Kachel (40 dp: Ecken 12 dp, 14 sp).
     val scale = size / ICON_SIZE
     Box(

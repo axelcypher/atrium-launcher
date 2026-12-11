@@ -40,6 +40,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 02-symbole | 1 | 9.0 | bestanden | [02-symbole-attempt-1.md](02-symbole-attempt-1.md) |
 | 03-bereiche | 1 | 8.9 | bestanden | [03-bereiche-attempt-1.md](03-bereiche-attempt-1.md) |
 | 04-layouts | 1 | 9.2 | bestanden | [04-layouts-attempt-1.md](04-layouts-attempt-1.md) |
+| 05-startseite | 1 | 9.2 | bestanden | [05-startseite-attempt-1.md](05-startseite-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -57,3 +58,6 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 - 04-layouts: R4 offen (Zustand im `LauncherViewModel` und `MenuLayoutStore` ohne Tests, wie 01 R7 und
   03 R5). R1 (falscher Typ beim Lesen), R2, R3 und R5 sind behoben, die Review-Tests stehen in
   `core/src/test` (`LayoutsEdgeCaseTest`).
+- 05-startseite: R3 offen (`HomeStore`, `ClockSource` und der neue Zustand im `LauncherViewModel` ohne Tests, wie
+  01 R7). R4 bleibt bewusst und steht in `docs/design.md` (Uhrzeit wächst mit der Systemschrift). R1 und R2 sind
+  behoben, die Review-Tests stehen in `core/src/test` (`HomeEdgeCaseTest`).
