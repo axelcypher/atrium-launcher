@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.LauncherApps
 import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -15,19 +16,26 @@ import android.os.UserManager
 import androidx.core.content.ContextCompat
 import de.axelcypher.atrium.core.AppEntry
 import de.axelcypher.atrium.core.AppKey
+import de.axelcypher.atrium.core.ProfileKind
+import de.axelcypher.atrium.core.ProfileTypes
 
-/** Eine startbare Activity mit allem, was zum Starten nötig ist. */
+/**
+ * Eine startbare Activity mit allem, was zum Starten nötig ist.
+ *
+ * @property paused das Profil der App ist pausiert (Arbeitsprofil ausgeschaltet); die App wird gedämpft gezeigt
+ */
 data class InstalledApp(
     val entry: AppEntry,
     val component: ComponentName,
     val user: UserHandle,
+    val paused: Boolean = false,
 )
 
 /**
  * Zugriff auf die startbaren Apps aller Profile über [LauncherApps] (docs/architecture.md, „Apps“).
  *
- * Liefert Hauptprofil und Arbeitsprofil, ohne Atrium selbst. Alle Aufrufe außer [watch] dürfen auf einem
- * Hintergrund-Thread laufen; Namen zu laden dauert bei vielen Apps spürbar.
+ * Liefert Hauptprofil, Arbeitsprofil und Klon-Profil, ohne Atrium selbst und ohne privates Profil. Alle Aufrufe
+ * außer [watch] dürfen auf einem Hintergrund-Thread laufen; Namen zu laden dauert bei vielen Apps spürbar.
  */
 class InstalledApps(context: Context) {
     private val context: Context = context.applicationContext
@@ -37,15 +45,30 @@ class InstalledApps(context: Context) {
     /**
      * Alle startbaren Apps, unsortiert. Ein Profil, das beim Lesen verschwindet oder gesperrt ist
      * (Arbeitsprofil wird gerade entfernt), fehlt in der Liste, statt den Ladevorgang abzubrechen.
+     * Ob ein Profil pausiert ist, wird bei jedem Laden neu bestimmt.
      */
     fun load(): List<InstalledApp> {
         val own = Process.myUserHandle()
         return launcherApps.profiles.flatMap { user ->
-            runCatching { loadProfile(user, isWork = user != own) }.getOrElse { emptyList() }
+            runCatching {
+                val kind = profileKind(user, own) ?: return@runCatching emptyList()
+                loadProfile(user, kind, paused = user != own && userManager.isQuietModeEnabled(user))
+            }.getOrElse { emptyList() }
         }
     }
 
-    private fun loadProfile(user: UserHandle, isWork: Boolean): List<InstalledApp> {
+    /**
+     * Art des Profils [user]; `null`, wenn es fehlen soll. Ab Android 15 nach `LauncherUserInfo.userType`
+     * ([ProfileTypes.kindOf]); ohne Auskunft (Profil schon weg) fehlt das Profil. Vor Android 15 ist jedes weitere
+     * Profil Arbeit.
+     */
+    private fun profileKind(user: UserHandle, own: UserHandle): ProfileKind? {
+        if (user == own) return ProfileKind.MAIN
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return ProfileKind.WORK
+        return ProfileTypes.kindOf(launcherApps.getLauncherUserInfo(user)?.userType ?: return null)
+    }
+
+    private fun loadProfile(user: UserHandle, kind: ProfileKind, paused: Boolean): List<InstalledApp> {
         val serial = userManager.getSerialNumberForUser(user)
         if (serial < 0) return emptyList()
         return launcherApps.getActivityList(null, user)
@@ -62,10 +85,11 @@ class InstalledApps(context: Context) {
                     entry = AppEntry(
                         key = key,
                         label = info.label?.toString()?.trim().orEmpty().ifEmpty { component.packageName },
-                        isWork = isWork,
+                        profile = kind,
                     ),
                     component = component,
                     user = user,
+                    paused = paused,
                 )
             }
     }

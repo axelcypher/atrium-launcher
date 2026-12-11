@@ -38,13 +38,18 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 |-------|---------|------|----------|---------|
 | 01-grundgeruest | 1 | 8.8 | bestanden | [01-grundgeruest-attempt-1.md](01-grundgeruest-attempt-1.md) |
 | 02-symbole | 1 | 9.0 | bestanden | [02-symbole-attempt-1.md](02-symbole-attempt-1.md) |
+| 03-bereiche | 1 | 8.9 | bestanden | [03-bereiche-attempt-1.md](03-bereiche-attempt-1.md) |
 
 ## Offene Punkte
 
-- 01-grundgeruest: R3 (Profilarten, jedes weitere Profil gilt als Arbeit) ist nach Schritt 03
-  verschoben; R7 (Tests für `LauncherViewModel`) offen, bis die App Unit-Tests mit Android-Klassen
-  bekommt. R1, R2, R4, R5, R6 und R8 sind behoben, die Review-Tests stehen in
+- 01-grundgeruest: R3 (Profilarten) ist in Schritt 03 behoben; R7 (Tests für `LauncherViewModel`)
+  offen, bis die App Unit-Tests mit Android-Klassen bekommt. R1, R2, R4, R5, R6 und R8 sind behoben, die Review-Tests stehen in
   `core/src/test` (`AppSearchEdgeCaseTest`).
 - 02-symbole: R5 offen (Teilen und Abbrechen der Ladevorgänge in `AppIcons` und das Lesen der
   `appfilter.xml` sind nur am Code geprüft, ohne Test). R1–R4 sind behoben, die Review-Tests stehen
   in `core/src/test` (`IconPackEdgeCaseTest`).
+- 03-bereiche: R5 offen (Sicherungskopie, Schreibsperre und Schreiben beim Schließen in `AreaStore`
+  bzw. `LauncherViewModel` nur am Code geprüft, wie 01 R7). R8 bleibt bewusst: Der README-Abschnitt
+  „Arbeitsweise“ folgt der Gruppen-Vorlage (Einrichtung, CI, Designschema). R1–R4, R6 und R7 sind
+  behoben, die Review-Tests stehen in `core/src/test` (`AreasEdgeCaseTest`), dazu `ProfileTypesTest`
+  und in `app` ein Abgleich der Profilarten mit `UserManager`.

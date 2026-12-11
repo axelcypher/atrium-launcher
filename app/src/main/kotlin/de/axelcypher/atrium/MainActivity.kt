@@ -16,6 +16,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.ui.AtriumTheme
 import de.axelcypher.atrium.ui.LauncherActions
 import de.axelcypher.atrium.ui.LauncherScreen
@@ -50,6 +51,12 @@ class MainActivity : ComponentActivity() {
             startSafely(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), getString(R.string.home_menu_wallpaper)))
 
         override fun chooseHomeApp() = startSafely(Intent(Settings.ACTION_HOME_SETTINGS))
+
+        override fun openHidden() = model.openHidden()
+        override fun assignArea(app: InstalledApp, areaId: String) = model.assignArea(app, areaId)
+        override fun createArea(app: InstalledApp, name: String): AreaError? = model.createArea(app, name)
+        override fun hide(app: InstalledApp) = model.hide(app)
+        override fun unhide(app: InstalledApp) = model.unhide(app)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,18 +71,24 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) { model.goHome() }
         val versionLabel = getString(R.string.version_label, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
         setContent {
-            val apps by model.shown.collectAsStateWithLifecycle()
+            val menu by model.menu.collectAsStateWithLifecycle()
+            val areas by model.areas.collectAsStateWithLifecycle()
+            val hiddenApps by model.hiddenApps.collectAsStateWithLifecycle()
             val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
             val homeMenuOpen by model.homeMenuOpen.collectAsStateWithLifecycle()
+            val hiddenOpen by model.hiddenOpen.collectAsStateWithLifecycle()
             val icons by model.iconSource.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
-                        apps = apps,
+                        menu = menu,
+                        areas = areas,
+                        hiddenApps = hiddenApps,
                         icons = icons,
                         query = model.query,
                         menuOpen = menuOpen,
                         homeMenuOpen = homeMenuOpen,
+                        hiddenOpen = hiddenOpen,
                         versionLabel = versionLabel,
                     ),
                     actions,

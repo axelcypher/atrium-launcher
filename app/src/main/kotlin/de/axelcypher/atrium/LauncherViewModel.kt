@@ -11,13 +11,20 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.apps.InstalledApps
+import de.axelcypher.atrium.areas.AreaStore
 import de.axelcypher.atrium.core.AppSearch
+import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.MenuContent
+import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.icons.AppIcons
 import de.axelcypher.atrium.icons.IconPacks
 import de.axelcypher.atrium.icons.IconSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -36,17 +44,21 @@ import java.time.LocalDate
 import java.util.Locale
 
 /**
- * Zustand des Startbildschirms: App-Liste, Symbole, Suche, ob App-Menü oder Startmenü offen sind.
+ * Zustand des Startbildschirms: App-Liste, Bereiche, Symbole, Suche, welche Menüs offen sind.
  *
  * Die App-Liste wird im Hintergrund geladen: beim Start, bei jeder Änderung an Apps oder Profilen und
  * wenn sich die Gerätesprache geändert hat (Namen und Sortierung hängen von ihr ab). Mit jedem Laden wird
- * auch das Icon-Pack neu gelesen und der Zwischenspeicher der Symbole geleert. Auch die Suche
- * läuft im Hintergrund, nie im Hauptthread. Der Suchtext ist Compose-Zustand statt Flow, damit das
- * Textfeld beim Tippen synchron bleibt (keine verlorenen Zeichen, kein springender Cursor).
+ * auch das Icon-Pack neu gelesen und der Zwischenspeicher der Symbole geleert. Auch die Suche und das
+ * Einteilen in Bereiche laufen im Hintergrund, nie im Hauptthread. Der Suchtext ist Compose-Zustand statt
+ * Flow, damit das Textfeld beim Tippen synchron bleibt (keine verlorenen Zeichen, kein springender Cursor).
+ *
+ * Bereiche, Zuordnungen und versteckte Apps ([areas]) kommen beim Start aus dem [AreaStore] und werden nach
+ * jeder Änderung dort gespeichert (docs/architecture.md, „Bereiche“).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
     private val installed = InstalledApps(application)
+    private val areaStore = AreaStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val reloads = Channel<Unit>(Channel.CONFLATED)
 
@@ -63,6 +75,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Startmenü (langes Drücken auf den Startbildschirm) offen. */
     val homeMenuOpen: StateFlow<Boolean> = _homeMenuOpen.asStateFlow()
 
+    private val _hiddenOpen = MutableStateFlow(false)
+    /** Liste der versteckten Apps (aus dem Startmenü) offen. */
+    val hiddenOpen: StateFlow<Boolean> = _hiddenOpen.asStateFlow()
+
+    private val _areas = MutableStateFlow(Areas.EMPTY)
+    /** Bereiche, Zuordnungen und versteckte Apps; ändern nur über [assignArea], [createArea], [hide], [unhide]. */
+    val areas: StateFlow<Areas> = _areas.asStateFlow()
+
     private val _iconSource = MutableStateFlow(IconSource(icons, today(), generation = 0))
     /** Symbole für die Oberfläche; neu nach jedem Laden der App-Liste und an einem neuen Tag (Kalendersymbole). */
     val iconSource: StateFlow<IconSource> = _iconSource.asStateFlow()
@@ -70,17 +90,43 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Suchtext im App-Menü; die Oberfläche setzt ihn direkt. */
     var query: String by mutableStateOf("")
 
-    /** Apps zur aktuellen Suche, beste Treffer zuerst; ohne Suche alle alphabetisch. */
-    val shown: StateFlow<List<InstalledApp>> = combine(loaded, snapshotFlow { query }) { state, query -> state to query }
-        .mapLatest { (state, query) -> filter(state, query) }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Inhalt des App-Menüs: ohne Suche Abschnitte nach Bereichen, mit Suche Treffer; ohne versteckte Apps. */
+    val menu: StateFlow<MenuContent<InstalledApp>> =
+        combine(loaded, _areas, snapshotFlow { query }) { state, areas, query -> Triple(state, areas, query) }
+            .mapLatest { (state, areas, query) -> MenuContent.of(state.apps, areas, state.search, query) { it.entry } }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, MenuContent.Sections(emptyList()))
+
+    /** Versteckte Apps, die es gerade gibt, alphabetisch. */
+    val hiddenApps: StateFlow<List<InstalledApp>> =
+        combine(loaded, _areas) { state, areas -> areas.hiddenOf(state.apps) { it.entry } }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val stopWatching = installed.watch { reloads.trySend(Unit) }
 
+    // Zuletzt an den Speicher gegebene Fassung, null bis die Datei gelesen ist; nur auf dem Main-Thread.
+    private var handedOver: Areas? = null
+
     init {
-        // CONFLATED: Viele Änderungen kurz hintereinander (z. B. App-Update) ergeben höchstens einen weiteren Ladevorgang.
-        viewModelScope.launch { reloads.receiveAsFlow().collect { reload() } }
+        viewModelScope.launch {
+            // Erst die gespeicherten Bereiche, dann die App-Liste: Bis die Liste steht, zeigt die Oberfläche keine App,
+            // also gibt es vorher keine Änderung, die das Lesen überschreiben könnte.
+            val stored = areaStore.read()
+            _areas.value = stored
+            handedOver = stored
+            // Einziger Schreiber: Der StateFlow gibt die Fassungen der Reihe nach ab (bei schnellen Änderungen nur die
+            // neueste), geschrieben wird eine nach der anderen. UNDISPATCHED meldet sich sofort an, drop(1) überspringt
+            // genau die eben gelesene Fassung. Ein begonnenes Schreiben läuft auch beim Schließen zu Ende.
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                _areas.drop(1).collect {
+                    handedOver = it
+                    withContext(NonCancellable) { areaStore.write(it) }
+                }
+            }
+            // CONFLATED: Viele Änderungen kurz hintereinander (z. B. App-Update) ergeben höchstens einen weiteren Ladevorgang.
+            reloads.receiveAsFlow().collect { reload() }
+        }
         reloads.trySend(Unit)
     }
 
@@ -107,18 +153,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (Locale.getDefault() != locale) reloads.trySend(Unit)
     }
 
-    private fun filter(state: Loaded, query: String): List<InstalledApp> {
-        if (query.isBlank()) return state.apps
-        val byKey = state.apps.associateBy { it.entry.key }
-        // Die Liste ist schon sortiert; das Sortieren in filter kostet dann nur einen Durchlauf.
-        return state.search.filter(state.apps.map { it.entry }, query).mapNotNull { byKey[it.key] }
-    }
-
     /**
-     * Bester Treffer zum aktuellen Suchtext, frisch berechnet (Enter im Suchfeld); `null` ohne Suche oder
-     * Treffer. Nicht aus [shown], das dem letzten Tastendruck kurz nachlaufen kann.
+     * Bester Treffer zum aktuellen Suchtext, frisch berechnet (Enter im Suchfeld), nie eine versteckte App; `null`
+     * ohne Suche oder Treffer. Nicht aus [menu], das dem letzten Tastendruck kurz nachlaufen kann.
      */
-    fun bestMatch(): InstalledApp? = if (query.isBlank()) null else filter(loaded.value, query).firstOrNull()
+    fun bestMatch(): InstalledApp? {
+        if (query.isBlank()) return null
+        val state = loaded.value
+        return MenuContent.results(state.apps, _areas.value, state.search, query) { it.entry }.firstOrNull()
+    }
 
     /** Lädt neu, falls die Gerätesprache nicht die der geladenen Liste ist. */
     fun refreshIfLocaleChanged() {
@@ -133,20 +176,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openMenu() {
         _homeMenuOpen.value = false
+        _hiddenOpen.value = false
         _menuOpen.value = true
     }
 
     fun openHomeMenu() {
-        if (!_menuOpen.value) _homeMenuOpen.value = true
+        if (!_menuOpen.value && !_hiddenOpen.value) _homeMenuOpen.value = true
+    }
+
+    /** Öffnet die Liste der versteckten Apps (Eintrag im Startmenü). */
+    fun openHidden() {
+        _homeMenuOpen.value = false
+        _menuOpen.value = false
+        _hiddenOpen.value = true
     }
 
     /**
-     * Zurück zum leeren Startbildschirm: Menüs zu (Home-Taste, nach dem Start einer App). Die Suche leert
+     * Zurück zum leeren Startbildschirm: Menüs zu (Home-Taste, Zurück, nach dem Start einer App). Die Suche leert
      * das App-Menü selbst, sobald es ganz ausgeblendet ist, damit die Liste beim Ausblenden nicht springt.
      */
     fun goHome() {
         _menuOpen.value = false
         _homeMenuOpen.value = false
+        _hiddenOpen.value = false
     }
 
     fun closeHomeMenu() {
@@ -162,7 +214,40 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun showDetails(app: InstalledApp): Boolean = installed.showDetails(app)
 
+    /** Ordnet [app] dem Bereich [areaId] zu. Apps aus dem Arbeitsprofil bleiben in „Geschäftlich“. */
+    fun assignArea(app: InstalledApp, areaId: String) {
+        if (app.entry.profile == ProfileKind.WORK) return
+        _areas.update { it.assign(app.entry.key, areaId).areas }
+    }
+
+    /**
+     * Legt den Bereich [name] an und ordnet [app] ihm zu. Bei ungültigem Namen (leer, zu lang, doppelt) der Grund;
+     * dann ändert sich nichts.
+     */
+    fun createArea(app: InstalledApp, name: String): AreaError? {
+        var error: AreaError? = null
+        _areas.update { current ->
+            val edit = current.create(name)
+            error = edit.error
+            val created = edit.created
+            if (created == null || app.entry.profile == ProfileKind.WORK) edit.areas
+            else edit.areas.assign(app.entry.key, created.id).areas
+        }
+        return error
+    }
+
+    /** Versteckt [app]: fehlt danach im App-Menü und in der Suche, steht in den versteckten Apps. */
+    fun hide(app: InstalledApp) = _areas.update { it.hide(app.entry.key) }
+
+    /** Zeigt [app] wieder im App-Menü, in seinem bisherigen Bereich. */
+    fun unhide(app: InstalledApp) = _areas.update { it.show(app.entry.key) }
+
     override fun onCleared() {
+        // Eine Änderung kurz vor dem Schließen, die der Sammler nicht mehr abgeholt hat, noch schreiben; die Sperre im
+        // Speicher reiht sie hinter ein laufendes Schreiben.
+        val last = _areas.value
+        val given = handedOver
+        if (given != null && given != last) areaStore.writeDetached(last)
         stopWatching()
         reloads.close()
     }

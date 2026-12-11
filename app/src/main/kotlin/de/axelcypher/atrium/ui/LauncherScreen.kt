@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.icons.IconSource
 
 /** Ab dieser Zugstrecke nach oben öffnet sich das App-Menü. */
@@ -44,11 +47,17 @@ private val SWIPE_TO_OPEN = 64.dp
 
 /** Was der Startbildschirm anzeigt; alles kommt aus dem [de.axelcypher.atrium.LauncherViewModel]. */
 data class LauncherState(
-    val apps: List<InstalledApp>,
+    /** Inhalt des App-Menüs: Abschnitte nach Bereichen oder Suchtreffer, ohne versteckte Apps. */
+    val menu: MenuContent<InstalledApp>,
+    /** Bereiche für „Bereich …“ (Auswahl und aktueller Bereich einer App). */
+    val areas: Areas,
+    /** Versteckte Apps, alphabetisch. */
+    val hiddenApps: List<InstalledApp>,
     val icons: IconSource,
     val query: String,
     val menuOpen: Boolean,
     val homeMenuOpen: Boolean,
+    val hiddenOpen: Boolean,
     val versionLabel: String,
 )
 
@@ -65,15 +74,24 @@ interface LauncherActions {
     fun showDetails(app: InstalledApp)
     fun changeWallpaper()
     fun chooseHomeApp()
+    /** Öffnet die Liste der versteckten Apps. */
+    fun openHidden()
+    /** Ordnet [app] dem Bereich [areaId] zu. */
+    fun assignArea(app: InstalledApp, areaId: String)
+    /** Legt den Bereich [name] an und ordnet [app] ihm zu; bei ungültigem Namen der Grund, dann ändert sich nichts. */
+    fun createArea(app: InstalledApp, name: String): AreaError?
+    fun hide(app: InstalledApp)
+    fun unhide(app: InstalledApp)
 }
 
 /**
  * Startbildschirm (Schritt 01): Hintergrundbild, Wischen nach oben oder der Griff unten öffnet das App-Menü,
- * langes Drücken das Startmenü. Widgets, Schnellzugriffe und Dock folgen in Schritt 05 (docs/plan.md).
+ * langes Drücken das Startmenü (mit den versteckten Apps, Schritt 03). Widgets, Schnellzugriffe und Dock folgen in
+ * Schritt 05 (docs/plan.md).
  */
 @Composable
 fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
-    BackHandler(enabled = state.menuOpen || state.homeMenuOpen) { actions.goHome() }
+    BackHandler(enabled = state.menuOpen || state.homeMenuOpen || state.hiddenOpen) { actions.goHome() }
 
     Box(Modifier.fillMaxSize()) {
         HomeSurface(onOpenMenu = actions::openMenu, onHomeMenu = actions::openHomeMenu)
@@ -84,15 +102,20 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             exit = fadeOut() + slideOutVertically { it / 8 },
         ) {
             AppMenu(
-                apps = state.apps,
+                content = state.menu,
+                areas = state.areas,
                 icons = state.icons,
                 query = state.query,
-                onQueryChange = actions::setQuery,
-                onGo = actions::launchBestMatch,
-                onLaunch = actions::launch,
-                onDetails = actions::showDetails,
-                onClose = actions::goHome,
+                actions = actions,
             )
+        }
+
+        AnimatedVisibility(
+            visible = state.hiddenOpen,
+            enter = fadeIn() + slideInVertically { it / 8 },
+            exit = fadeOut() + slideOutVertically { it / 8 },
+        ) {
+            HiddenApps(apps = state.hiddenApps, icons = state.icons, actions = actions)
         }
 
         AnimatedVisibility(visible = state.homeMenuOpen, enter = fadeIn(), exit = fadeOut()) {
@@ -100,6 +123,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 versionLabel = state.versionLabel,
                 onWallpaper = actions::changeWallpaper,
                 onHomeApp = actions::chooseHomeApp,
+                onHidden = actions::openHidden,
                 onClose = actions::closeHomeMenu,
             )
         }
@@ -159,6 +183,7 @@ private fun HomeMenu(
     versionLabel: String,
     onWallpaper: () -> Unit,
     onHomeApp: () -> Unit,
+    onHidden: () -> Unit,
     onClose: () -> Unit,
 ) {
     Box(
@@ -185,6 +210,8 @@ private fun HomeMenu(
                 onClose()
                 onHomeApp()
             }
+            // Schließt das Startmenü selbst (LauncherViewModel.openHidden).
+            MenuEntry(stringResource(R.string.home_menu_hidden), onHidden)
             MenuEntry(stringResource(R.string.home_menu_close), onClose)
             Text(
                 versionLabel,

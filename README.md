@@ -25,6 +25,21 @@ JDK 21 und ein Android-SDK (compileSdk 37) genügen:
 Signierte Release-Builds entstehen nur in der CI (Secrets: [docs/secrets.md](docs/secrets.md),
 Ablauf: [docs/releasing.md](docs/releasing.md)).
 
+## Arbeitsweise
+
+- Feature-PRs nach `dev`, `main` bekommt nur PRs aus `dev`, Release nur per Tag (`CHANGELOG.md`
+  vorher ergänzen).
+- CI: `.github/workflows/ci.yml` ruft den Gruppen-Workflow `android.yml@v1` aus
+  axelcypher/ci-workflows auf; nichts davon hier nachbauen.
+- Einrichtung wie für jede Android-App der Gruppe: Repo nach `template-android`,
+  `bootstrap.sh axelcypher/atrium-launcher --group android --thema thema-android` aus
+  axelcypher/ci-workflows (Topics, Branch `dev`, Branch-Schutz), Signier-Secrets aus dem Vault
+  ([docs/secrets.md](docs/secrets.md)).
+- Designschema: Für Android-Apps gibt es kein gemeinsames Design; Atrium ist keine Companion-App
+  und folgt [docs/design.md](docs/design.md) (schwarz-weiß, Vorgabe des Auftraggebers).
+
+Regeln: Obsidian-Vault, `homelab-docs/docs/apps/GitHub-Repos nach Gruppen.md`.
+
 ## Ausprobieren
 
 APK installieren, dann in den Systemeinstellungen unter „Standard-Apps“ → „Startbildschirm“ Atrium

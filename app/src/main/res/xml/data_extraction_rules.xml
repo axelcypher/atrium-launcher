@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Keine System-Sicherung und keine Übertragung aufs neue Gerät: Atrium hält bisher nur Laufzeitzustand.
-  Einstellungen bekommen in Schritt 08 ein eigenes Sichern und Wiederherstellen (docs/plan.md).
+  Keine System-Sicherung und keine Übertragung aufs neue Gerät: Die einzige Datei (areas.json: Bereiche,
+  Zuordnungen, versteckte Apps) bleibt auf dem Gerät. Einstellungen bekommen in Schritt 08 ein eigenes
+  Sichern und Wiederherstellen (docs/plan.md).
 -->
 <data-extraction-rules>
     <cloud-backup>

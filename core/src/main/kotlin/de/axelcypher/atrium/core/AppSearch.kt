@@ -18,11 +18,11 @@ import java.util.Locale
 public class AppSearch(locale: Locale) {
     private val collator: Collator = Collator.getInstance(locale).apply { strength = Collator.SECONDARY }
 
-    /** Alphabetisch nach Name; bei gleichem Namen erst das Hauptprofil, dann nach Schlüssel. */
+    /** Alphabetisch nach Name; bei gleichem Namen nach Profil (Haupt, Klon, Arbeit), dann nach Schlüssel. */
     public fun sorted(apps: Collection<AppEntry>): List<AppEntry> =
         apps.sortedWith(
             compareBy<AppEntry, String>(collator) { it.label }
-                .thenBy { it.isWork }
+                .thenBy { it.profile.ordinal }
                 .thenBy { it.key.toString() },
         )
 

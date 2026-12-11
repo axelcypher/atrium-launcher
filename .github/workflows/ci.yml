@@ -24,7 +24,8 @@ jobs:
     if: ${{ !startsWith(github.event.repository.name, 'template-') }}
     uses: axelcypher/ci-workflows/.github/workflows/android.yml@v1
     with:
-      # Öffentliches Repo: GitHub-hosted (Standard des Gruppen-Workflows, kein runs-on nötig).
+      # Öffentlich: GitHub-hosted. Privat: RUNNER_PROFIL homelab = Docker-Runner, sonst Schalter CI_RUNNER (helen).
+      runs-on: ${{ github.event.repository.private && (vars.RUNNER_PROFIL == 'homelab' && '["self-hosted","homelab"]' || vars.CI_RUNNER == 'helen' && '"helen-linux"' || '"ubuntu-latest"') || '"ubuntu-latest"' }}
       module: app
       # core ist reines Kotlin (JVM) und hat deshalb test statt testDebugUnitTest.
       check-tasks: lint testDebugUnitTest :core:test
