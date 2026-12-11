@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.icons.IconSource
 
 /** Ab dieser Zugstrecke nach oben öffnet sich das App-Menü. */
 private val SWIPE_TO_OPEN = 64.dp
@@ -44,6 +45,7 @@ private val SWIPE_TO_OPEN = 64.dp
 /** Was der Startbildschirm anzeigt; alles kommt aus dem [de.axelcypher.atrium.LauncherViewModel]. */
 data class LauncherState(
     val apps: List<InstalledApp>,
+    val icons: IconSource,
     val query: String,
     val menuOpen: Boolean,
     val homeMenuOpen: Boolean,
@@ -83,6 +85,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         ) {
             AppMenu(
                 apps = state.apps,
+                icons = state.icons,
                 query = state.query,
                 onQueryChange = actions::setQuery,
                 onGo = actions::launchBestMatch,

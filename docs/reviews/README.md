@@ -37,6 +37,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | Thema | Versuch | Note | Ergebnis | Bericht |
 |-------|---------|------|----------|---------|
 | 01-grundgeruest | 1 | 8.8 | bestanden | [01-grundgeruest-attempt-1.md](01-grundgeruest-attempt-1.md) |
+| 02-symbole | 1 | 9.0 | bestanden | [02-symbole-attempt-1.md](02-symbole-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -44,3 +45,6 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   verschoben; R7 (Tests für `LauncherViewModel`) offen, bis die App Unit-Tests mit Android-Klassen
   bekommt. R1, R2, R4, R5, R6 und R8 sind behoben, die Review-Tests stehen in
   `core/src/test` (`AppSearchEdgeCaseTest`).
+- 02-symbole: R5 offen (Teilen und Abbrechen der Ladevorgänge in `AppIcons` und das Lesen der
+  `appfilter.xml` sind nur am Code geprüft, ohne Test). R1–R4 sind behoben, die Review-Tests stehen
+  in `core/src/test` (`IconPackEdgeCaseTest`).

@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen), `AppSearch` (Sortierung und Suche), `Monogram` (Kürzel) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `ui.*` |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen), `AppSearch` (Sortierung und Suche), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` |
 
 ## Startbildschirm
 
@@ -48,6 +48,67 @@ Oberfläche mit Jetpack Compose.
   letzten Laden geändert hat. Das Laden läuft im Hintergrund; viele Meldungen kurz hintereinander
   ergeben höchstens einen weiteren Ladevorgang (Kanal mit `CONFLATED`).
 - Paket-Sichtbarkeit: `<queries>` mit `MAIN`/`LAUNCHER` im Manifest, keine `QUERY_ALL_PACKAGES`.
+
+## Symbole
+
+Jede App zeigt ihr Symbol aus dem Icon-Pack Whicons; hat Whicons keins (oder ist es nicht installiert),
+wird die App weiß dargestellt (Vorgabe, docs/plan.md). `icons.AppIcons` zeichnet ein Symbol als Bitmap in
+der verlangten Pixelgröße, in Stufen; jeder Fehler (Pack entfernt, Ressource kaputt) und jedes leere
+Ergebnis führt zur nächsten Stufe, nie zum Absturz:
+
+1. **Pack:** `IconPackFilter.find(paket, klasse)` nennt ein Drawable, das im Pack existiert. Es wird
+   unverändert gezeichnet (mittig, unverzerrt); Whicons-Symbole sind schon weiß.
+2. **Einfarbige Ebene:** `AdaptiveIconDrawable.monochrome` der App, weiß.
+3. **Silhouette:** bei adaptiven Symbolen der Vordergrund, sonst das ganze Symbol, weiß (Alpha bleibt). Die
+   Silhouette eines ganzen adaptiven Symbols wäre wegen des deckenden Hintergrunds bei jeder App dieselbe
+   Fläche; sie bleibt nur Rückfall, wenn auch der Vordergrund nichts zeigt.
+4. **Kürzel:** Erst wenn alles scheitert, zeigt die Oberfläche `Monogram` in der Kachel.
+
+Weiße Stufen zeichnen eine Ebene wie das System (Ebene 108 dp, sichtbar 72 dp, auf die Maske des
+Symbols beschnitten), messen dann den sichtbaren Inhalt aus und zeichnen ihn mittig neu, sodass seine
+längere Seite 80 % des Felds füllt (`GlyphFit`, höchstens dreifach vergrößert); zuletzt wird alles weiß
+(`SRC_IN`). So wirkt kein Symbol winzig oder abgeschnitten, egal wie viel Rand die App mitbringt. Das
+App-Symbol kommt aus `LauncherApps.resolveActivity(…).getIcon(dichte)`, auch für das Arbeitsprofil, ohne
+Profil-Abzeichen.
+
+- **Icon-Packs** (`icons.IconPacks`): installierte Packs findet `queryIntentActivities` für die Aktionen
+  `org.adw.launcher.THEMES` und `com.novalauncher.THEME`. Gewählt ist vorerst fest
+  `IconPacks.WHICONS` (`com.whicons.iconpack`, Auswahl in Schritt 08); ist es nicht installiert, gibt es
+  keinen Filter und alles wird weiß. Gelesen wird `res/xml/appfilter.xml`, sonst `assets/appfilter.xml`;
+  nur `item` und `calendar` zählen, `iconback`, `iconmask`, `iconupon` und `scale` nicht. Eine kaputte
+  Datei kostet nur die Einträge ab der kaputten Stelle.
+- **Zuordnung** (`IconPackFilter` in `core`): Komponente `ComponentInfo{paket/klasse}`, Leerzeichen am
+  Rand egal, Klasse mit führendem Punkt relativ zum Paket. Suche: genau diese Activity, sonst der erste
+  Eintrag desselben Pakets in Reihenfolge der Datei (andere Start-Activity), sonst nichts; bei doppelten
+  Einträgen gilt der erste. Kaputte Einträge fallen weg. Drawable-Namen und Präfixe nur aus Buchstaben,
+  Ziffern und `_`, damit ein Name beim Nachschlagen (`getIdentifier`) nie auf einen anderen Typ oder ein
+  anderes Paket zeigt.
+- **Kalendersymbole:** Drawable-Name = Präfix + Tag im Monat. Den Tag bestimmt
+  `LauncherViewModel.refreshCalendarDay` in `MainActivity.onStart` neu (der Startbildschirm kommt bei
+  jedem Zurückkehren und nach dem Einschalten des Bildschirms nach vorn). Bleibt er über Mitternacht
+  sichtbar, folgt der Wechsel erst mit Schritt 05 (Uhr und Datum der Startseite).
+- **Zwischenspeicher:** `LruCache` im Speicher (höchstens ein Achtel des Heaps), Schlüssel aus `AppKey`,
+  Pixelgröße und, nur bei Kalendersymbolen, dem Tag. Bei jedem Laden der App-Liste
+  (`LauncherViewModel.reload`: Start, Apps oder Profile geändert, auch ein Update des Packs selbst,
+  Sprachwechsel) wird das Pack parallel zur Liste neu gelesen und der Speicher geleert. Ein Ladestand
+  (`generation`) sorgt dafür, dass vorher begonnene Ladevorgänge nicht im neuen Speicher landen.
+- **Laden:** nur im Hintergrund, auf höchstens zwei Threads (`Dispatchers.Default.limitedParallelism(2)`).
+  Gleichzeitige Anfragen desselben Schlüssels teilen sich einen laufenden Ladevorgang (Map der laufenden
+  `Deferred` mit Zahl der Wartenden); er gehört dem `viewModelScope`. Wartet keine Zeile mehr
+  (weggescrollt) und zeichnet er noch nicht, wird er abgebrochen, so kommen nach schnellem Scrollen die
+  sichtbaren Zeilen sofort dran; zeichnet er schon, läuft er zu Ende und landet im Speicher, und eine
+  zurückkehrende Zeile wartet auf ihn. `reload` bricht ebenso alle noch nicht zeichnenden Vorgänge ab.
+  Jeder Fehler beim Zeichnen, auch ein `Error` wie `OutOfMemoryError` (riesiges Drawable), kostet nur das
+  Symbol dieser App. Die Bildschirmdichte wird bei jedem Zeichnen neu gelesen (Anzeigegröße geändert).
+- **Kaputtes Pack:** Wirft das Lesen des Packs (z. B. mitten im Update), geht es vorerst ohne Pack
+  weiter (alles weiß); die App-Liste lädt trotzdem. Das Update meldet sich als App-Änderung und lädt neu.
+- **Oberfläche:** `LauncherState.icons` ist eine `IconSource` (Lader, Tag, Ladestand). Jede Zeile lädt ihr
+  Symbol per `produceState` mit den Schlüsseln `AppKey`, Größe und `IconSource`. Was schon im Speicher
+  liegt, steht sofort da; sonst bleibt die Fläche leer, bis das Symbol fertig ist. Eine neue `IconSource`
+  (neuer Ladestand oder Tag) lädt neu, das alte Symbol bleibt bis dahin stehen.
+- **Paket-Sichtbarkeit:** `<queries>` im Manifest enthält zusätzlich die beiden Pack-Aktionen; keine neue
+  Berechtigung.
+- **Annahmen:** Das Pack liegt im Hauptprofil; Symbole im Pack sind Ressourcen vom Typ `drawable`.
 
 ## Suche
 
