@@ -1,0 +1,102 @@
+package de.axelcypher.atrium
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Rect
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.addCallback
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.ui.AtriumTheme
+import de.axelcypher.atrium.ui.LauncherActions
+import de.axelcypher.atrium.ui.LauncherScreen
+import de.axelcypher.atrium.ui.LauncherState
+
+/** Einzige Activity: der Startbildschirm (Kategorie HOME). Oberfläche in [LauncherScreen]. */
+class MainActivity : ComponentActivity() {
+    private val model: LauncherViewModel by viewModels()
+
+    private val actions = object : LauncherActions {
+        override fun openMenu() = model.openMenu()
+        override fun openHomeMenu() = model.openHomeMenu()
+        override fun closeHomeMenu() = model.closeHomeMenu()
+        override fun goHome() = model.goHome()
+        override fun setQuery(value: String) = model.setQuery(value)
+
+        override fun launch(app: InstalledApp, bounds: Rect?) {
+            if (!model.launch(app, bounds)) toast(getString(R.string.launch_failed, app.entry.label))
+        }
+
+        override fun showDetails(app: InstalledApp) {
+            if (!model.showDetails(app)) toast(getString(R.string.launch_failed, app.entry.label))
+        }
+
+        override fun changeWallpaper() =
+            startSafely(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), getString(R.string.home_menu_wallpaper)))
+
+        override fun chooseHomeApp() = startSafely(Intent(Settings.ACTION_HOME_SETTINGS))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Helle Symbole in Status- und Navigationsleiste: Das Hintergrundbild ist meist dunkel (docs/design.md).
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+        // Zurück auf dem leeren Startbildschirm darf die Activity nicht beenden; offene Menüs schließen
+        // die BackHandler in LauncherScreen, die Vorrang haben.
+        onBackPressedDispatcher.addCallback(this) { model.goHome() }
+        val versionLabel = getString(R.string.version_label, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+        setContent {
+            val apps by model.shown.collectAsStateWithLifecycle()
+            val query by model.query.collectAsStateWithLifecycle()
+            val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
+            val homeMenuOpen by model.homeMenuOpen.collectAsStateWithLifecycle()
+            AtriumTheme {
+                LauncherScreen(
+                    LauncherState(
+                        apps = apps,
+                        query = query,
+                        menuOpen = menuOpen,
+                        homeMenuOpen = homeMenuOpen,
+                        versionLabel = versionLabel,
+                    ),
+                    actions,
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Home-Taste, während Atrium schon vorn ist: zurück zum leeren Startbildschirm.
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) model.goHome()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        model.refreshIfLocaleChanged()
+    }
+
+    private fun startSafely(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            toast(getString(R.string.action_failed))
+        } catch (_: SecurityException) {
+            toast(getString(R.string.action_failed))
+        }
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+}

@@ -1,0 +1,57 @@
+# Plan
+
+Ziel: Atrium 0.1.0 ersetzt auf dem Handy des Auftraggebers Nova Launcher und KWGT vollständig.
+Schritte nach [docs/steps/README.md](steps/README.md); die Schritt-Datei entsteht jeweils vor
+Beginn des Schritts aus der Zeile hier.
+
+## Vorgaben des Auftraggebers (11.12.2026)
+
+- Eigener Launcher statt Nova (Nova wird seit 2025 kaum noch gepflegt). **KWGT fällt weg:** Die
+  Widgets sind fest im Launcher eingebaut, nicht eingebunden.
+- Von Nova kommen nur **versteckte Apps** und **Benachrichtigungspunkte** mit, sonst nichts (keine
+  Gesten, keine Ordner auf dem Startbildschirm, keine fremden Widgets).
+- **Symbole:** aus dem Icon-Pack Whicons; hat Whicons für eine App kein Symbol, wird sie weiß
+  dargestellt.
+- **Startseite:** Entwurf A („wie heute, sauber“): rechts oben Wochentag, Tag und Monat in
+  Hiragana, darunter die Uhrzeit senkrecht in Hiragana; links unten zwei Listen, oben ganztägige
+  Termine, darunter Termine mit Uhrzeit; links oben drei Schnellzugriffe; unten zwei Dock-Reihen
+  mit je fünf Apps.
+- **Daten der Listen:** kommen aus den Kalendern des Geräts (CalDAV-Konten, Serien und Filme aus
+  einem Release-Kalender). Atrium liest nur den Kalender des Geräts, ohne eigene Server-Anbindung.
+- **App-Menü:** alle vier Layouts sind in den Einstellungen wählbar: 1b Akkordeon, 1c A–Z,
+  4c Leiste mit Liste links, 4c Leiste mit Liste rechts. Apps sind nach Bereichen geordnet
+  (heute Tabs und Ordner in Nova), jede App steht in genau einem Bereich.
+
+Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c, 4c“ und „Startseite: Widgets“).
+
+## Annahmen (bis der Auftraggeber anders entscheidet)
+
+- Aussehen schwarz-weiß wie in den Entwürfen, nicht der Latinum-Look ([design.md](design.md)).
+- Das Musik-Feld im App-Menü (heute Spotify-Widget in Nova) bleibt als eingebaute Karte.
+- Der Bereich „Geschäftlich“ ist das Arbeitsprofil von Android.
+
+## Schritte
+
+| Nr. | Schritt | Inhalt | Abhängig von | Status |
+| --- | --- | --- | --- | --- |
+| 01 | [Grundgerüst](steps/01-grundgeruest.md) | Startbildschirm-Activity, Hintergrundbild, App-Liste aller Profile mit Suche, App starten und App-Info, Startmenü, CI | – | in Arbeit |
+| 02 | Symbole | Whicons als Icon-Pack (`appfilter.xml`), sonst einfarbige Ebene der App in Weiß, sonst weiße Silhouette; Zwischenspeicher | 01 | offen |
+| 03 | Bereiche und versteckte Apps | Zuordnung App → Bereich, Standard-Bereiche aus den Entwürfen, Apps verstecken und wieder zeigen, Arbeitsprofil als „Geschäftlich“ (auch pausiert), Speicherung | 01 | offen |
+| 04 | Layouts des App-Menüs | 1b, 1c, 4c links und 4c rechts, Auswahl in den Einstellungen | 02, 03 | offen |
+| 05 | Startseite | Datum und Uhrzeit in Hiragana (Logik in `core`), Schnellzugriffe, Dock 2 × 5, einstellbare Apps | 02 | offen |
+| 06 | Kalender-Listen | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender, Aktualisierung bei Änderungen | 05 | offen |
+| 07 | Benachrichtigungspunkte und Musik | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04 | offen |
+| 08 | Einstellungen und Sicherung | Einstellungsseite, Sichern und Wiederherstellen als Datei | 03, 04, 05 | offen |
+| 09 | Erstes Release und Installation | Release 0.1.0, Installation auf dem Handy, Updates | 01–08 | offen |
+
+03 und 05 können parallel laufen, sobald 02 gemergt ist; jeder ändert nur seine eigenen Dateien.
+
+## Nicht geplant
+
+- Sperrbildschirm (ein Launcher kann ihn nicht ersetzen).
+- Gesten außer „nach oben wischen“, Ordner und fremde Widgets auf dem Startbildschirm.
+- Eigene Server-Anbindung (Kalender und Musik kommen vom Gerät).
+
+## Offene Punkte
+
+- Keine.
