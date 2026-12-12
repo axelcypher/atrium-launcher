@@ -1,6 +1,6 @@
 # 15 – Hintergrund des App-Menüs
 
-Status: Nachbesserung 1
+Status: bestanden (Review 9.0, Versuch 2)
 Abhängig von: 04 (Layouts), 08 (Einstellungen)
 Komplexität: komplex
 
@@ -43,6 +43,16 @@ Android-Menüs sein, also wenn man die obere Leiste runterzieht.“ Heute liegt 
    Speichern in SharedPreferences `settings` (`menu_blur_dp`, `menu_dim_percent`), unlesbare Werte = Standard.
 
 Nicht dazu: andere Farben, Hintergrund der Startseite, Bereiche (Schritt 14), Unschärfe auf Geräten unter API 31.
+
+## Nachtrag nach Review 1 (12.12.2026)
+
+- Atriums eigene Startseite wird unter den Ebenen mit demselben Radius mitverwischt (wie beim Benachrichtigungsfeld,
+  das alles darunter verwischt), auch wenn die Unschärfe zwischen Fenstern am Gerät aus ist; dann bleibt nur das
+  Hintergrundbild scharf unter der Fläche. Grund: Ziel ist mehr Kontrast, und das Verwischen der eigenen Ebene kostet
+  keine Fensterunschärfe.
+- Der Hinweis heißt „Für das Hintergrundbild am Gerät gerade nicht verfügbar“, weil er auch für Geräte gilt, die
+  Unschärfe zwischen Fenstern gar nicht unterstützen.
+- Der Radius ist auf 150 px gekappt (Empfehlung der Android-Doku).
 
 ## Akzeptanzkriterien
 

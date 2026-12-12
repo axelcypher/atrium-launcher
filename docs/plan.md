@@ -98,7 +98,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 12 | [Startseite nachbessern](steps/12-startseite-nachbessern.md) | Rückmeldung vom 12.12.2026: Kalender-Listen unten über dem Dock, Dock-Symbole 44 dp, Symbole per Ziehen verschieben, Tippen auf die Uhr öffnet die Uhr-App | 05, 06 | bestanden (9.0) |
 | 13 | Sicherung | Sichern und Wiederherstellen der Einstellungen als Datei (aus 08 ausgelagert) | 08 | offen |
 | 14 | [Bereiche verwalten](steps/14-bereiche-verwalten.md) | Reihenfolge (auch „Geschäftlich“), umbenennen, löschen, Symbol je Bereich aus Whicons oder einer App; in den Einstellungen und per langem Drücken im App-Menü | 03, 04, 08 | bestanden (9.0) |
-| 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | Nachbesserung 1 |
+| 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | bestanden (9.0) |
 | 16 | Langes Drücken auf Apps | Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, Umbenennen, eigenes Symbol, auf die Startseite legen | 14 | offen |
 | 17 | Angeheftete Verknüpfungen | Verknüpfungen, die andere Apps anheften (`ACTION_CONFIRM_PIN_SHORTCUT`), auf Plätze der Startseite | 16 | offen |
 | 18 | Ordner | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 14, 16 | offen |

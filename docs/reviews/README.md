@@ -48,6 +48,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 08-einstellungen | 1 | 9.1 | bestanden | [08-einstellungen-attempt-1.md](08-einstellungen-attempt-1.md) |
 | 14-bereiche-verwalten | 1 | 9.0 | bestanden | [14-bereiche-verwalten-attempt-1.md](14-bereiche-verwalten-attempt-1.md) |
 | 15-menue-hintergrund | 1 | 8.4 | durchgefallen | [15-menue-hintergrund-attempt-1.md](15-menue-hintergrund-attempt-1.md) |
+| 15-menue-hintergrund | 2 | 9.0 | bestanden | [15-menue-hintergrund-attempt-2.md](15-menue-hintergrund-attempt-2.md) |
 
 ## Offene Punkte
 
@@ -114,3 +115,9 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   (Vergleichsformen einmal in `IconChoice.Index`) und R8 (Modultabelle, Speicher der Zeichnungsnamen) sind behoben. Die
   Review-Tests stehen in `core/src/test` (`AreasManageReviewTest` mit den alten Quellen unter `legacy/`,
   `IconChoiceReviewTest`). Ziehen, Mitscrollen, Menüs und Symbol-Auswahl sind nur am Code geprüft, ohne Gerät.
+- 15-menue-hintergrund: Versuch 1 (8.4) fiel durch, weil die eigene Startseite unter den Ebenen scharf blieb (R1); in
+  Versuch 2 (9.0) behoben, ebenso R2 (Radius auf 150 px gekappt) und R3 (nicht unterstützte Geräte, Prüfpunkt 0).
+  Offen: R4 teilweise (`setMenuBackdrop` und die Verdrahtung in Compose ohne Tests, wie 01 R7); R5 und R6 sind als
+  Nachtrag in der Schritt-Datei festgehalten (Startseite wird auch ohne Fensterunschärfe verwischt, neuer Hinweistext).
+  Am Gerät zu prüfen: Prüfpunkte 0–7 in `docs/architecture.md` („Hintergrund des App-Menüs“). Review-Tests in
+  `core/src/test` (`MenuBackdropReviewTest`) und `app/src/test` (`BackdropScrimReviewTest`, `MenuBlurAnimationReviewTest`).
