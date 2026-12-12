@@ -16,7 +16,9 @@ import android.os.UserManager
 import androidx.core.content.ContextCompat
 import de.axelcypher.atrium.core.AppEntry
 import de.axelcypher.atrium.core.AppKey
+import de.axelcypher.atrium.core.AppOverrides
 import de.axelcypher.atrium.core.AppRemoval
+import de.axelcypher.atrium.core.AppSearch
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.ProfileTypes
 import de.axelcypher.atrium.icons.AreaIconTarget
@@ -40,6 +42,19 @@ data class InstalledApp(
 ) {
     /** Dieselbe App mit ihrem normalen Symbol statt eines eigenen (Ziel eines App-Symbols, „Originalsymbol“). */
     fun withOwnIcon(): InstalledApp = if (customIcon == null) this else copy(customIcon = null)
+}
+
+/**
+ * Die gezeigte App-Liste (Schritt 20, [AppOverrides.applyTo]): [apps] (alphabetisch nach dem Namen aus dem System) mit
+ * eigenen Namen und Symbolen aus [overrides], danach alphabetisch nach dem angezeigten Namen. Ein App-Symbol zeigt auf die
+ * andere App mit ihrem normalen Symbol ([AreaIconTarget.of]); fehlt sie, gilt das normale Symbol der App. Ohne Einträge
+ * [apps] selbst.
+ */
+fun applyOverrides(apps: List<InstalledApp>, overrides: AppOverrides, search: AppSearch): List<InstalledApp> {
+    val byKey by lazy(LazyThreadSafetyMode.NONE) { apps.associateBy { it.entry.key } }
+    return overrides.applyTo(apps, search, InstalledApp::entry) { app, entry, icon ->
+        app.copy(entry = entry, customIcon = icon?.let { AreaIconTarget.of(it, byKey) })
+    }
 }
 
 /**

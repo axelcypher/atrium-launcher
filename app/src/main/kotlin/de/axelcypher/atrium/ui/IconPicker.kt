@@ -64,7 +64,8 @@ import de.axelcypher.atrium.icons.IconSource
  * anbietet) und „Apps“ (die Symbole der Apps, ohne versteckte); ohne Pack nur die Apps ohne Reiter. Darunter das Suchfeld
  * (Name der Zeichnung bzw. der App) und das Raster; für eine App steht ohne Suche in beiden Reitern zuerst
  * „Originalsymbol“. Tippen wählt das Symbol und schließt die Auswahl; gespeichert wird nur ein Verweis. Das gewählte ist
- * hell hinterlegt. Schließen ohne Änderung: Zurück, Home-Taste oder am Rasteranfang nach unten ziehen.
+ * hell hinterlegt ([IconPickerTarget.isCurrent]; ohne eigenes Symbol einer App auch ihre eigene Zelle unter „Apps“).
+ * Schließen ohne Änderung: Zurück, Home-Taste oder am Rasteranfang nach unten ziehen.
  */
 @Composable
 fun IconPicker(
@@ -159,7 +160,7 @@ fun IconPicker(
             if (showApps || appsOnly) {
                 items(choices.apps, key = { "app:${it.entry.key}" }) { app ->
                     val icon = AreaIcon.App(app.entry.key)
-                    IconCell(app.entry.label, selected = target?.current == icon, onClick = { actions.chooseIcon(icon) }) {
+                    IconCell(app.entry.label, selected = target?.isCurrent(icon) == true, onClick = { actions.chooseIcon(icon) }) {
                         val look = iconLook(app, icons)
                         CellImage(look)
                     }
@@ -168,7 +169,7 @@ fun IconPicker(
                 items(drawables, key = { "drawable:$it" }) { name ->
                     // Namen sind schon geprüft (IconChoice.Builder); passt einer doch nicht, bleibt die Zelle leer.
                     val icon = remember(pack, name) { AreaIcon.Pack.of(pack, name) } ?: return@items
-                    IconCell(IconChoice.label(name), selected = target?.current == icon, onClick = { actions.chooseIcon(icon) }) {
+                    IconCell(IconChoice.label(name), selected = target?.isCurrent(icon) == true, onClick = { actions.chooseIcon(icon) }) {
                         CellImage(drawableLook(icon, icons))
                     }
                 }

@@ -152,7 +152,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // Zuletzt geladene Apps mit den Namen aus dem System; gezeigt wird [loaded].
     private val installedApps = MutableStateFlow(Loaded(emptyList(), null, AppSearch(Locale.getDefault())))
 
-    // null, bis die eigenen Namen und Symbole gelesen sind (Schritt 20); ändern nur über editOverrides und sweepOverrides.
+    // null, bis die eigenen Namen und Symbole gelesen sind (Schritt 20); ändern nur über editOverrides und sweepMissing.
     private val overrides = MutableStateFlow<AppOverrides?>(null)
 
     /**
@@ -408,7 +408,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _iconPicker = MutableStateFlow<IconTarget?>(null)
     /**
      * Wofür die Symbol-Auswahl offen ist, ein Bereich oder (Schritt 20) eine App, mit Name und gewähltem Symbol; `null`, wenn
-     * sie zu ist oder Bereich bzw. App verschwunden sind.
+     * sie zu ist oder der Bereich verschwunden ist. Verschwindet die App, schließt sie ganz (siehe `init`).
      */
     val iconPicker: StateFlow<IconPickerTarget?> =
         combine(_iconPicker, _areas, loaded, overrides) { target, areas, state, overrides ->
@@ -455,6 +455,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, IconChoices.CLOSED)
+
+    private val _appRename = MutableStateFlow<AppKey?>(null)
+    /**
+     * App, deren Dialog „App umbenennen“ (Schritt 20) offen ist, wie gezeigt; `null`, wenn er zu ist. Verschwindet die App,
+     * schließt er ganz (siehe `init`).
+     */
+    val appRename: StateFlow<InstalledApp?> =
+        combine(_appRename, loaded) { key, state -> key?.let { k -> state.apps.firstOrNull { it.entry.key == k } } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    // Seit wann Apps mit eigenem Namen oder Symbol in der Liste fehlen; nur im Speicher und nur auf dem Main-Thread.
+    private var overridesMissing: Map<AppKey, Long> = emptyMap()
+    private var overridesRecheck: Job? = null
 
     private val stopWatching = installed.watch { reloads.trySend(Unit) }
 
@@ -507,6 +520,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             combine(loaded, _areas) { state, areas -> areas.group(state.apps) { it.entry } }
                 .flowOn(Dispatchers.Default)
                 .collect { sections -> _railSelection.update { it.refresh(sections) } }
+        }
+        viewModelScope.launch {
+            // Schritt 20: Verschwindet eine App, während ihre Symbol-Auswahl oder ihr Dialog „App umbenennen“ offen ist,
+            // schließen beide ganz, statt beim Zurückkommen der App ungefragt wieder zu erscheinen.
+            loaded.collect { state ->
+                val picked = (_iconPicker.value as? IconTarget.App)?.key
+                if (picked != null && state.apps.none { it.entry.key == picked }) closeIconPicker()
+                val renamed = _appRename.value
+                if (renamed != null && state.apps.none { it.entry.key == renamed }) _appRename.value = null
+            }
         }
     }
 
@@ -1021,16 +1044,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     // Schritt 20: eigener Name und eigenes Symbol je App (docs/architecture.md, „Apps“ und „Symbole“).
 
-    private val _appRename = MutableStateFlow<AppKey?>(null)
-    /** App, deren Dialog „App umbenennen“ offen ist, wie gezeigt; `null`, wenn er zu ist oder die App verschwunden ist. */
-    val appRename: StateFlow<InstalledApp?> =
-        combine(_appRename, loaded) { key, state -> key?.let { k -> state.apps.firstOrNull { it.entry.key == k } } }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    // Seit wann Apps mit eigenem Namen oder Symbol in der Liste fehlen; nur im Speicher und nur auf dem Main-Thread.
-    private var overridesMissing: Map<AppKey, Long> = emptyMap()
-    private var overridesRecheck: Job? = null
-
     /** „Umbenennen …“ im Menü einer App: öffnet den Dialog „App umbenennen“. */
     fun openAppRename(app: InstalledApp) {
         if (overrides.value == null) return
@@ -1069,12 +1082,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Nach jedem vollständigen Laden von [apps]: Einträge verschwundener Apps fallen weg ([AppOverrides.sweep], nur aus
-     * gelesenen Profilen und nach einer Frist). Fehlt eine App noch nicht lange genug, lädt es nach der Frist noch einmal,
-     * damit ihr Eintrag nicht bis zur nächsten Änderung an den Apps liegen bleibt.
+     * gelesenen Profilen und nach einer Frist), sobald die eigenen Namen und Symbole gelesen sind.
      */
     private suspend fun sweepOverrides(apps: List<InstalledApp>) {
-        val current = overrides.filterNotNull().first()
-        val sweep = current.sweep(apps.map { it.entry.key }, overridesMissing, SystemClock.elapsedRealtime())
+        overrides.filterNotNull().first()
+        sweepMissing(apps.map { it.entry.key })
+    }
+
+    /**
+     * [AppOverrides.sweep] mit [present] (Apps der zuletzt geladenen Liste); nur auf dem Main-Thread. Fehlt eine App noch
+     * nicht lange genug, räumt es nach der Frist mit der dann zuletzt geladenen Liste noch einmal auf (ohne neu zu laden),
+     * damit ihr Eintrag nicht bis zur nächsten Änderung an den Apps liegen bleibt. Kommt sie vorher zurück, lädt die
+     * Meldung des Systems die Liste neu und räumt dabei auf.
+     */
+    private fun sweepMissing(present: List<AppKey>) {
+        val current = overrides.value ?: return
+        val sweep = current.sweep(present, overridesMissing, SystemClock.elapsedRealtime())
         overridesMissing = sweep.missingSince
         if (sweep.overrides != current) {
             overrides.value = sweep.overrides
@@ -1086,7 +1109,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         } else {
             viewModelScope.launch {
                 delay(AppOverrides.MISSING_GRACE_MILLIS)
-                reloads.trySend(Unit)
+                overridesRecheck = null
+                sweepMissing(installedApps.value.apps.map { it.entry.key })
             }
         }
     }
@@ -1156,4 +1180,11 @@ data class IconChoices(
  * @property current gewähltes Symbol (hell hinterlegt); `null` ohne eigenes
  * @property original nur bei Apps: die App mit ihrem normalen Symbol für die erste Wahl „Originalsymbol“
  */
-data class IconPickerTarget(val key: String, val name: String, val current: AreaIcon?, val original: InstalledApp?)
+data class IconPickerTarget(val key: String, val name: String, val current: AreaIcon?, val original: InstalledApp?) {
+    /**
+     * [icon] ist das gewählte Symbol (hell hinterlegt). Bei einer App ohne eigenes Symbol gilt auch ihr eigenes Symbol im
+     * Reiter „Apps“ als gewählt, wie „Originalsymbol“: Beide Wahlen bedeuten dasselbe ([AppOverrides.setIcon]).
+     */
+    fun isCurrent(icon: AreaIcon): Boolean =
+        icon == current || (current == null && original != null && icon == AreaIcon.App(original.entry.key))
+}

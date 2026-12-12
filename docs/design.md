@@ -152,7 +152,8 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Ein zu langer Name (über 50 Zeichen) lässt den Dialog offen mit „Höchstens 50 Zeichen“ darunter, wie bei den
   Bereichen. „Symbol ändern …“ öffnet die Symbol-Auswahl der Bereiche mit „Originalsymbol“ als erster Zelle. Was die
   Vorgabe offenlässt: „Zurücksetzen“ steht nur da, wenn es etwas zurückzusetzen gibt; „Originalsymbol“ steht in beiden
-  Reitern, beim Suchen nicht (es hat keinen Namen, nach dem man sucht); die Symbole im Reiter „Apps“ zeigen das normale
+  Reitern, beim Suchen nicht (es hat keinen Namen, nach dem man sucht); ohne eigenes Symbol ist auch die Zelle der App
+  selbst unter „Apps“ hell hinterlegt, weil sie dasselbe bedeutet; die Symbole im Reiter „Apps“ zeigen das normale
   Symbol jeder App, weil die Wahl darauf zeigt (ein eigenes Symbol einer anderen App wird nicht weitergereicht). Die
   Musik-Karte nennt die App weiter mit dem Namen aus dem System: Sie kennt nur das Paket, nicht die Activity, und ein
   Paket kann mehrere Apps mit verschiedenen eigenen Namen haben.

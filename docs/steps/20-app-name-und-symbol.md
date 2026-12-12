@@ -1,6 +1,6 @@
 # 20 – Eigener Name und eigenes Symbol je App
 
-Status: Review
+Status: bestanden (Review 9.0, Versuch 1)
 Abhängig von: 14 (Symbol-Auswahl)
 Komplexität: komplex
 
@@ -52,3 +52,19 @@ Nicht dazu: das Popup selbst, Verknüpfungen, Deinstallieren (Schritt 16); Siche
 - Tests in `core` für Modell, JSON (auch kaputte Daten) und die Anwendung auf Sortierung und Suche.
 - `./gradlew lint testDebugUnitTest :core:test :app:assembleDebug` grün
 - Code-Doku in `docs/` aktualisiert
+
+## Nach dem Review (12.12.2026)
+
+Bericht: [docs/reviews/20-app-name-und-symbol-attempt-1.md](../reviews/20-app-name-und-symbol-attempt-1.md). Behoben:
+
+- R1: Verschwindet die App, schließen Symbol-Auswahl und Dialog „App umbenennen“ ganz und erscheinen nicht wieder, wenn
+  sie zurückkommt.
+- R2: Nach der Frist räumt das ViewModel nur mit der zuletzt geladenen Liste erneut auf, statt alles neu zu laden.
+- R3 (teilweise): Die Anwendung auf die gezeigte Liste ist `AppOverrides.applyTo` in `core` mit Tests; der Menü-Test
+  prüft diese Funktion. Der Rest der Verdrahtung in `app` bleibt ohne Tests (offener Punkt, wie 01 R7).
+- R4: `applyOverrides` steht neben `InstalledApp`, die neuen Eigenschaften vor dem `init`-Block, beide Namensdialoge
+  nutzen `NameDialog`.
+- R5: Modultabelle in `docs/architecture.md` nachgezogen.
+- R6: Ohne eigenes Symbol ist die Zelle der App selbst unter „Apps“ hell hinterlegt wie „Originalsymbol“.
+
+Die Review-Tests stehen in `core/src/test` (`AppOverridesReviewTest`).

@@ -6,8 +6,6 @@ import android.util.Log
 import androidx.core.content.edit
 import de.axelcypher.atrium.core.AppOverrides
 import de.axelcypher.atrium.core.AppOverridesJson
-import de.axelcypher.atrium.core.AppSearch
-import de.axelcypher.atrium.icons.AreaIconTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -63,20 +61,4 @@ class AppOverrideStore(context: Context) {
         const val KEY = "overrides"
         const val KEY_UNREADABLE = "overrides_unreadable"
     }
-}
-
-/**
- * [apps] (alphabetisch nach dem Namen aus dem System) mit eigenen Namen und Symbolen aus [overrides], dann alphabetisch
- * nach dem angezeigten Namen ([AppSearch.sorted]). Ein App-Symbol zeigt auf die andere App mit ihrem normalen Symbol
- * ([AreaIconTarget.of]); fehlt sie, gilt das normale Symbol der App. Ohne Einträge [apps] selbst.
- */
-fun applyOverrides(apps: List<InstalledApp>, overrides: AppOverrides, search: AppSearch): List<InstalledApp> {
-    if (overrides.isEmpty()) return apps
-    val byKey = apps.associateBy { it.entry.key }
-    val shown = apps.map { app ->
-        val override = overrides[app.entry.key] ?: return@map app
-        app.copy(entry = overrides.apply(app.entry), customIcon = override.icon?.let { AreaIconTarget.of(it, byKey) })
-    }
-    val shownByKey = shown.associateBy { it.entry.key }
-    return search.sorted(shown.map { it.entry }).mapNotNull { shownByKey[it.key] }
 }

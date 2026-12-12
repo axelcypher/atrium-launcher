@@ -523,10 +523,32 @@ internal fun AreaNameDialog(
     onConfirm: (String) -> AreaError?,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
-    var error by remember { mutableStateOf<AreaError?>(null) }
-    val create = {
-        val result = onConfirm(name.text)
+    NameDialog(title, confirm, initial, onConfirm, { areaErrorText(it) }, onDismiss)
+}
+
+/**
+ * Dialog mit einem Namensfeld, mit [initial] vorbelegt, der Cursor am Ende (Bereiche, Schritt 14; Apps, Schritt 20).
+ * [confirm] übernimmt den Namen über [onConfirm]; liefert das einen Fehler, bleibt der Dialog offen und nennt ihn unter
+ * dem Feld ([errorText]), sonst schließt er. [note] steht als Hinweis unter dem Feld. [reset] beschriftet einen dritten
+ * Knopf, der einen leeren Namen übernimmt (zurücksetzen); `null`: keiner. Die Eingabe hängt an [stateKey]: Ändert sich
+ * nur der Rest (z. B. die App-Liste lädt neu), bleibt sie stehen.
+ */
+@Composable
+internal fun <E : Any> NameDialog(
+    title: String,
+    confirm: String,
+    initial: String,
+    onConfirm: (String) -> E?,
+    errorText: @Composable (E) -> String,
+    onDismiss: () -> Unit,
+    note: String? = null,
+    reset: String? = null,
+    stateKey: Any? = null,
+) {
+    var name by remember(stateKey) { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    var error by remember(stateKey) { mutableStateOf<E?>(null) }
+    val submit = { text: String ->
+        val result = onConfirm(text)
         error = result
         if (result == null) onDismiss()
     }
@@ -549,13 +571,23 @@ internal fun AreaNameDialog(
                     },
                     hint = stringResource(R.string.area_name),
                     imeAction = ImeAction.Done,
-                    onImeAction = create,
+                    onImeAction = { submit(name.text) },
                     capitalization = KeyboardCapitalization.Sentences,
                     fieldModifier = Modifier.focusRequester(focus),
                 )
+                note?.let {
+                    Text(
+                        it,
+                        color = AtriumColors.TextDim,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                    )
+                }
                 error?.let {
                     Text(
-                        areaErrorText(it),
+                        errorText(it),
                         color = AtriumColors.Text,
                         fontSize = 13.sp,
                         modifier = Modifier
@@ -572,8 +604,13 @@ internal fun AreaNameDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = create) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.area_cancel)) } },
+        confirmButton = { TextButton(onClick = { submit(name.text) }) { Text(confirm) } },
+        dismissButton = {
+            Row {
+                reset?.let { TextButton(onClick = { submit("") }) { Text(it) } }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.area_cancel)) }
+            }
+        },
     )
 }
 

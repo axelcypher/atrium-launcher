@@ -51,6 +51,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 15-menue-hintergrund | 2 | 9.0 | bestanden | [15-menue-hintergrund-attempt-2.md](15-menue-hintergrund-attempt-2.md) |
 | 16-app-langdruck | 1 | 8.9 | bestanden | [16-app-langdruck-attempt-1.md](16-app-langdruck-attempt-1.md) |
 | 19-gesten | 1 | 8.9 | bestanden | [19-gesten-attempt-1.md](19-gesten-attempt-1.md) |
+| 20-app-name-und-symbol | 1 | 9.0 | bestanden | [20-app-name-und-symbol-attempt-1.md](20-app-name-und-symbol-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -141,3 +142,12 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   Gerätename in der Doku), R4 (Begründung für `exported="false"`), R5 (Lint prüft `getMethod` nicht; fehlende
   Berechtigung als `InvocationTargetException`) und R6 (`ui/GestureSection.kt`) sind behoben. Am Gerät zu prüfen:
   Prüfpunkte in `docs/architecture.md` („Gesten“). Review-Tests in `core/src/test` (`GestureReviewTest`).
+- 20-app-name-und-symbol: R3 teilweise offen (die Anwendung auf die gezeigte Liste steht jetzt als `AppOverrides.applyTo`
+  in `core` mit Tests, der Menü-Test prüft diese Funktion; die Auflösung der App-Symbole in `apps.applyOverrides`,
+  `AppIcons.keyOf`/`render` für eigene Symbole, `sweepOverrides` mit Frist, `chooseIcon` für verschwundene Apps und das
+  Aufheben unlesbarer Werte in `AppOverrideStore` bleiben ohne Tests, wie 01 R7). R1 (verschwindet die App, schließen
+  Symbol-Auswahl und Dialog „App umbenennen“ ganz), R2 (nach der Frist nur erneut aufräumen, ohne neu zu laden), R4
+  (`applyOverrides` neben `InstalledApp`, neue Eigenschaften vor `init`, beide Namensdialoge über `NameDialog`), R5
+  (Modultabelle) und R6 (eigene Zelle der App unter „Apps“ wie „Originalsymbol“ hell hinterlegt) sind behoben. Die
+  Review-Tests stehen in `core/src/test` (`AppOverridesReviewTest`). Dialog, Symbol-Auswahl und Wirkung in den Layouts
+  sind nur am Code geprüft, ohne Gerät.

@@ -59,6 +59,29 @@ public class AppOverrides private constructor(
     }
 
     /**
+     * Die gezeigte App-Liste (docs/architecture.md, „Apps“): [apps] mit eigenen Namen ([apply]) und Symbolen, danach
+     * alphabetisch nach dem angezeigten Namen ([AppSearch.sorted]). [entryOf] liefert den Eintrag eines Elements;
+     * [withOverride] baut daraus das Element mit dem Eintrag samt eigenem Namen und dem eigenen Symbol (`null`: das normale)
+     * und wird nur für Apps mit Eintrag aufgerufen, die übrigen bleiben dieselben. Ohne Einträge [apps] selbst, in seiner
+     * Reihenfolge.
+     */
+    public fun <T> applyTo(
+        apps: List<T>,
+        search: AppSearch,
+        entryOf: (T) -> AppEntry,
+        withOverride: (app: T, entry: AppEntry, icon: AreaIcon?) -> T,
+    ): List<T> {
+        if (isEmpty()) return apps
+        val shown = apps.map { app ->
+            val entry = entryOf(app)
+            val override = entries[entry.key] ?: return@map app
+            withOverride(app, apply(entry), override.icon)
+        }
+        val byKey = shown.associateBy { entryOf(it).key }
+        return search.sorted(shown.map(entryOf)).mapNotNull { byKey[it.key] }
+    }
+
+    /**
      * Gibt [app] den Namen [name], bereinigt wie bei Bereichen ([Areas.cleanName]). Ein leerer Name (auch nur Leer- oder
      * unsichtbare Zeichen) und der Name aus dem System ([AppEntry.systemLabel]) setzen zurück; dann gilt wieder der Name
      * aus dem System, ein eigenes Symbol bleibt.
