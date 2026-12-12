@@ -353,7 +353,8 @@ internal fun Modifier.slotDrag(
  * einem anderen Platz; ebenso öffnet kein zweites Popup ([openAppPopup]). Das Ziehen selbst endet vor seiner Folge
  * ([slotDrag]), die deshalb durchkommt. Verschieben zeigt
  * die neue Belegung sofort ([SlotDragState.moved] auf dem Stand [home]), ebenso Ablegen ([SlotDragState.placed],
- * Schritt 16; nur wenn es angenommen wurde). Wählt die Startseite gerade einen Platz ([placing], „Auf die Startseite“),
+ * Schritt 16; nur wenn es angenommen wurde) und das Wandern einer App in einen Ordner ([SlotDragState.cleared], Schritt
+ * 18; ebenso nur wenn angenommen). Wählt die Startseite gerade einen Platz ([placing], „Auf die Startseite“),
  * bricht jede dieser Berührungen außerhalb der Plätze das Wählen ab, statt etwas zu öffnen; ebenso das Tippen auf eine
  * Verknüpfung (Schritt 17). Alles andere reicht es an [actions] weiter.
  */
@@ -408,14 +409,18 @@ internal class HomeDragActions(
 
     override fun openFolder(id: String) = unlessBusy { actions.openFolder(id) }
 
-    override fun moveIntoFolder(from: HomeSlot, to: HomeSlot) = unlessDragging {
-        drag.cleared(home(), from)
-        actions.moveIntoFolder(from, to)
-    }
+    override fun moveIntoFolder(from: HomeSlot, to: HomeSlot): Boolean = clearedIf(from) { actions.moveIntoFolder(from, to) }
 
-    override fun mergeIntoFolder(from: HomeSlot, to: HomeSlot) = unlessDragging {
-        drag.cleared(home(), from)
-        actions.mergeIntoFolder(from, to)
+    override fun mergeIntoFolder(from: HomeSlot, to: HomeSlot): Boolean = clearedIf(from) { actions.mergeIntoFolder(from, to) }
+
+    /**
+     * Führt [action] aus, solange kein Symbol angehoben ist; zeigt [from] sofort leer ([SlotDragState.cleared]), nur wenn
+     * sie angenommen wurde. Lehnt das ViewModel ab, kommt kein neuer Stand, der die Vorschau wieder ersetzte.
+     */
+    private inline fun clearedIf(from: HomeSlot, action: () -> Boolean): Boolean {
+        if (drag.active) return false
+        val before = home()
+        return action().also { done -> if (done) drag.cleared(before, from) }
     }
 
     override fun placeAsFolder(tile: HomeTile, slot: HomeSlot): Boolean = !drag.active && actions.placeAsFolder(tile, slot)

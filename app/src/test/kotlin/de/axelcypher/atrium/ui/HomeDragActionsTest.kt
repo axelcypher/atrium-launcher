@@ -1,9 +1,16 @@
 package de.axelcypher.atrium.ui
 
 import de.axelcypher.atrium.apps.HomeTile
+import de.axelcypher.atrium.core.AppKey
+import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeDrag
+import de.axelcypher.atrium.core.HomeItem
 import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.HomeSlots
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
 
@@ -14,6 +21,9 @@ import java.lang.reflect.Proxy
  */
 class HomeDragActionsTest {
     private val calls = mutableListOf<String>()
+
+    /** Was Aktionen mit Rückgabe `Boolean` melden (angenommen oder nicht). */
+    private var accepted = true
 
     /** Zeichnet die Namen der aufgerufenen Aktionen auf. */
     private val recorder = Proxy.newProxyInstance(
@@ -26,14 +36,15 @@ class HomeDragActionsTest {
             "toString" -> "LauncherActions"
             else -> {
                 calls += method.name
-                null
+                if (method.returnType == Boolean::class.javaPrimitiveType) accepted else null
             }
         }
     } as LauncherActions
 
     private val drag = SlotDragState<HomeTile> { it.item }
     private var placing = false
-    private val actions = HomeDragActions(recorder, drag, { placing }) { null }
+    private var home: HomeApps<HomeTile>? = null
+    private val actions = HomeDragActions(recorder, drag, { placing }) { home }
 
     private fun touchAll() {
         actions.openMenu()
@@ -88,5 +99,31 @@ class HomeDragActionsTest {
         placing = true
         actions.openFolder("ordner-1")
         assertEquals(listOf("goHome"), calls)
+    }
+
+    /**
+     * Code-Review: Ein Platz sieht nach dem Wandern seiner App in einen Ordner nur dann sofort leer aus, wenn das ViewModel
+     * es annimmt; lehnt es ab, käme kein neuer Stand, der die Vorschau ersetzte, und der Platz sähe leer aus.
+     */
+    @Test
+    fun `in einen Ordner - Platz nur leer gezeigt, wenn angenommen`() {
+        val app = HomeItem.App(AppKey("org.example.mail", "org.example.mail.Main", 0))
+        val before = HomeApps<HomeTile>(
+            HomeSlots.EMPTY.set(HomeSlot.dock(0), app).set(HomeSlot.dock(1), HomeItem.Folder("ordner-1"))
+                .set(HomeSlot.dock(2), app),
+            emptyMap(),
+        )
+        home = before
+        accepted = false
+        assertFalse(actions.moveIntoFolder(HomeSlot.dock(0), HomeSlot.dock(1)))
+        assertFalse(actions.mergeIntoFolder(HomeSlot.dock(0), HomeSlot.dock(2)))
+        assertSame(before, drag.shown(before))
+
+        accepted = true
+        assertTrue(actions.moveIntoFolder(HomeSlot.dock(0), HomeSlot.dock(1)))
+        assertFalse(drag.shown(before)?.isAssigned(HomeSlot.dock(0)) ?: true)
+        assertTrue(actions.mergeIntoFolder(HomeSlot.dock(2), HomeSlot.dock(1)))
+        assertFalse(drag.shown(before)?.isAssigned(HomeSlot.dock(2)) ?: true)
+        assertEquals(listOf("moveIntoFolder", "mergeIntoFolder", "moveIntoFolder", "mergeIntoFolder"), calls)
     }
 }

@@ -330,10 +330,10 @@ interface LauncherActions {
     fun dissolveFolder(id: String)
     /** Ziehen im offenen Ordner [id]: [app] rückt an die Stelle von [target]. */
     fun moveInFolder(id: String, app: InstalledApp, target: InstalledApp)
-    /** Ziehen auf der Startseite: die App auf [from] wandert in den Ordner auf [to]. */
-    fun moveIntoFolder(from: HomeSlot, to: HomeSlot)
-    /** Ziehen auf der Startseite, über der App auf [to] kurz gehalten: neuer Ordner mit beiden auf [to]. */
-    fun mergeIntoFolder(from: HomeSlot, to: HomeSlot)
+    /** Ziehen auf der Startseite: die App auf [from] wandert in den Ordner auf [to]; `false`, wenn sich nichts änderte. */
+    fun moveIntoFolder(from: HomeSlot, to: HomeSlot): Boolean
+    /** Ziehen auf der Startseite, über der App auf [to] kurz gehalten: neuer Ordner mit beiden auf [to]; `false` wie oben. */
+    fun mergeIntoFolder(from: HomeSlot, to: HomeSlot): Boolean
     /** Wie [place], über der App auf [slot] kurz gehalten: neuer Ordner mit beiden; `false`, wenn nichts abgelegt wurde. */
     fun placeAsFolder(tile: HomeTile, slot: HomeSlot): Boolean
     /** Aus dem offenen Ordner [id] der Startseite auf [slot] gezogen: [app] liegt dort und verlässt den Ordner. */

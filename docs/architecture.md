@@ -201,7 +201,9 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   das Tippen beim Platz-Wählen geht diesen Weg. Tippen auf eine Verknüpfung (`startShortcut`) nimmt `HomeDragActions`
   wie `launch` nur ohne Ziehen und Platz-Wählen an.
   Ordner (Schritt 18, `HomeDrag.release` mit der Belegung, dort getestet): Eine App, die über einem Ordner losgelassen
-  wird, wandert in ihn (`HomeDrop.IntoFolder`, `moveIntoFolder`; ihr Platz zeigt sofort leer, `core.PendingClear`). Steht
+  wird, wandert in ihn (`HomeDrop.IntoFolder`, `moveIntoFolder`; ihr Platz zeigt sofort leer, `core.PendingClear`, nur
+  wenn das ViewModel annimmt: `moveIntoFolder` und `mergeIntoFolder` melden es wie `place`, sonst bliebe die Vorschau
+  stehen, weil kein neuer Stand kommt). Steht
   der Finger mit einer App über einer anderen App `HomeDrag.FOLDER_HOLD_MILLIS` (500 ms) still (`core.HoldTimer` mit
   `DropHover`, dort getestet; eine Warte-Schleife `awaitHolding` in `ui/SlotDrag.kt` für alle drei Gesten wartet mit
   `withTimeoutOrNull` auf das nächste Ereignis und macht scharf, sobald die Haltezeit um ist, auch wenn das erst ein
@@ -721,7 +723,9 @@ Ordnern und eine aufgeklappte Kachel gehören nicht dazu. Maße und Aussehen in 
   (Review 18 R4). Beim Einspielen einer Sicherung setzen die Abschnitte `home` und `folders` ihren Stand unverändert;
   erst danach stellt `settleHome` die Regel her (`Backups.afterRestore`), auch wenn die Datei keinen lesbaren Abschnitt
   `folders` hat (vor Schritt 18 erstellt oder kaputt): Ordner der Startseite ohne Platz verschwinden, Plätze ohne Ordner
-  werden leer (Review 18 R6). Ein Ordner-Platz, dessen Apps gerade alle fehlen, sieht leer aus; eine dorthin gezogene App
+  werden leer (Review 18 R6). Ebenso beim Start, sobald Plätze und Ordner gelesen sind: Sind die Ordner unlesbar
+  (`FolderStore.read` liefert leer, der alte Wert liegt unter `folders_unreadable`), wird ein Platz, der noch auf einen
+  zeigt, leer, statt nichts anzunehmen. Ein Ordner-Platz, dessen Apps gerade alle fehlen, sieht leer aus; eine dorthin gezogene App
   landet trotzdem in ihm, der Platz zeigt dann einen Ordner mit einer App (bewusst: die fehlenden Apps können
   zurückkommen).
 - **Anlegen:** Im Popup einer App „In Ordner …“: an derselben Stelle die Ordner desselben Orts (im App-Menü die des

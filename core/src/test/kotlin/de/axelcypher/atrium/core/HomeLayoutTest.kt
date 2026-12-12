@@ -55,6 +55,23 @@ class HomeLayoutTest {
         assertSame(ok, ok.settled())
     }
 
+    /**
+     * Code-Review: Ordner unlesbar (leer gelesen), die Plätze zeigen noch auf einen: Ziehen auf diesen Platz geht nicht
+     * (`null`, die Startseite zeigt dann keine Vorschau); [HomeLayout.settled] beim Start leert ihn, die übrigen bleiben.
+     */
+    @Test
+    fun `Ordner unlesbar - Ziehen auf seinen Platz geht nicht, settled leert ihn`() {
+        val layout = HomeLayout(
+            HomeSlots.EMPTY.set(dock0, HomeItem.Folder("weg")).set(dock1, HomeItem.App(notes)).set(dock2, HomeItem.App(maps)),
+            Folders.EMPTY,
+        )
+        assertNull(layout.moveIntoFolder(dock1, dock0))
+        val settled = layout.settled()
+        assertEquals(HomeSlots.EMPTY.set(dock1, HomeItem.App(notes)).set(dock2, HomeItem.App(maps)), settled.slots)
+        assertEquals(Folders.EMPTY, settled.folders)
+        settled.assertSettled()
+    }
+
     @Test
     fun `withSlots - ein vom Platz verdraengter Ordner verschwindet, ein verschobener bleibt`() {
         val (all, home) = folders(mail, notes)

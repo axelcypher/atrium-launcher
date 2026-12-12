@@ -727,6 +727,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { overrides.value = overrideStore.read() }
         viewModelScope.launch { _folders.value = folderStore.read() }
         viewModelScope.launch {
+            // Erst wenn beide gelesen sind: Kein Platz zeigt danach auf einen Ordner, den es nicht gibt (Ordner unlesbar).
+            // Jede spätere Änderung stellte die Regel ohnehin her; bis dahin nähme so ein Platz aber nichts an.
+            _slots.filterNotNull().first()
+            _folders.filterNotNull().first()
+            settleHome()
+        }
+        viewModelScope.launch {
             // Schritt 18: Zeigt der offene Ordner nichts mehr (aufgelöst, leer, Apps verschwunden), schließt er ganz, statt
             // beim Zurückkommen der Apps ungefragt wieder zu erscheinen.
             openFolder.collect { if (it == null) _openFolder.value = null }
@@ -1526,18 +1533,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         editFolders { it.add(id, app.entry.key, index) }
     }
 
-    /** Ziehen auf der Startseite: die App auf [from] wandert in den Ordner auf [to], [from] wird leer. */
-    fun moveIntoFolder(from: HomeSlot, to: HomeSlot) {
-        editHome { it.moveIntoFolder(from, to) }
-    }
+    /**
+     * Ziehen auf der Startseite: die App auf [from] wandert in den Ordner auf [to], [from] wird leer. `false`, wenn sich
+     * nichts änderte (Plätze oder Ordner nicht gelesen, auf [from] keine App, auf [to] kein Ordner, den es gibt).
+     */
+    fun moveIntoFolder(from: HomeSlot, to: HomeSlot): Boolean = editHome { it.moveIntoFolder(from, to) }
 
     /**
      * Ziehen auf der Startseite, über der App auf [to] kurz gehalten ([HomeDrag.FOLDER_HOLD_MILLIS]): Beide Apps kommen in
-     * einen neuen Ordner auf [to] (Name „Ordner“), [from] wird leer.
+     * einen neuen Ordner auf [to] (Name „Ordner“), [from] wird leer. `false`, wenn sich nichts änderte (wie
+     * [moveIntoFolder]).
      */
-    fun mergeIntoFolder(from: HomeSlot, to: HomeSlot) {
+    fun mergeIntoFolder(from: HomeSlot, to: HomeSlot): Boolean =
         editHome { it.mergeIntoFolder(from, to, defaultFolderName()) }
-    }
 
     /**
      * Wie [place], aber über der App auf [slot] kurz gehalten (Ziehen aus App-Menü oder Ordner): Beide kommen in einen neuen
@@ -1561,8 +1569,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return editHome { it.takeOutOfFolder(id, app.entry.key, slot, asFolder, defaultFolderName()) }
     }
 
-    /** Legt [app] in den Ordner [id] der Startseite (auf seinen Platz gezogen oder dort abgelegt). */
-    private fun addToHomeFolder(id: String, app: AppKey): Boolean = editFolders { it.add(id, app) }?.error == null
+    /**
+     * Legt [app] in den Ordner [id] der Startseite (auf seinen Platz gezogen oder dort abgelegt). `false`, wenn nichts
+     * geschah (Ordner nicht gelesen oder unbekannt).
+     */
+    private fun addToHomeFolder(id: String, app: AppKey): Boolean =
+        editFolders { it.add(id, app) }?.let { it.error == null } == true
 
     /** Name eines Ordners, der durch Ziehen entsteht. */
     private fun defaultFolderName(): String = getApplication<Application>().getString(R.string.folder_default_name)
@@ -1596,7 +1608,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /**
      * Stellt nach dem Einspielen einer Sicherung die Regel zwischen Plätzen und Ordnern her ([HomeLayout.settled], Review
      * 18 R6): Beide Abschnitte setzen ihren Stand unverändert, erst danach wird ein Platz ohne Ordner leer und ein Ordner
-     * der Startseite ohne Platz verschwindet, auch wenn die Sicherung keinen lesbaren Abschnitt `folders` hat.
+     * der Startseite ohne Platz verschwindet, auch wenn die Sicherung keinen lesbaren Abschnitt `folders` hat. Ebenso
+     * beim Start, sobald Plätze und Ordner gelesen sind (etwa Ordner unlesbar, [FolderStore.read]).
      */
     private fun settleHome() {
         editHome { it.settled() }

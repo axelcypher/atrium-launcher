@@ -187,8 +187,8 @@ class MainActivity : ComponentActivity() {
         override fun closeFolderDialog() = model.closeFolderDialog()
         override fun dissolveFolder(id: String) = model.dissolveFolder(id)
         override fun moveInFolder(id: String, app: InstalledApp, target: InstalledApp) = model.moveInFolder(id, app, target)
-        override fun moveIntoFolder(from: HomeSlot, to: HomeSlot) = model.moveIntoFolder(from, to)
-        override fun mergeIntoFolder(from: HomeSlot, to: HomeSlot) = model.mergeIntoFolder(from, to)
+        override fun moveIntoFolder(from: HomeSlot, to: HomeSlot): Boolean = model.moveIntoFolder(from, to)
+        override fun mergeIntoFolder(from: HomeSlot, to: HomeSlot): Boolean = model.mergeIntoFolder(from, to)
         override fun placeAsFolder(tile: HomeTile, slot: HomeSlot): Boolean = model.placeAsFolder(tile, slot)
         override fun takeOutOfFolder(id: String, app: InstalledApp, slot: HomeSlot, asFolder: Boolean): Boolean =
             model.takeOutOfFolder(id, app, slot, asFolder)
