@@ -1,6 +1,6 @@
 # 08 – Einstellungen und Kalender-Optionen
 
-Status: in Arbeit
+Status: Review
 Abhängig von: 04 (Layouts), 06 (Kalender-Listen)
 Komplexität: komplex
 

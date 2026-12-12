@@ -10,6 +10,11 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Braucht es die Freigabe „Unbekannte Apps installieren“ oder eine Bestätigung, steht im Startmenü „Update auf X.Y.Z
   installieren“. Dafür hat Atrium jetzt die Internet-Berechtigung, genutzt nur für die Releases auf GitHub
   (Schritt 11). Die APK im Release heißt `atrium-X.Y.Z-N-release.apk`.
+- Einstellungen: „Einstellungen“ im Startmenü öffnet eine eigene Seite an der Stelle von „Layout des App-Menüs“. Dort
+  stehen die vier Layouts des App-Menüs und die Kalender-Optionen: welche Kalender die Listen zeigen (Standard wie in
+  der Kalender-App), wie viele Tage voraus (1–31, Standard 7) und wie viele Termine je Liste (0–10, Standard 3 und 5;
+  0 blendet eine Liste aus). Jede Änderung gilt sofort und bleibt über Neustarts erhalten; gespeichert werden nur
+  Kalender-IDs und Zahlen (Schritt 08).
 - App-Menü „Leiste rechts“: Nur die Leiste steht rechts; Überschrift und App-Zeilen sind wie bei „Leiste links“
   linksbündig mit dem Symbol links (bisher war das ganze Layout gespiegelt).
 - Startseite nachgebessert (Schritt 12): Die Kalender-Listen sitzen unten und enden 16 dp über dem Dock. Die Symbole im

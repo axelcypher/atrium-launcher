@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker` und `ui.NowPlayingCard`) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.CalendarSettingsStore`, `settings.HomeStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard` und `ui.SettingsPage`) |
 
 ## Startbildschirm
 
@@ -20,7 +20,7 @@ Oberfläche mit Jetpack Compose.
 - Die Home-Taste bei schon sichtbarem Atrium kommt als `onNewIntent` mit Kategorie HOME an und
   schließt alle Menüs (`LauncherViewModel.goHome`).
 - Zustand (App-Liste, Bereiche, Layout des App-Menüs, Suchtext, Plätze, Uhrzeit und Termine der Startseite,
-  Benachrichtigungspunkte, Musik-Karte, offene Menüs) liegt im `LauncherViewModel`, die
+  Einstellungen der Kalender-Listen, Benachrichtigungspunkte, Musik-Karte, offene Menüs) liegt im `LauncherViewModel`, die
   Oberfläche bekommt ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
   Compose-Zustand (`mutableStateOf`), nicht Flow: Ein Textfeld mit asynchron nachgeliefertem Wert
   verliert beim schnellen Tippen Zeichen. Der Inhalt des Menüs (`menu`, `MenuContent`: ohne Suche
@@ -103,9 +103,9 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   „Berechtigungen“); ein `<queries>`-Eintrag ist nicht nötig, `startActivity` braucht keine Paket-Sichtbarkeit. Die
   Uhrzeit nimmt mit `combinedClickable` (ohne Kräuseln) auch ihr langes Drücken selbst und öffnet das Startmenü, Wischen
   nach oben geht an `HomeSurface`. Für Bedienungshilfen bleibt sie stumm; das Datum trägt die Aktion „Uhr öffnen“.
-- **Ebenen darüber:** App-Menü, versteckte Apps und Auswahl-Liste nehmen auf ihrer ganzen Fläche jede Berührung an
-  (`blockTouchesBelow` in `LauncherScreen`, ohne etwas zu verbrauchen); sonst reichten Teile ohne eigene Bedienung
-  (Titel, Ränder, „Keine App gefunden“) ein Tippen an die Plätze darunter weiter. Das Startmenü hat dafür seine
+- **Ebenen darüber:** App-Menü, versteckte Apps, Einstellungsseite und Auswahl-Liste nehmen auf ihrer ganzen Fläche jede
+  Berührung an (`blockTouchesBelow` in `LauncherScreen`, ohne etwas zu verbrauchen); sonst reichten Teile ohne eigene
+  Bedienung (Titel, Ränder, „Keine App gefunden“) ein Tippen an die Plätze darunter weiter. Das Startmenü hat dafür seine
   Abdunklung. Solange eine Ebene offen ist, ist die Startseite für Bedienungshilfen ausgeblendet (`covered`).
 - **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 48 dp, kleiner gezeichnet), ohne Kachel, mit
   Schatten; im Dock 44 dp (Schritt 12), in den Schnellzugriffen 32 dp; Apps eines pausierten Profils 40 % deckend, ohne
@@ -118,30 +118,36 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
 
 - **Inhalt** (`Agenda` in `core`): bekommt Elemente mit je einem `AgendaEntry` (Titel; `AllDay` mit Anfang und Ende als
   `LocalDate` oder `Timed` mit `LocalDateTime`, Ende jeweils exklusiv) und `now`, liefert `AgendaLists` mit den
-  Elementen selbst (wie `MenuContent`). Zeitraum ist heute und die folgenden 6 Tage nach dem Datum, nicht 7 × 24 Stunden
-  (`Agenda.DAYS`). Ganztägig zählt, was heute noch läuft oder im Zeitraum beginnt; ein mehrtägiger Termin, der vor heute
+  Elementen selbst (wie `MenuContent`). Zeitraum und Höchstzahlen kommen aus `AgendaOptions` (Abschnitt „Einstellungen“,
+  ohne Angabe der Standard). Zeitraum ist heute und die folgenden `days` − 1 Tage nach dem Datum, nicht `days` × 24
+  Stunden (Standard 7, `Agenda.DAYS`). Ganztägig zählt, was heute noch läuft oder im Zeitraum beginnt; ein mehrtägiger Termin, der vor heute
   begann, steht mit seinem Anfangsdatum da. Mit Uhrzeit zählt, was nicht zu Ende ist (Ende nach `now`) und vor dem Ende
   des Zeitraums beginnt; ein laufender Termin bleibt bis zu seinem Ende stehen, auch wenn er vor heute begann. Sortiert
-  nach Anfang, dann Titel (ohne Unterschied von Groß- und Kleinschreibung, bei Gleichheit genau); höchstens 3 ganztägige
-  (`MAX_ALL_DAY`) und 5 mit Uhrzeit (`MAX_TIMED`). Ein leerer Titel bleibt leer, die Oberfläche zeigt „(Ohne Titel)“.
+  nach Anfang, dann Titel (ohne Unterschied von Groß- und Kleinschreibung, bei Gleichheit genau); höchstens `maxAllDay`
+  ganztägige und `maxTimed` mit Uhrzeit (Standard 3 und 5, `Agenda.MAX_ALL_DAY` und `MAX_TIMED`), 0 blendet eine Liste
+  aus. Ein leerer Titel bleibt leer, die Oberfläche zeigt „(Ohne Titel)“.
 - **Umrechnung** (`AgendaEntry.of`, in `core` getestet): Ganztägige Termine liegen im Kalender als UTC-Mitternacht und
   werden in UTC gelesen, alle anderen in der Zeitzone des Geräts. Deshalb bleibt ein Sommerzeit-Wechsel im Zeitraum ohne
   Folgen für die Datumsgrenze.
-- **Lesen** (`calendar.CalendarReader`): `CalendarContract.Instances` (Serien sind dort aufgelöst) für das Fenster von
-  gestern bis zum Tag nach dem Zeitraum in der Zone des Geräts (ein Tag Rand je Seite für die UTC-Lage ganztägiger
-  Termine; Instances liefert auch Termine, die vorher begannen und noch laufen). Nur Kalender mit `VISIBLE = 1` (die
-  Auswahl trifft man in der Kalender-App), ohne `STATUS_CANCELED` und ohne `SELF_ATTENDEE_STATUS` abgelehnt; fehlt ein
-  Status (`NULL`), zählt der Termin. Gelesen werden nur `EVENT_ID`, Anfang und Ende der Instanz, Titel und „ganztägig“
+- **Lesen** (`calendar.CalendarReader.read`): `CalendarContract.Instances` (Serien sind dort aufgelöst) für das Fenster
+  von gestern bis zum Tag nach dem eingestellten Zeitraum in der Zone des Geräts (ein Tag Rand je Seite für die UTC-Lage
+  ganztägiger Termine; Instances liefert auch Termine, die vorher begannen und noch laufen). Ohne eigene Auswahl nur
+  Kalender mit `VISIBLE = 1` (wie in der Kalender-App), mit eigener Auswahl genau `CALENDAR_ID IN (…)` (die IDs stehen
+  als Zahlen in der Abfrage, ohne Grenze für Platzhalter; eine leere Auswahl liest nichts). Immer ohne `STATUS_CANCELED`
+  und ohne `SELF_ATTENDEE_STATUS` abgelehnt; fehlt ein Status (`NULL`), zählt der Termin. Gelesen werden nur `EVENT_ID`, Anfang und Ende der Instanz, Titel und „ganztägig“
   (`CalendarEvent`).
 - **Wann gelesen wird** (`LauncherViewModel.refreshCalendar`): in `onStart`, nach der Antwort auf die Frage nach der
   Berechtigung, bei jeder Meldung der `calendar.CalendarSource` (`ContentObserver` auf `CalendarContract.CONTENT_URI`
   mit Nachfahren, angemeldet von `onStart` bis `onStop` und nur mit Berechtigung, wie `clock.ClockSource`) und wenn
-  `refreshClock` ein neues Datum oder eine neue Zeitzone sieht. Gelesen wird auf `Dispatchers.IO`; ein Kanal mit
-  `CONFLATED` macht aus vielen Meldungen kurz hintereinander höchstens ein weiteres Lesen (wie bei der App-Liste).
-- **Jede Minute:** `agenda` rechnet aus den gelesenen Terminen und `now` neu (`Agenda.of` im Hintergrund), ohne neu zu
-  lesen; so verschwindet ein beendeter Termin zur Minute.
+  `refreshClock` ein neues Datum oder eine neue Zeitzone sieht, außerdem wenn sich Zeitraum oder Auswahl der Kalender
+  ändern (Abschnitt „Einstellungen“). Gelesen wird erst nach den gespeicherten Einstellungen, auf `Dispatchers.IO`;
+  ein Kanal mit `CONFLATED` macht aus vielen Meldungen kurz hintereinander höchstens ein weiteres Lesen (wie bei der
+  App-Liste).
+- **Jede Minute:** `agenda` rechnet aus den gelesenen Terminen, `now` und den Einstellungen neu (`Agenda.of` im
+  Hintergrund), ohne neu zu lesen; so verschwindet ein beendeter Termin zur Minute, und neue Höchstzahlen gelten sofort.
 - **Datenschutz:** Die Termine liegen nur im Speicher des ViewModels, nie in Dateien, SharedPreferences, Logs oder
-  Absturzmeldungen. Ein Fehler beim Lesen wird nur mit der Klasse der Ausnahme geloggt (Meldung und Stack könnten Inhalte
+  Absturzmeldungen; ebenso Namen und Konten der Kalender (Abschnitt „Einstellungen“, gespeichert sind nur IDs und
+  Zahlen). Ein Fehler beim Lesen wird nur mit der Klasse der Ausnahme geloggt (Meldung und Stack könnten Inhalte
   tragen); die vorigen Termine bleiben stehen. Kein Schreiben in den Kalender; Termine verlassen das Gerät nie (das
   Internet nutzt nur das Auto-Update, Abschnitt „Auto-Update“).
 - **Berechtigung:** `calendarAllowed` prüft das ViewModel bei jedem Lesen, also auch bei jedem `onStart`; fehlt sie,
@@ -378,10 +384,9 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
 - **Layout im Inhalt:** `MenuContent` trägt das Layout, für das er gerechnet ist (`layout`); die Oberfläche zeichnet
   danach, nicht nach der neuesten Wahl. So passen Suchfeld und Inhalt auch zusammen, solange der neue Inhalt im
   Hintergrund noch rechnet.
-- **Wahl und Speicherung:** Eintrag „Layout des App-Menüs“ im Startmenü, an derselben Stelle die vier Layouts, das
-  aktive mit Haken (die Einstellungsseite in Schritt 08 übernimmt das); ob die Auswahl zu sehen ist, hält das
-  ViewModel (`choosingLayout`, beim Öffnen des Startmenüs zurückgesetzt), Zurück führt aus der Auswahl zu den
-  Einträgen. `LauncherViewModel.setLayout` gilt sofort.
+- **Wahl und Speicherung:** auf der Einstellungsseite (Abschnitt „Einstellungen“) unter „App-Menü“ die vier Layouts,
+  das aktive mit Haken; die Seite bleibt nach der Wahl offen. Bis Schritt 08 stand die Auswahl im Startmenü.
+  `LauncherViewModel.setLayout` gilt sofort.
   `settings.MenuLayoutStore` legt die Kennung in den SharedPreferences `settings` unter `menu_layout` ab. Gelesen
   wird beim Start des ViewModels auf `Dispatchers.IO` (eine Wahl vor dem Ende des Lesens bleibt); bis dahin rechnet
   das Menü nicht, damit es nach einem Kaltstart nicht kurz im Standard-Layout erscheint. Geschrieben bei
@@ -411,6 +416,51 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
   dem Namen des Bereichs (das Kürzel wird nicht vorgelesen); Buchstaben der Leiste sind Knöpfe („Springen“), ohne Apps
   „keine Apps“ und deaktiviert; „#“ heißt „Ziffern und andere Zeichen“. Im Raster des Akkordeons steht der Hinweis
   „Arbeit“ oder „Klon“ nur für Bedienungshilfen im Namen.
+
+## Einstellungen
+
+Schritt 08: Seite `ui.SettingsPage` über dem Startbildschirm, geöffnet über „Einstellungen“ im Startmenü (an der Stelle
+des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstellungen“).
+
+- **Ebene:** wie „Versteckte Apps“ (Abdunklung, Titel, scrollbare Liste, `blockTouchesBelow`); ob sie offen ist, hält das
+  ViewModel (`settingsOpen`). Zurück, Home-Taste (`goHome`) und Ziehen am Listenanfang schließen sie; `openMenu` schließt
+  sie ebenso. Solange sie offen ist, öffnen sich weder Startmenü noch das Menü eines Platzes, und die Startseite ist für
+  Bedienungshilfen ausgeblendet (`covered`).
+- **App-Menü:** die vier Layouts (Abschnitt „App-Menü“, „Wahl und Speicherung“).
+- **Kalender:** zuerst die Zahlen „Tage voraus“ (1–31, Standard 7), „Ganztägig höchstens“ und „Mit Uhrzeit höchstens“
+  (0–10, Standard 3 und 5) mit „−“ und „+“, dann die Auswahl der Kalender. Grenzen, Standardwerte und das Ziehen auf die
+  Grenzen stehen in `AgendaOptions` (`core`, dort getestet); die Oberfläche schaltet „−“ bzw. „+“ an der Grenze aus. Ohne
+  Berechtigung steht statt der Auswahl „Kalender freigeben“ (wie auf der Startseite, `allowCalendar`); die Zahlen bleiben
+  einstellbar.
+- **Auswahl der Kalender** (`CalendarChoice` in `core`, dort getestet): `null` heißt „Wie in der Kalender-App“ (die dort
+  sichtbaren, auch neu hinzukommende), sonst eine Menge von Kalender-IDs (auch in der Kalender-App ausgeblendete; leer:
+  keine Termine). Angehakt ist ohne eigene Auswahl, was sichtbar ist, sonst was gewählt ist. Der erste Haken, den der
+  Nutzer ändert, beginnt die eigene Auswahl bei den sichtbaren; ab dann sind neue Kalender nicht von selbst dabei. Bei
+  jeder Änderung fallen IDs heraus, die es nicht mehr gibt; bis dahin liefern gelöschte Kalender einfach nichts.
+  „Wie in der Kalender-App“ antippen setzt auf `null` zurück; abwählen lässt es sich nicht (dafür einen Kalender
+  antippen). Reihenfolge der Liste: Konto, dann Name, ohne Unterschied der Schreibweise.
+- **Kalender des Geräts** (`CalendarReader.calendars`): `CalendarContract.Calendars` mit nur `_ID`,
+  `CALENDAR_DISPLAY_NAME`, `ACCOUNT_NAME` und `VISIBLE` (`DeviceCalendar`). Gelesen nur, solange die Seite offen ist:
+  beim Öffnen und bei jeder Meldung der `CalendarSource` (sie beobachtet `CalendarContract.CONTENT_URI` mit Nachfahren,
+  also auch die Kalender), auf `Dispatchers.IO` über einen eigenen Kanal mit `CONFLATED`. Beim Schließen vergisst das
+  ViewModel die Liste (`calendars` ist dann `null`); ein Lesen, das erst danach fertig wird, wird verworfen. Ein Fehler
+  wird nur mit der Klasse der Ausnahme geloggt.
+- **Wirkung:** Jede Änderung gilt sofort. Höchstzahlen rechnet `agenda` ohne neues Lesen neu; Zeitraum und Auswahl
+  lesen die Termine neu (das Fenster hängt am Zeitraum).
+- **Speicher** (`settings.CalendarSettingsStore`, Speicherform in `CalendarSettingsCodec`, ohne Gerät getestet):
+  SharedPreferences `settings` wie `MenuLayoutStore`; `calendar_days`, `calendar_max_all_day` und `calendar_max_timed`
+  als Zahl, `calendar_ids` als Text mit den IDs aufsteigend, durch Kommas getrennt (leerer Text: keine Kalender); fehlt
+  der Schlüssel, gilt „Wie in der Kalender-App“. Nur IDs und Zahlen, nie Namen oder Konten. Unlesbare Werte (anderer
+  Typ, kaputter Text) gelten als Standard, Zahlen außerhalb der Grenzen werden gezogen. Gelesen beim Start auf
+  `Dispatchers.IO` (über `getAll`); bis dahin ändert das ViewModel keine Einstellung und liest keine Termine. Geschrieben
+  wird bei jeder Änderung auf dem Main-Thread mit `apply`, alle vier Schlüssel (`calendar_ids` wird bei „Wie in der
+  Kalender-App“ entfernt). Von der System-Sicherung ausgenommen
+  (`data_extraction_rules.xml`); Sichern und Wiederherstellen als Datei kommt in Schritt 13.
+- **Bedienungshilfen:** Titel und Abschnitte sind Überschriften, Layouts Auswahlknöpfe (`Role.RadioButton` in einer
+  `selectableGroup`), „Wie in der Kalender-App“ und die Kalender Kontrollkästchen (`Role.Checkbox`, Konto mit
+  vorgelesen). Bei den Zahlen liest der Name den Wert mit („Tage voraus: 7“, `liveRegion`, also auch nach jeder
+  Änderung); „−“ und „+“ heißen „Tage weniger“, „Tage mehr“, „Ganztägige weniger“, „Ganztägige mehr“, „Mit Uhrzeit
+  weniger“ und „Mit Uhrzeit mehr“ und sind an der Grenze deaktiviert. Der Haken „✓“ selbst wird nicht vorgelesen.
 
 ## Symbole
 
@@ -494,8 +544,9 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
 
 ## Berechtigungen
 
-- `READ_CALENDAR` (Schritt 06): nur lesen, für die Kalender-Listen (Abschnitt „Kalender“). Abgefragt erst auf Tippen
-  auf „Kalender freigeben“, nie beim Start.
+- `READ_CALENDAR` (Schritt 06): nur lesen, für die Kalender-Listen (Abschnitt „Kalender“) und die Auswahl der Kalender
+  in den Einstellungen (Schritt 08, Abschnitt „Einstellungen“). Abgefragt erst auf Tippen auf „Kalender freigeben“
+  (Startseite oder Einstellungen), nie beim Start.
 - Benachrichtigungs-Zugriff (Schritt 07): keine `uses-permission`, sondern ein Dienst, den nur das System binden darf
   (`BIND_NOTIFICATION_LISTENER_SERVICE` am `NotificationService`, nicht exportiert). Den Zugriff erteilt der Nutzer in den
   Einstellungen über „Benachrichtigungen freigeben“ im Startmenü, nie beim Start; derselbe Zugriff gibt die

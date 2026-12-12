@@ -38,8 +38,9 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   Minuten-Spalte ちょうど.
 - Leere Plätze der Startseite zeigen ein schwaches „+“, damit man sie zum Belegen findet.
 - Der Griff aus Schritt 01 entfällt, weil Entwurf A keinen hat.
-- Kalender-Listen: Zeitraum 7 Tage, oben höchstens 3, unten höchstens 5 Einträge, alle im Gerätekalender sichtbaren
-  Kalender (Werte aus Entwurf A, bis der Auftraggeber anders entscheidet).
+- Kalender-Listen: ohne eigene Einstellung Zeitraum 7 Tage, oben höchstens 3, unten höchstens 5 Einträge, alle im
+  Gerätekalender sichtbaren Kalender (Werte aus Entwurf A). Seit Schritt 08 auf der Einstellungsseite einstellbar
+  (Kalender, Zeitraum 1–31 Tage, je Liste 0–10; Wahl des Auftraggebers vom 12.12.2026).
 - Tippen auf einen Termin öffnet ihn in der Kalender-App.
 - Ohne Berechtigung fragt Atrium erst auf Tippen, nicht beim Start.
 - Musik-Karte nur, solange eine App eine Mediensitzung hat (spielt oder pausiert); danach verschwindet sie.
@@ -71,7 +72,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 05 | [Startseite](steps/05-startseite.md) | Datum und Uhrzeit in Hiragana (Logik in `core`), Schnellzugriffe, Dock 2 × 5, einstellbare Apps; Datumswechsel auch bei sichtbarem Startbildschirm (dann auch Tag der Kalendersymbole, bisher nur in `onStart`) | 02 | bestanden (9.2) |
 | 06 | [Kalender-Listen](steps/06-kalender.md) | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender über „sichtbar“ im Kalender des Geräts, Aktualisierung bei Änderungen | 05 | bestanden (8.85) |
 | 07 | [Benachrichtigungspunkte und Musik](steps/07-punkte-und-musik.md) | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04, 05 | bestanden (9.15) |
-| 08 | [Einstellungen und Kalender-Optionen](steps/08-einstellungen.md) | Einstellungsseite (Startmenü → „Einstellungen“) mit Layout des App-Menüs und Kalender-Optionen: Kalenderauswahl, Zeitraum, Anzahl je Liste (Wahl des Auftraggebers vom 12.12.2026) | 04, 06 | in Arbeit |
+| 08 | [Einstellungen und Kalender-Optionen](steps/08-einstellungen.md) | Einstellungsseite (Startmenü → „Einstellungen“) mit Layout des App-Menüs und Kalender-Optionen: Kalenderauswahl, Zeitraum, Anzahl je Liste (Wahl des Auftraggebers vom 12.12.2026) | 04, 06 | Review |
 | 09 | Erstes Release und Installation | Release 0.1.0 (auf Wunsch des Auftraggebers am 12.12.2026 vorgezogen, Stand 01–07), Installation auf dem Handy, Updates | 01–08 | offen |
 | 10 | ~~Import aus Nova~~ | entfällt: Bereiche richtet der Auftraggeber von Hand ein (Entscheidung vom 11.12.2026) | – | entfällt |
 | 11 | [Auto-Update](steps/11-auto-update.md) | Update aus den Releases des eigenen Repos (Standard aller Latinum-Apps, Vorgabe vom 12.12.2026): `releases/latest`, Prüfung von Größe, SHA-256, Paket, Versionscode und Signatur, Installation über `PackageInstaller`, Eintrag im Startmenü; einzige Nutzung des Internets | 01, 09 | bestanden (9.0) |

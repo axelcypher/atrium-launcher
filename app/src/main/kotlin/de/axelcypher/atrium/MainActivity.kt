@@ -29,6 +29,7 @@ import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarSource
 import de.axelcypher.atrium.clock.ClockSource
+import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.HomeSlot
@@ -96,8 +97,10 @@ class MainActivity : ComponentActivity() {
         override fun unhide(app: InstalledApp) = model.unhide(app)
         override fun setLayout(layout: MenuLayout) = model.setLayout(layout)
         override fun toggleArea(key: String, sections: List<AreaSection<*>>) = model.toggleArea(key, sections)
-        override fun chooseLayout() = model.chooseLayout()
-        override fun leaveLayoutChoice() = model.leaveLayoutChoice()
+        override fun openSettings() = model.openSettings()
+        override fun setAgendaOptions(options: AgendaOptions) = model.setAgendaOptions(options)
+        override fun toggleCalendar(id: Long) = model.toggleCalendar(id)
+        override fun followCalendarApp() = model.followCalendarApp()
         override fun selectArea(key: String) = model.selectArea(key)
         override fun openSlotMenu(slot: HomeSlot) = model.openSlotMenu(slot)
         override fun closeSlotMenu() = model.closeSlotMenu()
@@ -213,8 +216,8 @@ class MainActivity : ComponentActivity() {
             val hiddenApps by model.hiddenApps.collectAsStateWithLifecycle()
             val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
             val homeMenuOpen by model.homeMenuOpen.collectAsStateWithLifecycle()
-            val choosingLayout by model.choosingLayout.collectAsStateWithLifecycle()
             val hiddenOpen by model.hiddenOpen.collectAsStateWithLifecycle()
+            val settingsOpen by model.settingsOpen.collectAsStateWithLifecycle()
             val icons by model.iconSource.collectAsStateWithLifecycle()
             val now by model.now.collectAsStateWithLifecycle()
             val use24Hour by model.use24Hour.collectAsStateWithLifecycle()
@@ -224,6 +227,8 @@ class MainActivity : ComponentActivity() {
             val pickerApps by model.pickerApps.collectAsStateWithLifecycle()
             val agenda by model.agenda.collectAsStateWithLifecycle()
             val calendarAllowed by model.calendarAllowed.collectAsStateWithLifecycle()
+            val calendarSettings by model.calendarSettings.collectAsStateWithLifecycle()
+            val calendars by model.calendars.collectAsStateWithLifecycle()
             val notificationAccess by model.notificationAccess.collectAsStateWithLifecycle()
             val dots by model.dots.collectAsStateWithLifecycle()
             val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
@@ -241,8 +246,8 @@ class MainActivity : ComponentActivity() {
                         query = model.query,
                         menuOpen = menuOpen,
                         homeMenuOpen = homeMenuOpen,
-                        choosingLayout = choosingLayout,
                         hiddenOpen = hiddenOpen,
+                        settingsOpen = settingsOpen,
                         versionLabel = versionLabel,
                         now = now.toLocalDateTime(),
                         use24Hour = use24Hour,
@@ -253,6 +258,8 @@ class MainActivity : ComponentActivity() {
                         pickerQuery = model.pickerQuery,
                         agenda = agenda,
                         calendarAllowed = calendarAllowed,
+                        calendarSettings = calendarSettings,
+                        calendars = calendars,
                         notificationAccess = notificationAccess,
                         dots = dots,
                         nowPlaying = nowPlaying,

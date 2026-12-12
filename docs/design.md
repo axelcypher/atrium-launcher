@@ -18,6 +18,9 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | App eines pausierten Profils | Name gedämpft, Symbol 40 % deckend |
 | Dialog „Neuer Bereich“ | Fläche wie das Blatt (`#0C0C0C`, 95 %), Ecken 24 dp; Feld wie das Suchfeld; Fehler 13 sp darunter |
 | Versteckte Apps | wie das App-Menü (Abdunklung, Zeilen), Titel 20 sp statt Suchfeld |
+| Einstellungen | wie „Versteckte Apps“ (Abdunklung, Titel 20 sp); Überschrift eines Abschnitts 13 sp mittel, gedämpft, 20 Einzug, 16 oben, 4 unten; Zeilen mindestens 56 hoch, 20 Einzug, Text 16 sp; Haken „✓“ 16 sp rechts in einer 24 breiten Spalte, 12 Abstand zum Text |
+| Kalender in den Einstellungen | Name 16 sp, darunter Konto 13 sp gedämpft, je eine Zeile mit „…“; 8 oben und unten |
+| Zahl in den Einstellungen | Name 16 sp links; rechts „−“ und „+“ (20 sp) in runden Knöpfen 48 × 48, dazwischen der Wert (16 sp, Ziffern gleich breit, 32 breit, mittig), 8 zum Rand; Knopf an der Grenze `#6F6F6F` |
 | Status- und Navigationsleiste | durchsichtig, helle Symbole |
 
 **Layouts des App-Menüs** (Schritt 04, ohne Suche; Maße in dp bzw. sp):
@@ -34,7 +37,7 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | 4c Linie neben der Leiste | 1 breit, Weiß 10 % |
 | 4c gewählter Bereich | Name 22 sp, halbfett; darunter „N Apps“ 13 sp gedämpft („Arbeitsprofil“ bei „Geschäftlich“); 16 Einzug, 8 oben und unten |
 | 4c Zeile | 44 hoch, 16 Einzug; Symbol 28, Name 15 sp, Hinweis 12 sp (höchstens 120 breit); bei „Leiste rechts“ gleich wie links (Symbol links, linksbündig), nur die Leiste steht rechts (Auftraggeber 12.12.2026) |
-| Auswahl im Startmenü | an der Stelle der Einträge: Titel „Layout des App-Menüs“ 13 sp gedämpft, die vier Layouts wie die Einträge (16 sp), das aktive mit Haken; „Schließen“ bleibt darunter |
+| Auswahl des Layouts | auf der Einstellungsseite unter „App-Menü“: die vier Layouts als Zeilen (16 sp), das aktive mit Haken (bis Schritt 08 im Startmenü) |
 
 **Startseite** (Schritt 05, Entwurf A; Maße in dp bzw. sp, in der sicheren Fläche: oben ab der Unterkante der
 Statusleiste, unten ab der Oberkante der Navigationsleiste):
@@ -50,7 +53,7 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 | Schrift | Datum und Uhrzeit in der japanischen Systemschrift (Sprache des Texts Japanisch), Weiß |
 | Schatten | Text: Schwarz 85 %, 1 nach unten, Weichzeichnung 3. Symbole und „+“: schwarz gefärbte, weichgezeichnete Kopie darunter (2 weich, 1 nach unten, 80 %) |
 | Auswahl-Liste „App wählen …“ | wie „Versteckte Apps“ (Abdunklung, Zeilen 56), Suchfeld oben wie in 1b statt Titel |
-| Kalender-Listen | unten: die letzte Zeile endet 16 über dem Dock (Schritt 12, vorher oben ab 456); links und rechts 26; oben ganztägige Termine (höchstens 3), darunter mit Uhrzeit (höchstens 5), 12 Abstand; mindestens 16 unter Schnellzugriffen und Datum und 8 neben den Spalten der Uhrzeit |
+| Kalender-Listen | unten: die letzte Zeile endet 16 über dem Dock (Schritt 12, vorher oben ab 456); links und rechts 26; oben ganztägige Termine (Standard höchstens 3), darunter mit Uhrzeit (Standard höchstens 5; beides einstellbar, Schritt 08), 12 Abstand; mindestens 16 unter Schnellzugriffen und Datum und 8 neben den Spalten der Uhrzeit |
 | Zeile eines Termins | 19 hoch, 13.5 sp; drei Spalten mit 8 Abstand: Wochentag kurz (30 breit), Datum `TT/MM` (ganztägig) bzw. Uhrzeit `HH:mm` (44 breit, Ziffern gleich breit; beide Breiten wachsen mit der Schrift), Titel halbfett in einer Zeile mit „…“ |
 | Farben der Listen | Wochentag und Datum bzw. Uhrzeit `#E8E8E8`, Titel Weiß; Textschatten wie bei Datum und Uhrzeit |
 | „Kalender freigeben“ | an der Stelle der Listen (unten, 16 über dem Dock) eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
@@ -79,9 +82,17 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Liste in 1b und 1c, Abstand zwischen Karte und Name in 4c, Größe der Zeichen im Knopf und das Notensymbol als „♪“. Fehlt
   der Titel, steht „(Ohne Titel)“ da (wie bei den Kalender-Listen); fehlt der Interpret, nur die App. Die Karte erscheint
   und verschwindet ohne Animation; die Liste darunter rückt entsprechend.
-- **Startmenü:** Ohne Benachrichtigungs-Zugriff steht nach „Layout des App-Menüs“ der Eintrag „Benachrichtigungen
+- **Startmenü:** Ohne Benachrichtigungs-Zugriff steht nach „Einstellungen“ der Eintrag „Benachrichtigungen
   freigeben“; mit Zugriff fehlt er. Gibt es beim Auto-Update etwas zu tippen (Schritt 11), steht „Update auf X.Y.Z
   installieren“ (nach einem Fehler „Update auf X.Y.Z erneut versuchen“) als erster Eintrag, gestaltet wie die anderen.
+- **Einstellungen** (Schritt 08): Der Eintrag „Einstellungen“ im Startmenü steht an der Stelle des früheren „Layout des
+  App-Menüs“. Die Seite hat die Abschnitte „App-Menü“ (die vier Layouts) und „Kalender“: erst „Tage voraus“,
+  „Ganztägig höchstens“ und „Mit Uhrzeit höchstens“, dann „Wie in der Kalender-App“ und die Kalender des Geräts nach
+  Konto und Name; ohne Berechtigung statt dieser Auswahl „Kalender freigeben“ (Zeile wie die anderen, 16 sp). Was die
+  Vorgabe offenlässt: Die Zahlen stehen vor der Liste der Kalender, weil die Liste lang werden kann; gewählt und
+  angehakt ist wie bisher an einem „✓“ zu erkennen, ohne Kästchen. Bedienungshilfen lesen Name und Wert einer Zahl
+  zusammen („Tage voraus: 7“), auch nach jeder Änderung; die Knöpfe heißen „Tage weniger“, „Tage mehr“, „Ganztägige
+  weniger“ usw. Die Höchstzahlen der Kalender-Listen der Startseite (3 und 5) sind seitdem die Standardwerte.
 - Schrift: Systemschrift. Für die Hiragana-Uhr (Schritt 05) die japanische Systemschrift.
 - Symbole: aus dem Icon-Pack Whicons, unverändert; ohne Whicons-Symbol weiß (einfarbige Ebene der App,
   sonst ihre Silhouette). Während ein Symbol lädt, bleibt die Fläche leer. Das Kürzel aus zwei Zeichen
@@ -94,7 +105,7 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 - **Layouts** (Schritt 04): Bereiche haben keine eigenen Symbole, Kachel (1b) und Leiste (4c) zeigen das Kürzel des
   Namens (`Monogram`). Kleine Symbole in A–Z und Leiste sind 28 dp groß (die Entwürfe sagen nur „klein“). Im Raster
   des Akkordeons ist kein Platz für den Hinweis „Arbeit“ oder „Klon“; er steht dort nur für Bedienungshilfen. Die
-  Auswahl im Startmenü nennt die Layouts „Akkordeon“, „A–Z“, „Leiste links“ und „Leiste rechts“.
+  Auswahl auf der Einstellungsseite nennt die Layouts „Akkordeon“, „A–Z“, „Leiste links“ und „Leiste rechts“.
 - **Langes Drücken** auf eine App öffnet ein kleines Menü: „App-Info“, „Bereich …“ (an derselben Stelle die
   Bereiche, der aktuelle mit Haken, und „Neuer Bereich …“) und „Verstecken“; für Apps aus „Geschäftlich“
   ohne „Bereich …“. In „Versteckte Apps“ bietet es nur „Wieder zeigen“.

@@ -17,10 +17,13 @@ import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarReader
 import de.axelcypher.atrium.core.Agenda
 import de.axelcypher.atrium.core.AgendaLists
+import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AppSearch
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.CalendarChoice
+import de.axelcypher.atrium.core.DeviceCalendar
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
@@ -37,6 +40,8 @@ import de.axelcypher.atrium.media.CoverCache
 import de.axelcypher.atrium.media.NowPlaying
 import de.axelcypher.atrium.notifications.NotificationAccess
 import de.axelcypher.atrium.notifications.NotificationHub
+import de.axelcypher.atrium.settings.CalendarSettings
+import de.axelcypher.atrium.settings.CalendarSettingsStore
 import de.axelcypher.atrium.settings.HomeStore
 import de.axelcypher.atrium.settings.MenuLayoutStore
 import java.time.ZoneId
@@ -58,6 +63,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -84,7 +90,10 @@ import kotlinx.coroutines.withContext
  * geschrieben. Die Uhr ([now]) liest [refreshClock] frisch vom System (docs/architecture.md, „Startseite“).
  *
  * Die Termine der Kalender-Listen ([agenda]) liest [refreshCalendar] im Hintergrund; sie liegen nur hier im Speicher,
- * nie in Dateien oder Logs (docs/architecture.md, „Kalender“).
+ * nie in Dateien oder Logs (docs/architecture.md, „Kalender“). Zeitraum, Höchstzahlen und Auswahl der Kalender
+ * ([calendarSettings], [CalendarSettingsStore]) kommen beim Start aus dem Speicher; die Kalender des Geräts für die
+ * Auswahl ([calendars]) liest das ViewModel nur, solange die Einstellungsseite offen ist (docs/architecture.md,
+ * „Einstellungen“).
  *
  * Punkte ([dots]) und Musik-Karte ([nowPlaying]) gibt es nur mit Benachrichtigungs-Zugriff ([notificationAccess], in
  * jedem `onStart` neu über [refreshNotificationAccess]); auch sie liegen nur im Speicher (docs/architecture.md,
@@ -96,10 +105,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val areaStore = AreaStore(application)
     private val layoutStore = MenuLayoutStore(application)
     private val homeStore = HomeStore(application)
+    private val calendarStore = CalendarSettingsStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val calendar = CalendarReader(application)
     private val reloads = Channel<Unit>(Channel.CONFLATED)
     private val calendarReads = Channel<Unit>(Channel.CONFLATED)
+    private val calendarListReads = Channel<Unit>(Channel.CONFLATED)
 
     /** Mit diesen Apps und dieser Sprache wurde zuletzt erfolgreich geladen; [search] passt zur Sprache. */
     private class Loaded(val apps: List<InstalledApp>, val locale: Locale?, val search: AppSearch)
@@ -118,6 +129,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Liste der versteckten Apps (aus dem Startmenü) offen. */
     val hiddenOpen: StateFlow<Boolean> = _hiddenOpen.asStateFlow()
 
+    private val _settingsOpen = MutableStateFlow(false)
+    /** Einstellungsseite (aus dem Startmenü) offen. */
+    val settingsOpen: StateFlow<Boolean> = _settingsOpen.asStateFlow()
+
     private val _areas = MutableStateFlow(Areas.EMPTY)
     /** Bereiche, Zuordnungen und versteckte Apps; ändern nur über [assignArea], [createArea], [hide], [unhide]. */
     val areas: StateFlow<Areas> = _areas.asStateFlow()
@@ -128,10 +143,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Gewähltes Layout des App-Menüs; ändern nur über [setLayout]. */
     val layout: StateFlow<MenuLayout> =
         _layout.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, MenuLayout.DEFAULT)
-
-    private val _choosingLayout = MutableStateFlow(false)
-    /** Startmenü zeigt die Auswahl der Layouts statt der Einträge. */
-    val choosingLayout: StateFlow<Boolean> = _choosingLayout.asStateFlow()
 
     // Wahl schon vor dem Ende des Lesens getroffen: Das Gelesene darf sie nicht überschreiben. Nur auf dem Main-Thread.
     private var layoutChosen = false
@@ -225,9 +236,31 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // Zuletzt gelesene Termine, nur im Speicher; ohne Berechtigung leer.
     private val events = MutableStateFlow<List<CalendarEvent>>(emptyList())
 
-    /** Die beiden Kalender-Listen der Startseite; mit jeder Minute ([now]) neu gefiltert, ohne neu zu lesen. */
+    // null, bis die gespeicherten Einstellungen gelesen sind: Vorher liest das ViewModel keine Termine und ändert keine
+    // Einstellung.
+    private val _calendarSettings = MutableStateFlow<CalendarSettings?>(null)
+    /**
+     * Zeitraum, Höchstzahlen und Auswahl der Kalender; bis sie gelesen sind, der Standard. Ändern nur über
+     * [setAgendaOptions], [toggleCalendar] und [followCalendarApp].
+     */
+    val calendarSettings: StateFlow<CalendarSettings> =
+        _calendarSettings.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, CalendarSettings())
+
+    private val _calendars = MutableStateFlow<List<DeviceCalendar>?>(null)
+    /**
+     * Kalender des Geräts für die Auswahl auf der Einstellungsseite, sortiert ([CalendarChoice.sorted]); `null`, solange
+     * die Seite zu ist oder noch liest. Nur im Speicher, beim Schließen der Seite vergessen.
+     */
+    val calendars: StateFlow<List<DeviceCalendar>?> = _calendars.asStateFlow()
+
+    /**
+     * Die beiden Kalender-Listen der Startseite; mit jeder Minute ([now]) und jeder Änderung der Einstellungen neu
+     * gefiltert, ohne neu zu lesen.
+     */
     val agenda: StateFlow<AgendaLists<CalendarEvent>> =
-        combine(events, _now) { events, now -> Agenda.of(events, now) { it.entry } }
+        combine(events, _now, _calendarSettings.filterNotNull()) { events, now, settings ->
+            Agenda.of(events, now, settings.options) { it.entry }
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, AgendaLists.empty())
 
@@ -291,8 +324,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (!layoutChosen) _layout.value = stored
         }
         viewModelScope.launch { _slots.value = homeStore.read() }
+        viewModelScope.launch { _calendarSettings.value = calendarStore.read() }
         // CONFLATED wie bei der App-Liste: Viele Meldungen kurz hintereinander ergeben höchstens ein weiteres Lesen.
         viewModelScope.launch { calendarReads.receiveAsFlow().collect { readCalendar() } }
+        viewModelScope.launch { calendarListReads.receiveAsFlow().collect { readCalendarList() } }
         viewModelScope.launch {
             // Verschwindet der gewählte Bereich der Leiste (leer, versteckt, gelöscht), ist wieder der erste gewählt; geprüft
             // bei jeder Änderung von Apps und Bereichen, gleich welches Layout und welche Suche gerade gilt.
@@ -337,13 +372,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Liest die Termine im Hintergrund neu (in `onStart`, nach der Antwort auf die Frage nach der Berechtigung und bei
-     * jeder Meldung der [de.axelcypher.atrium.calendar.CalendarSource]). Ohne Berechtigung leert es die Listen.
+     * jeder Meldung der [de.axelcypher.atrium.calendar.CalendarSource]), bei offener Einstellungsseite auch die Kalender
+     * des Geräts. Ohne Berechtigung leert es die Listen.
      */
     fun refreshCalendar() {
         calendarReads.trySend(Unit)
+        if (_settingsOpen.value) calendarListReads.trySend(Unit)
     }
 
     private suspend fun readCalendar() {
+        // Erst nach den gespeicherten Einstellungen: Zeitraum und Auswahl der Kalender hängen an ihnen.
+        val settings = _calendarSettings.filterNotNull().first()
         if (!calendar.hasPermission()) {
             forgetCalendar()
             return
@@ -352,7 +391,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val today = _now.value.toLocalDate()
         val zone = clockZone
         try {
-            events.value = withContext(Dispatchers.IO) { calendar.read(today, zone) }
+            events.value = withContext(Dispatchers.IO) { calendar.read(today, zone, settings.options.days, settings.calendars) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: SecurityException) {
@@ -368,6 +407,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun forgetCalendar() {
         _calendarAllowed.value = false
         events.value = emptyList()
+    }
+
+    /** Liest die Kalender des Geräts für die Einstellungsseite, nur solange sie offen ist. */
+    private suspend fun readCalendarList() {
+        if (!_settingsOpen.value) return
+        if (!calendar.hasPermission()) {
+            forgetCalendar()
+            _calendars.value = null
+            return
+        }
+        try {
+            val list = withContext(Dispatchers.IO) { CalendarChoice.sorted(calendar.calendars()) }
+            // Inzwischen geschlossen: nichts behalten.
+            if (_settingsOpen.value) _calendars.value = list
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: SecurityException) {
+            forgetCalendar()
+            _calendars.value = null
+        } catch (e: RuntimeException) {
+            // Vorige Liste behalten; nur die Art des Fehlers loggen (Namen und Konten nie).
+            Log.w(TAG, "Kalender des Geräts konnten nicht gelesen werden: ${e.javaClass.name}")
+        }
     }
 
     /**
@@ -413,6 +475,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openMenu() {
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
+        closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
         _menuOpen.value = true
@@ -421,18 +484,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openHomeMenu() {
         // Ein Platz nimmt sein langes Drücken selbst (Menü des Platzes); dann nicht zusätzlich das Startmenü.
         if (_menuOpen.value || _hiddenOpen.value || _pickerSlot.value != null || _slotMenu.value != null) return
-        _choosingLayout.value = false
+        if (_settingsOpen.value) return
         _homeMenuOpen.value = true
     }
 
-    /** Zeigt im Startmenü die Auswahl der Layouts. */
-    fun chooseLayout() {
-        _choosingLayout.value = true
+    /** Öffnet die Einstellungsseite (Eintrag im Startmenü) und liest dafür die Kalender des Geräts. */
+    fun openSettings() {
+        _homeMenuOpen.value = false
+        _menuOpen.value = false
+        _hiddenOpen.value = false
+        _settingsOpen.value = true
+        calendarListReads.trySend(Unit)
     }
 
-    /** Zurück von der Auswahl der Layouts zu den Einträgen des Startmenüs. */
-    fun leaveLayoutChoice() {
-        _choosingLayout.value = false
+    /** Schließt die Einstellungsseite und vergisst die Kalender des Geräts. */
+    private fun closeSettings() {
+        _settingsOpen.value = false
+        _calendars.value = null
     }
 
     /** Öffnet die Liste der versteckten Apps (Eintrag im Startmenü). */
@@ -450,6 +518,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _menuOpen.value = false
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
+        closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
     }
@@ -463,6 +532,36 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         layoutChosen = true
         _layout.value = layout
         layoutStore.write(layout)
+    }
+
+    /** Zeitraum und Höchstzahlen der Kalender-Listen; gilt sofort und wird gespeichert. */
+    fun setAgendaOptions(options: AgendaOptions) {
+        updateCalendarSettings { it.copy(options = options) }
+    }
+
+    /** Setzt oder nimmt den Haken am Kalender [id]; ab dann gilt die eigene Auswahl ([CalendarChoice.toggle]). */
+    fun toggleCalendar(id: Long) {
+        val list = _calendars.value ?: return
+        updateCalendarSettings { it.copy(calendars = CalendarChoice.toggle(it.calendars, id, list)) }
+    }
+
+    /** „Wie in der Kalender-App“: wieder die dort sichtbaren Kalender. */
+    fun followCalendarApp() {
+        updateCalendarSettings { it.copy(calendars = null) }
+    }
+
+    /**
+     * Ändert die Einstellungen der Kalender-Listen und schreibt sie; erst nachdem sie gelesen sind, sonst ändert sich
+     * nichts. Die Höchstzahlen rechnet [agenda] allein neu; ändern sich Zeitraum oder Auswahl, wird neu gelesen (das
+     * Fenster hängt am Zeitraum).
+     */
+    private fun updateCalendarSettings(change: (CalendarSettings) -> CalendarSettings) {
+        val current = _calendarSettings.value ?: return
+        val next = change(current)
+        if (next == current) return
+        _calendarSettings.value = next
+        calendarStore.write(next)
+        if (next.options.days != current.options.days || next.calendars != current.calendars) calendarReads.trySend(Unit)
     }
 
     /**
@@ -483,7 +582,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * ist; sonst ändert sich nichts.
      */
     fun openSlotMenu(slot: HomeSlot) {
-        if (_slots.value == null || _menuOpen.value || _hiddenOpen.value || _homeMenuOpen.value) return
+        if (_slots.value == null || _menuOpen.value || _hiddenOpen.value || _homeMenuOpen.value || _settingsOpen.value) return
         if (_pickerSlot.value != null) return
         _slotMenu.value = slot
     }
@@ -584,6 +683,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         stopWatching()
         reloads.close()
         calendarReads.close()
+        calendarListReads.close()
     }
 
     private companion object {
