@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -56,12 +58,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.core.AgendaLists
@@ -91,6 +95,9 @@ internal val DOCK_ICON = 44.dp
 
 /** Hervorhebung des Platzes unter dem Finger beim Ziehen: wie der gewählte Knopf der Leiste (Ecken 14). */
 private val SLOT_HIGHLIGHT = RoundedCornerShape(14.dp)
+
+/** Größte Breite des Hinweises „Platz wählen“ mit einer Verknüpfung (Schritt 17); ein langer Name wird gekürzt. */
+private val PLACE_HINT_WIDTH = 280.dp
 
 /** Schriftgröße der senkrechten Uhrzeit; Spaltenbreite und Zeichenabstand hängen an ihr. */
 private val CLOCK_SIZE = 27.sp
@@ -124,10 +131,11 @@ private val JAPANESE = LocaleList(Locale.JAPANESE.toLanguageTag())
  * senkrecht in Hiragana, links oben drei Schnellzugriffe, unten das Dock mit zwei Reihen zu fünf Plätzen. Darunter links
  * die Kalender-Listen ([agenda], Schritt 06), ohne Berechtigung ([calendarAllowed]) „Kalender freigeben“.
  *
- * Tippen auf einen belegten Platz startet die App, langes Drücken öffnet sein Popup (Schritt 16, gezeichnet in
- * `LauncherScreen`) und hebt das Symbol an; Ziehen schließt das Popup und verschiebt die App ([slotDrag], Schritt 12).
- * Wählt die Startseite einen Platz für eine App ([placing], „Auf die Startseite“), sind alle Plätze hervorgehoben,
- * darüber steht „Platz wählen“, und Tippen auf einen Platz legt die App dort ab. Tippen auf die Uhr öffnet die
+ * Tippen auf einen belegten Platz startet die App oder (Schritt 17) die Verknüpfung, langes Drücken öffnet sein Popup
+ * (Schritt 16, gezeichnet in `LauncherScreen`) und hebt das Symbol an; Ziehen schließt das Popup und verschiebt den
+ * Inhalt ([slotDrag], Schritt 12). Wählt die Startseite einen Platz für eine App oder Verknüpfung ([placing], „Auf die
+ * Startseite“), sind alle Plätze hervorgehoben, darüber steht „Platz wählen“, und Tippen auf einen Platz legt sie dort
+ * ab. Tippen auf die Uhr öffnet die
  * Uhr-App. Solange [home] `null` ist (Plätze oder App-Liste noch nicht geladen), zeigen die Plätze nichts. [openApps]
  * ist die Aktion „Apps öffnen“ für Bedienungshilfen; sie hängt an Datum und Uhrzeit und an jedem Platz. Liegt eine
  * Ebene darüber ([covered]: App-Menü, Startmenü, versteckte Apps, Auswahl-Liste, Popup), ist die Startseite für Bedienungshilfen
@@ -139,13 +147,13 @@ fun HomeScreen(
     now: LocalDateTime,
     use24Hour: Boolean,
     covered: Boolean,
-    home: HomeApps<InstalledApp>?,
+    home: HomeApps<HomeTile>?,
     icons: IconSource,
-    placing: InstalledApp?,
+    placing: HomeTile?,
     agenda: AgendaLists<CalendarEvent>,
     calendarAllowed: Boolean,
     dots: NotificationDots,
-    slotDrag: SlotDragState<InstalledApp>,
+    slotDrag: SlotDragState<HomeTile>,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
     modifier: Modifier = Modifier,
@@ -211,27 +219,46 @@ fun HomeScreen(
             measurePolicy = homeLayout,
         )
         // „Auf die Startseite“ (Schritt 16): Hinweis in der Mitte, solange ein Platz gewählt wird.
-        if (placing != null) PlaceHint(Modifier.align(Alignment.Center))
+        if (placing != null) PlaceHint(placing, Modifier.align(Alignment.Center))
         // Über allem: das angehobene Symbol, das dem Finger folgt.
         LiftedIcon(slotDrag, home, icons, dots)
     }
 }
 
 /**
- * Hinweis „Platz wählen“, solange die Startseite einen Platz für eine App wählen lässt: Fläche wie das Blatt, Ecken 14,
- * 15 sp. Bedienungshilfen lesen ihn beim Erscheinen vor.
+ * Hinweis „Platz wählen“, solange die Startseite einen Platz für [placing] wählen lässt: Fläche wie das Blatt, Ecken 14,
+ * 15 sp. Bei einer Verknüpfung (Schritt 17, oft aus einer anderen App) steht darüber, was abgelegt wird: ihr Symbol (24)
+ * und ihr Name in einer Zeile, darunter „Platz wählen“ in 13 sp. Bedienungshilfen lesen ihn beim Erscheinen vor.
  */
 @Composable
-private fun PlaceHint(modifier: Modifier) {
-    Text(
-        stringResource(R.string.slot_place_hint),
-        color = AtriumColors.Text,
-        fontSize = 15.sp,
-        modifier = modifier
-            .background(AtriumColors.Sheet, SLOT_HIGHLIGHT)
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-    )
+private fun PlaceHint(placing: HomeTile, modifier: Modifier) {
+    val hint = stringResource(R.string.slot_place_hint)
+    val box = modifier
+        .background(AtriumColors.Sheet, SLOT_HIGHLIGHT)
+        .padding(horizontal = 20.dp, vertical = 12.dp)
+    if (placing !is HomeTile.Shortcut) {
+        Text(hint, color = AtriumColors.Text, fontSize = 15.sp, modifier = box.semantics { liveRegion = LiveRegionMode.Polite })
+        return
+    }
+    val spoken = "${tileLabel(placing)}, $hint"
+    Column(
+        box.widthIn(max = PLACE_HINT_WIDTH).clearAndSetSemantics {
+            contentDescription = spoken
+            liveRegion = LiveRegionMode.Polite
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val icon = placing.shortcut.icon
+            if (icon != null) {
+                Image(remember(icon) { icon.asImageBitmap() }, contentDescription = null, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(placing.label, color = AtriumColors.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.size(4.dp))
+        Text(hint, color = AtriumColors.TextDim, fontSize = 13.sp)
+    }
 }
 
 /**
@@ -397,10 +424,11 @@ internal fun homeTextShadow(): Shadow {
 }
 
 /**
- * Ein Platz der Startseite: belegt das Symbol der App, leer (oder App fehlt) ein schwaches „+“. Tippen startet die App
- * (mit den Grenzen des Knopfs für die Animation), auf einem leeren Platz tut es nichts. Langes Drücken öffnet das Popup
- * des Platzes (Schritt 16, `LauncherScreen`): mit App ihre Verknüpfungen und Aktionen, sonst „App wählen …“ und, wenn
- * der Platz belegt ist, „Vom Platz entfernen“. Auf einem belegten Platz hebt es zugleich das Symbol an ([slotDrag]); mit
+ * Ein Platz der Startseite: belegt das Symbol der App oder (Schritt 17) der Verknüpfung, leer (oder Inhalt fehlt) ein
+ * schwaches „+“. Tippen startet App bzw. Verknüpfung (mit den Grenzen des Knopfs für die Animation), auf einem leeren
+ * Platz tut es nichts. Langes Drücken öffnet das Popup des Platzes (Schritt 16, `LauncherScreen`): mit App ihre
+ * Verknüpfungen und Aktionen, mit Verknüpfung „Vom Platz entfernen“, sonst „App wählen …“ und, wenn der Platz belegt
+ * ist, „Vom Platz entfernen“. Auf einem belegten Platz hebt es zugleich das Symbol an ([slotDrag]); mit
  * Ziehen schließt das Popup, das Symbol folgt dem Finger ([LiftedIcon]) und Loslassen über einem anderen Platz
  * verschiebt bzw. tauscht. Hat das Paket der App im selben Profil Benachrichtigungen ([dots]), trägt das Symbol einen
  * Punkt. Beim Wählen eines Platzes ([placing]) ist jeder Platz hervorgehoben und Tippen legt die App ab („Hier ablegen“).
@@ -412,13 +440,13 @@ internal fun homeTextShadow(): Shadow {
 @Composable
 private fun SlotButton(
     slot: HomeSlot,
-    home: HomeApps<InstalledApp>?,
+    home: HomeApps<HomeTile>?,
     size: Dp,
     iconSize: Dp,
     icons: IconSource,
     dots: NotificationDots,
-    placing: InstalledApp?,
-    slotDrag: SlotDragState<InstalledApp>,
+    placing: HomeTile?,
+    slotDrag: SlotDragState<HomeTile>,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
 ) {
@@ -428,8 +456,8 @@ private fun SlotButton(
     }
     val app = home[slot]
     val position = remember { RowPosition() }
-    val label = app?.let { appLabel(it) } ?: stringResource(R.string.slot_empty)
-    val dot = app != null && dots.hasDot(app.entry.key)
+    val label = app?.let { tileLabel(it) } ?: stringResource(R.string.slot_empty)
+    val dot = app != null && hasDot(app, dots)
     val state = appState(paused = app?.paused == true, dot = dot)
     val chooseLabel = stringResource(R.string.slot_choose)
     val editLabel = stringResource(R.string.slot_edit)
@@ -460,12 +488,12 @@ private fun SlotButton(
             .then(
                 if (placing != null) {
                     // „Auf die Startseite“: jeder Platz ist ein Ziel, ein belegter wird ersetzt.
-                    Modifier.clickable(onClickLabel = placeLabel) { actions.placeApp(placing, slot) }
+                    Modifier.clickable(onClickLabel = placeLabel) { actions.place(placing, slot) }
                 } else if (app != null) {
                     // Tippen über clickable; langes Drücken und Ziehen über slotDrag, das dahinter steht und die
                     // Berührung deshalb zuerst bekommt.
                     Modifier
-                        .clickable(onClick = { actions.launch(app, position.screenBounds()) })
+                        .clickable(onClick = { start(app, position.screenBounds(), actions) })
                         .slotDrag(slot, slotDrag, position, haptics, actions)
                         .semantics {
                             onLongClick(label = editLabel) {
@@ -505,7 +533,7 @@ private fun SlotButton(
         Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             when {
                 lifted -> Unit
-                app != null -> HomeIcon(app, icons, iconSize, dot)
+                app != null -> TileIcon(app, icons, iconSize, dot)
                 else -> EmptyMark()
             }
         }
@@ -525,8 +553,8 @@ private fun moveAction(label: String, move: () -> Unit) = CustomAccessibilityAct
  */
 @Composable
 private fun LiftedIcon(
-    slotDrag: SlotDragState<InstalledApp>,
-    home: HomeApps<InstalledApp>?,
+    slotDrag: SlotDragState<HomeTile>,
+    home: HomeApps<HomeTile>?,
     icons: IconSource,
     dots: NotificationDots,
 ) {
@@ -554,18 +582,18 @@ private fun LiftedIcon(
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        HomeIcon(app, icons, icon, dots.hasDot(app.entry.key))
+        TileIcon(app, icons, icon, hasDot(app, dots))
     }
 }
 
 /**
- * Die App, die aus dem App-Menü auf die Startseite gezogen wird ([SlotDragState.incomingApp], Schritt 16): so groß wie im
- * Dock, mit Schatten und Punkt, mittig unter dem Finger. Liegt über allen Ebenen (`LauncherScreen`), für Bedienungshilfen
- * stumm; die Lage liest erst das Setzen wie bei [LiftedIcon].
+ * Was aus dem App-Menü oder einem Popup auf die Startseite gezogen wird ([SlotDragState.incomingTile], Schritte 16 und
+ * 17): so groß wie im Dock, mit Schatten und Punkt, mittig unter dem Finger. Liegt über allen Ebenen (`LauncherScreen`),
+ * für Bedienungshilfen stumm; die Lage liest erst das Setzen wie bei [LiftedIcon].
  */
 @Composable
-internal fun IncomingIcon(slotDrag: SlotDragState<InstalledApp>, icons: IconSource, dots: NotificationDots) {
-    val app = slotDrag.incomingApp ?: return
+internal fun IncomingIcon(slotDrag: SlotDragState<HomeTile>, icons: IconSource, dots: NotificationDots) {
+    val app = slotDrag.incomingTile ?: return
     Box(
         Modifier
             .offset {
@@ -577,7 +605,46 @@ internal fun IncomingIcon(slotDrag: SlotDragState<InstalledApp>, icons: IconSour
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        HomeIcon(app, icons, DOCK_ICON, dots.hasDot(app.entry.key))
+        TileIcon(app, icons, DOCK_ICON, hasDot(app, dots))
+    }
+}
+
+/** Startet den Inhalt eines Platzes: die App oder (Schritt 17) die Verknüpfung, mit [bounds] für die Animation. */
+private fun start(tile: HomeTile, bounds: android.graphics.Rect?, actions: LauncherActions) = when (tile) {
+    is HomeTile.App -> actions.launch(tile.app, bounds)
+    is HomeTile.Shortcut -> actions.startShortcut(tile.shortcut, bounds)
+}
+
+/** Benachrichtigungspunkt nur an Apps; eine Verknüpfung trägt keinen (Schritt 17). */
+private fun hasDot(tile: HomeTile, dots: NotificationDots): Boolean = tile is HomeTile.App && dots.hasDot(tile.app.entry.key)
+
+/** Name des Inhalts eines Platzes für Bedienungshilfen, mit dem Hinweis „Arbeit“ oder „Klon“ ([appLabel]). */
+@Composable
+internal fun tileLabel(tile: HomeTile): String = when (tile) {
+    is HomeTile.App -> appLabel(tile.app)
+    is HomeTile.Shortcut -> when (tile.profile) {
+        ProfileKind.MAIN -> tile.label
+        ProfileKind.WORK -> "${tile.label}, ${stringResource(R.string.work_badge)}"
+        ProfileKind.CLONE -> "${tile.label}, ${stringResource(R.string.clone_badge)}"
+    }
+}
+
+/**
+ * Symbol des Inhalts eines Platzes: eine App wie [HomeIcon], eine Verknüpfung (Schritt 17) mit ihrem weißen Symbol und
+ * demselben Schatten, ohne Symbol ihr Kürzel; pausiert 40 % deckend, ohne Punkt.
+ */
+@Composable
+private fun TileIcon(tile: HomeTile, icons: IconSource, size: Dp, dot: Boolean) {
+    when (tile) {
+        is HomeTile.App -> HomeIcon(tile.app, icons, size, dot)
+        is HomeTile.Shortcut -> Box(if (tile.paused) Modifier.alpha(PAUSED_ICON_ALPHA) else Modifier) {
+            val bitmap = tile.shortcut.icon
+            if (bitmap == null) {
+                MonogramTile(tile.label, size)
+            } else {
+                ShadowedIcon(remember(bitmap) { bitmap.asImageBitmap() }, size)
+            }
+        }
     }
 }
 
@@ -598,20 +665,25 @@ internal fun appLabel(app: InstalledApp): String = when (app.entry.profile) {
 private fun HomeIcon(app: InstalledApp, icons: IconSource, size: Dp, dot: Boolean) {
     Box(if (app.paused) Modifier.alpha(PAUSED_ICON_ALPHA) else Modifier, contentAlignment = Alignment.Center) {
         when (val look = iconLook(app, icons)) {
-            is IconLook.Ready -> {
-                val image = remember(look.bitmap) { look.bitmap.asImageBitmap() }
-                Image(
-                    image,
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(AtriumColors.HomeIconShadow),
-                    modifier = Modifier.size(size).shadowCopy(),
-                )
-                Image(image, contentDescription = null, modifier = Modifier.size(size))
-            }
+            is IconLook.Ready -> ShadowedIcon(remember(look.bitmap) { look.bitmap.asImageBitmap() }, size)
             IconLook.Missing -> MonogramTile(app.entry.label, size)
             IconLook.Loading -> Spacer(Modifier.size(size))
         }
         if (dot) NotificationDot(size, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** [image] in [size] mit Schatten: darunter eine schwarz gefärbte, weichgezeichnete Kopie. */
+@Composable
+private fun ShadowedIcon(image: ImageBitmap, size: Dp) {
+    Box(contentAlignment = Alignment.Center) {
+        Image(
+            image,
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(AtriumColors.HomeIconShadow),
+            modifier = Modifier.size(size).shadowCopy(),
+        )
+        Image(image, contentDescription = null, modifier = Modifier.size(size))
     }
 }
 

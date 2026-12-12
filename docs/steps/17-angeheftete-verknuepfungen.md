@@ -1,6 +1,6 @@
 # 17 – Verknüpfungen auf der Startseite
 
-Status: offen
+Status: Review
 Abhängig von: 16 (Popup mit Verknüpfungen, Platz wählen)
 Komplexität: komplex
 

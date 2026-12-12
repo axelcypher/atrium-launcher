@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures` und `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop`) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures` und `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop`) |
 
 ## Startbildschirm
 
@@ -52,21 +52,76 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   `ACTION_TIMEZONE_CHANGED` gilt die Zone aus dem Broadcast (`EXTRA_TIMEZONE`): Die Standard-Zone des Prozesses setzt
   das System unabhängig davon zurück, sie kann beim Eintreffen noch die alte sein.
 - **Plätze** (`HomeSlot`, `HomeSlots` in `core`): drei Schnellzugriffe und zehn Dock-Plätze (Reihe 1 von links nach
-  rechts, dann Reihe 2), je ein `AppKey` oder leer, unveränderlich. Plätze außerhalb des Bereichs werfen nicht und
-  ändern nichts. `resolve` löst gegen die App-Liste auf (`HomeApps`): Fehlt die App eines Platzes (deinstalliert,
-  Profil entfernt), sieht er leer aus, bleibt aber belegt; kommt sie zurück, steht sie wieder da. Dieselbe App darf auf
-  mehreren Plätzen liegen; eine später versteckte App bleibt auf ihrem Platz. `move(from, to)` (Schritt 12) verschiebt
-  die App von `from` nach `to`, ist `to` belegt, tauschen beide (auch mit einer App, die gerade fehlt); ein leerer
+  rechts, dann Reihe 2), je ein `HomeItem` oder leer, unveränderlich. `HomeItem` (Schritt 17) ist versiegelt:
+  `App(AppKey)` oder `Shortcut(packageName, id, userSerial)` (angeheftete Verknüpfung, Profil als Seriennummer wie im
+  `AppKey`; `toString` ohne die Kennung, sie kann persönlich sein). Ordner (Schritt 18) kommen als weitere Art dazu;
+  `set`, `clear`, `move` und `resolve` gelten für jede Art. Plätze außerhalb des Bereichs werfen nicht und
+  ändern nichts. `resolve` löst auf (`HomeApps`, im ViewModel gegen App-Liste und angeheftete Verknüpfungen): Fehlt der
+  Inhalt eines Platzes (App deinstalliert, Profil entfernt, Verknüpfung entfernt oder deaktiviert), sieht er leer aus,
+  bleibt aber belegt; kommt er zurück, steht er wieder da. Dasselbe darf auf mehreren Plätzen liegen; eine später
+  versteckte App bleibt auf ihrem Platz. `move(from, to)` (Schritt 12) verschiebt den Inhalt von `from` nach `to`, ist
+  `to` belegt, tauschen beide (auch mit etwas, das gerade fehlt); ein leerer
   `from`, `from == to` und Plätze außerhalb des Bereichs ändern nichts. `HomeSlot.previous`/`next` sind die Nachbarn in
   der Reihenfolge von `ALL` (Schnellzugriffe 1–3, dann Dock 1–10). Abgelegt wird mit `set` (ein belegter Platz wird
   ersetzt); `HomeApps.placed` zeigt eine Ablage vorab (Schritt 16, Punkt „Ziehen“).
-- **Speicher** (`settings.HomeStore`): SharedPreferences `home`, je Platz die Textform des `AppKey` unter `shortcut_0` …
-  `shortcut_2` und `dock_0` … `dock_9`, ein leerer Platz ohne Eintrag. Unlesbare oder fremde Werte gelten als leer.
-  Gelesen wird beim Start im Hintergrund, geschrieben auf dem Main-Thread mit `apply` (wie `MenuLayoutStore`): je
-  geändertem Platz, beim Verschieben beide Plätze in einem `apply`. Bis gelesen ist, ändert das ViewModel keinen Platz;
-  bis Plätze und App-Liste zum ersten Mal geladen sind (`home` ist `null`), zeigt die Startseite keine Plätze, damit
+- **Speicher** (`settings.HomeStore`, Form in `core.HomeSlotsJson`, dort getestet): SharedPreferences `home`, seit
+  Schritt 17 ein JSON-Text mit Fassung unter `slots`:
+
+  ```json
+  {"version":1,"slots":{"shortcut_0":{"app":"paket/klasse#0"},"dock_2":{"package":"paket","shortcut":"kennung","user":0}}}
+  ```
+
+  Je belegtem Platz (`shortcut_0` … `shortcut_2`, `dock_0` … `dock_9`; ein leerer fehlt) eine App als Textform ihres
+  `AppKey` unter `app` oder eine Verknüpfung mit `package`, `shortcut` (Kennung) und `user` (Seriennummer des Profils).
+  Gespeichert wird nur dieser Verweis, nie Name oder Symbol einer Verknüpfung. Lesen wirft nie: Unbekannte Felder und
+  Plätze zählen nicht, ein kaputter Platz (kein Objekt, kaputter Schlüssel, beide Arten oder keine, `user` kein Wert ab
+  0) bleibt allein leer. Ist `slots` als Ganzes unlesbar (kein JSON-Objekt, andere Fassung, anderer Typ), sind alle
+  Plätze leer und der Text bleibt unter `slots_unreadable` liegen. Fehlt `slots`, liest `HomeStore` die alte Form bis
+  Schritt 16 unverändert (`HomeSlotsJson.decodeLegacy`: je Platz die Textform eines `AppKey` unter seinem Namen,
+  unlesbare Werte leer); das erste Schreiben ersetzt sie (`write` schreibt `slots` und entfernt die alten Einträge in
+  einem `apply`). Für die Sicherung (Schritt 13): `HomeSlotsJson.encode(slots)` liefert den gespeicherten Text,
+  `HomeSlotsJson.decode(text)` nimmt ihn an (`null`, wenn er unlesbar ist), `HomeStore.read`/`write` lesen und
+  schreiben `HomeSlots`; Verknüpfungen aus einer Sicherung sind auf einem anderen Gerät nicht angeheftet und sehen leer
+  aus. Gelesen wird beim Start im Hintergrund, geschrieben auf dem Main-Thread mit `apply` (wie `MenuLayoutStore`), bei
+  jeder Änderung alle Plätze. Bis gelesen ist, ändert das ViewModel keinen Platz; bis Plätze, App-Liste und
+  angeheftete Verknüpfungen zum ersten Mal geladen sind (`home` ist `null`), zeigt die Startseite keine Plätze, damit
   nach einem Kaltstart nicht kurz das „+“ leerer Plätze erscheint. Von der System-Sicherung ausgenommen
   (`data_extraction_rules.xml`).
+- **Verknüpfungen** (Schritt 17; `apps.AppShortcuts`, `LauncherViewModel`): Eine Verknüpfung liegt auf einem Platz, solange
+  Atrium sie angeheftet hält (`LauncherApps.pinShortcuts`). Sie kommt aus dem Popup einer App (Punkt „Ziehen“ und
+  Abschnitt „App-Menü“) oder aus der Anfrage einer anderen App (Punkt „Anfragen anderer Apps“). Aus dem Popup heftet
+  das ViewModel sie im Hintergrund selbst an; `pinShortcuts` ersetzt alle angehefteten Kennungen des Pakets, deshalb
+  liest `AppShortcuts.pin` die schon angehefteten (`FLAG_MATCH_PINNED`) und gibt sie mit (`core.ShortcutPins`). Lehnt
+  das System ab, wird jeder Platz mit ihr wieder leer und ein Toast meldet „Die Verknüpfung lässt sich gerade nicht auf
+  die Startseite legen“ (`notices`, von `MainActivity` gezeigt, solange sie zu sehen ist). Liegt eine Verknüpfung nach
+  einer Änderung auf keinem Platz mehr (`HomeSlots.droppedShortcuts`: „Vom Platz entfernen“, ersetzt; Verschieben und
+  Tauschen verlieren keine), heftet `AppShortcuts.unpin` sie ab, die übrigen Kennungen des Pakets bleiben; liegt sie
+  bis dahin wieder auf einem Platz, bleibt sie. An- und Abheften und das Lesen laufen nacheinander auf einem eigenen
+  Hintergrund-Dispatcher (`limitedParallelism(1)`), so überholt nichts das andere. Gelesen werden die Verknüpfungen
+  der Plätze je Paket und Profil mit `FLAG_MATCH_PINNED` und ihren Kennungen, nur aktive (eine deaktivierte oder
+  entfernte zeigt ihr Platz leer), mit Namen (kurzer, sonst langer, sonst „(Ohne Namen)“) und weißem Symbol in 48 dp
+  (`AppIcons.whiteIcon`, Stufen 2–3 aus „Symbole“); Name und Symbol liegen nur im Speicher. Neu gelesen wird, wenn sich
+  die Verknüpfungen der Plätze ändern, nach jedem Laden der App-Liste, bei `LauncherApps.Callback.onShortcutsChanged`
+  (`AppShortcuts.watch`) und in jedem `onStart` (`refreshShortcuts`); ein Symbol wird nur neu geladen, wenn sich die
+  Verknüpfung geändert hat (`lastChangedTimestamp`). Lässt sich ein Paket gerade nicht lesen (Profil pausiert oder
+  gesperrt, Atrium nicht Standard-Startbildschirm), bleibt, was zuletzt gelesen war; eine eben gelegte, noch nicht
+  angeheftete Verknüpfung bleibt bis zum nächsten Lesen. Ist Atrium nicht Standard-Startbildschirm, gibt es keine
+  angehefteten Verknüpfungen zu lesen und ihre Plätze sehen leer aus; Anfragen anderer Apps kommen dann gar nicht an.
+  Profil und Pause einer Verknüpfung (Hinweis „Arbeit“/„Klon“, gedämpft) gelten wie bei den Apps ihres Profils.
+  Tippen startet sie (`AppShortcuts.start`, `startShortcut` mit den Grenzen des Knopfs); geht das nicht, kommt „Die
+  Verknüpfung lässt sich gerade nicht öffnen“. Langes Drücken öffnet ihr Popup mit dem Namen als Titel und nur „Vom
+  Platz entfernen“ und hebt sie an wie eine App (Punkt „Ziehen“). Was ein Platz zeigt, ist ein `apps.HomeTile`
+  (versiegelt: `App` oder `Shortcut` mit Profil und Pause), auch für das, was gezogen oder abgelegt wird.
+- **Anfragen anderer Apps** (Schritt 17, `PinShortcutActivity`): Android schickt `ACTION_CONFIRM_PIN_SHORTCUT` nur an den
+  Standard-Startbildschirm und startet die Activity in neuer, geleerter Aufgabe (`FLAG_ACTIVITY_CLEAR_TASK`). Deshalb ist
+  es ein unsichtbares Sprungbrett (`Theme.NoDisplay`, eigene Aufgabe mit leerer `taskAffinity`, nicht in den letzten
+  Apps): Es liest die Anfrage (`LauncherApps.getPinItemRequest`; nur `REQUEST_TYPE_SHORTCUT`, gültig, mit
+  `ShortcutInfo`, Widgets nicht), reicht sie mit eigener Aktion an `MainActivity` weiter (`onCreate` bzw.
+  `onNewIntent`) und schließt. `LauncherViewModel.startPinRequest` prüft sie noch einmal, liest Name und Symbol im
+  Hintergrund (wie oben), schließt alles und lässt einen Platz wählen (Punkt „Platz wählen“). Tippen auf einen Platz
+  nimmt an (`PinItemRequest.accept`, auf dem Main-Thread wie in Launcher3; Android heftet sie für Atrium an), lehnt das
+  System ab, bleibt der Platz unverändert und der Toast erscheint. Zurück und alles andere, was das Platz-Wählen
+  beendet, lehnt ab: Die Anfrage verfällt.
 - **Bedienung:** Tippen auf einen belegten Platz startet die App (mit den Grenzen des Knopfs für die Animation), auf
   einen leeren tut es nichts. Langes Drücken öffnet das Popup des Platzes (`slotMenu`, Schritt 16; dasselbe Popup wie
   im App-Menü, dort beschrieben, an der Lage des Knopfs aus `SlotDragState`), auf einem belegten Platz zugleich mit dem
@@ -79,10 +134,11 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   Hintergrund gerechnet. Tippen auf eine App belegt den Platz und schließt die Liste, Enter nimmt den besten Treffer
   (frisch gerechnet wie `bestMatch`). Zurück, Home-Taste (`goHome`) und Ziehen am Listenanfang schließen Menü und
   Liste ohne Änderung. Jedes Öffnen der Liste beginnt ohne Suchtext, auch während die vorige noch ausblendet.
-- **Platz wählen** (Schritt 16, „Auf die Startseite“ im App-Menü): `LauncherViewModel.startPlacing` schließt Popup und
-  App-Menü und setzt `placing`. Die Startseite hebt dann alle 13 Plätze hervor, zeigt in der Mitte „Platz wählen“
-  (Bedienungshilfen lesen es beim Erscheinen vor) und nimmt an jedem Platz nur das Tippen an („Hier ablegen“):
-  `placeApp` legt die App ab, ein belegter Platz wird ersetzt. Zurück, die Home-Taste und Wischen nach oben brechen ab
+- **Platz wählen** (Schritt 16, „Auf die Startseite“ im App-Menü; seit Schritt 17 auch für eine Verknüpfung aus dem
+  Popup, Aktion der Bedienungshilfen, und für Anfragen anderer Apps): `LauncherViewModel.startPlacing` schließt Popups
+  und App-Menü und setzt `placing` (ein `HomeTile`). Die Startseite hebt dann alle 13 Plätze hervor, zeigt in der Mitte
+  „Platz wählen“, bei einer Verknüpfung darüber ihr Symbol und ihren Namen (Bedienungshilfen lesen es beim Erscheinen
+  vor), und nimmt an jedem Platz nur das Tippen an („Hier ablegen“): `place` legt ab, ein belegter Platz wird ersetzt. Zurück, die Home-Taste und Wischen nach oben brechen ab
   (`goHome` bzw. `openMenu` leeren `placing`), ebenso jede Berührung, die sonst etwas öffnete (`HomeDragActions` ruft
   statt Startmenü, Uhr, Termin oder „Kalender freigeben“ `goHome`). Solange gewählt wird, öffnet kein Platz sein Popup.
 - **Gesten:** `HomeSurface` erkennt Wischen nach oben überall, auch über Dock und Schnellzugriffen (die Plätze
@@ -122,11 +178,16 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   Bedienungshilfen. Bedienungshilfen bekommen an einem belegten Platz „Nach vorn verschieben“ und „Nach hinten verschieben“
   (Tausch mit `HomeSlot.previous` bzw. `next`, am ersten bzw. letzten Platz fehlt die Aktion); das lange Drücken
   („Platz ändern“) öffnet das Popup.
-  Ebenso zieht `SlotDragState` eine App aus dem App-Menü (Schritt 16, `incomingApp`/`incoming`, Abschnitt „App-Menü“):
-  Ziele sind dieselben 13 Knöpfe, der Platz unter dem Finger ist hervorgehoben, die App zeichnet `IncomingIcon` (in
-  `LauncherScreen` über allen Ebenen, so groß wie im Dock, mittig unter dem Finger). Abgelegt wird über
-  `HomeDragActions.placeApp`, das wie beim Verschieben die Ablage sofort zeigt (`core.PendingPlace`, `HomeApps.placed`,
-  dort getestet); auch das Tippen beim Platz-Wählen geht diesen Weg.
+  Ebenso zieht `SlotDragState` eine App aus dem App-Menü (Schritt 16, `incomingTile`/`incoming`, Abschnitt „App-Menü“)
+  und seit Schritt 17 eine Verknüpfung aus einem Popup (App-Menü oder Platz; `tileHold` an ihrer Zeile): Ziele sind
+  dieselben 13 Knöpfe, der Platz unter dem Finger ist hervorgehoben, das Gezogene zeichnet `IncomingIcon` (in
+  `LauncherScreen` über allen Ebenen, so groß wie im Dock, mittig unter dem Finger). Eine Verknüpfung zieht aus dem
+  offenen Popup: Es bleibt offen, weil ihre Zeile die Berührung weiter misst, ist aber unsichtbar und für
+  Bedienungshilfen ausgeblendet, bis es zu ist, und eine Berührung daneben schließt es so lange nicht; das App-Menü
+  blendet nur aus, wenn es offen ist. Abgelegt wird über `HomeDragActions.place`, das wie beim Verschieben die Ablage
+  sofort zeigt (`core.PendingPlace`, `HomeApps.placed`, dort getestet), sobald das ViewModel sie angenommen hat; auch
+  das Tippen beim Platz-Wählen geht diesen Weg. Tippen auf eine Verknüpfung (`startShortcut`) nimmt `HomeDragActions`
+  wie `launch` nur ohne Ziehen und Platz-Wählen an.
 - **Uhr öffnen** (Schritt 12): Tippen auf die Uhrzeit ruft `LauncherActions.openClock`; `MainActivity` startet
   `AlarmClock.ACTION_SHOW_ALARMS` in eigener Aufgabe (`FLAG_ACTIVITY_NEW_TASK`, wie beim Termin), ohne App dafür (oder
   bei Ablehnung) kommt „Die Uhr lässt sich gerade nicht öffnen“. Dafür hat Atrium `SET_ALARM` (Abschnitt
@@ -140,7 +201,9 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   ein Popup offen ist, ist die Startseite für Bedienungshilfen ausgeblendet (`covered`).
 - **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 48 dp, kleiner gezeichnet), ohne Kachel, mit
   Schatten; im Dock 44 dp (Schritt 12), in den Schnellzugriffen 32 dp; Apps eines pausierten Profils 40 % deckend, ohne
-  zeichenbares Symbol das `Monogram`.
+  zeichenbares Symbol das `Monogram`. Eine Verknüpfung (Schritt 17) zeigt ihr weißes Symbol (48 dp geladen) mit
+  demselben Schatten, ohne Symbol das Kürzel ihres Namens, keinen Benachrichtigungspunkt; ihr Name steht wie bei den
+  Apps nicht auf der Startseite, Bedienungshilfen lesen ihn vor.
 
 ## Gesten
 
@@ -591,20 +654,27 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
   denen beim Öffnen). Die Lage liegt als Compose-`Rect` im Zustand des ViewModels (`AppPopup.anchor`). Inhalt von oben: die Verknüpfungen, eine Linie, dann `ui.AppActions` („App-Info“, „Bereich …“ (nicht für Arbeits-Apps),
   „Verstecken“, „Auf die Startseite“, „Deinstallieren“). Auf der Startseite zeigt dasselbe `AppActions` mit dem Platz
   „App-Info“, „Vom Platz entfernen“ und „Deinstallieren“; so zeigen App-Menü und Startseite dieselbe Liste, und
-  Einträge späterer Schritte kommen an beiden Stellen an. Der Dialog „Neuer Bereich“ hängt an `LauncherScreen` (überlebt
+  Einträge späterer Schritte kommen an beiden Stellen an. Liegt auf dem Platz eine Verknüpfung (Schritt 17), zeigt das
+  Popup ihren Namen als Titel und nur „Vom Platz entfernen“ (`ShortcutSlotActions`). Der Dialog „Neuer Bereich“ hängt an `LauncherScreen` (überlebt
   das Popup). Die übrigen Listen (versteckte Apps) behalten ihr kleines Menü am Eintrag.
 - **Verknüpfungen** (`apps.AppShortcuts`): `LauncherApps.getShortcuts` mit `FLAG_MATCH_MANIFEST | FLAG_MATCH_DYNAMIC`
   für Paket, Activity und Profil der App, nur aktive mit Namen (kurz, sonst lang), Auswahl und Reihenfolge wie
   Launcher3 (`core.ShortcutOrder`, getestet: Manifest vor dynamisch, dann `rank`, höchstens 4; sind es mehr, ersetzen
   bis zu 2 dynamische die letzten aus dem Manifest). Das Symbol (`getShortcutIconDrawable` in Bildschirmdichte) wird
-  weiß wie die Stufen 2–3 aus „Symbole“ (`AppIcons.whiteIcon`, 24 dp), ohne Symbol bleibt die Fläche leer. Gelesen wird
+  weiß wie die Stufen 2–3 aus „Symbole“ (`AppIcons.whiteIcon`, seit Schritt 17 in 48 dp geladen und in 24 dp gezeigt,
+  dasselbe Bild trägt ein Platz der Startseite), ohne Symbol bleibt die Fläche leer. Jede Verknüpfung trägt ihren
+  Verweis für einen Platz (`AppShortcut.item`, Profil über `UserManager.getSerialNumberForUser`). Gelesen wird
   in `LauncherViewModel.popupShortcuts` im Hintergrund (`mapLatest` auf die App des offenen Popups, App-Menü oder
   belegter Platz), nur solange es offen ist und nur im Speicher; die Oberfläche zeigt sie nur, wenn sie zur App des
   Popups gehören (`PopupShortcuts.app`). Ohne `hasShortcutHostPermission` (Atrium nicht Standard-Startbildschirm)
   fehlt der Block ohne Hinweis, ebenso bei gesperrtem oder pausiertem Profil. Tippen ruft `LauncherApps.startShortcut`
   mit der Lage der Zeile; gelingt es, schließt alles (`goHome`), sonst (Verknüpfung weg, Profil pausiert, nicht mehr
   Standard) „Die Verknüpfung lässt sich gerade nicht öffnen“. Namen von Verknüpfungen (oft Kontakte oder Chats) werden
-  nie gespeichert oder geloggt; Fehler loggen nur ihre Art.
+  nie gespeichert oder geloggt; Fehler loggen nur ihre Art. **Auf die Startseite** (Schritt 17): Langes Drücken auf
+  eine Zeile (Haptik `LongPress`) und Ziehen über die Touch-Schwelle legt die Verknüpfung wie eine App auf einen Platz
+  (`tileHold` hinter dem `clickable` der Zeile, `AppHold`; Abschnitt „Startseite“, Punkte „Ziehen“ und
+  „Verknüpfungen“); ohne Ziehen geschieht nach dem Loslassen nichts. Bedienungshilfen bekommen an der Zeile die Aktion
+  „Auf die Startseite“, die einen Platz wählen lässt (`startPlacing`). Atrium heftet sie dabei selbst an.
 - **Deinstallieren:** nur bei `InstalledApp.removable` (Abschnitt „Apps“). `MainActivity.uninstall` startet
   `Intent.ACTION_DELETE` mit `package:<paket>` und `Intent.EXTRA_USER` (Profil der App, auch Arbeitsprofil) in eigener
   Aufgabe wie Launcher3 (`FLAG_ACTIVITY_NEW_TASK`, `FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS`); ohne Dialog des Systems eine
@@ -994,6 +1064,12 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
   Nutzer im Dialog des Systems bestätigt.
 - Verknüpfungen anderer Apps (Schritt 16): keine `uses-permission`. `LauncherApps` gibt sie nur dem
   Standard-Startbildschirm (`hasShortcutHostPermission`); ist Atrium es nicht, fehlen sie im Popup.
+- Verknüpfungen auf der Startseite (Schritt 17): ebenso keine `uses-permission`; Anheften, Abheften und Lesen der
+  angehefteten Verknüpfungen erlaubt `LauncherApps` nur dem Standard-Startbildschirm. `PinShortcutActivity` ist
+  exportiert (sonst könnte das System sie nicht starten, wie `AddItemActivity` in Launcher3) und nimmt nur
+  `ACTION_CONFIRM_PIN_SHORTCUT` an; auch `MainActivity` (exportiert für HOME) prüft eine weitergereichte Anfrage selbst.
+  Eine gefälschte Anfrage legt höchstens einen Verweis auf einen Platz, der leer aussieht: Gezeigt wird nur, was Atrium
+  wirklich angeheftet hat (`FLAG_MATCH_PINNED`).
 
 ## Auto-Update
 

@@ -1,6 +1,10 @@
 package de.axelcypher.atrium
 
 import android.app.Application
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.SystemClock
 import android.text.format.DateFormat
@@ -16,6 +20,7 @@ import de.axelcypher.atrium.apps.AppOverrideStore
 import de.axelcypher.atrium.apps.AppPopup
 import de.axelcypher.atrium.apps.AppShortcut
 import de.axelcypher.atrium.apps.AppShortcuts
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.apps.InstalledApps
 import de.axelcypher.atrium.apps.PopupShortcuts
@@ -41,6 +46,7 @@ import de.axelcypher.atrium.core.DeviceCalendar
 import de.axelcypher.atrium.core.GestureSettings
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeGesture
+import de.axelcypher.atrium.core.HomeItem
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
 import de.axelcypher.atrium.core.IconChoice
@@ -81,6 +87,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -117,7 +124,9 @@ import kotlinx.coroutines.withContext
  * App-Menüs“), ebenso die Schalter der Gesten ([gestureSettings], [GestureStore], docs/architecture.md, „Gesten“).
  *
  * Die Plätze der Startseite ([home], [HomeStore]) kommen beim Start aus dem Speicher; jede Änderung wird sofort
- * geschrieben. Die Uhr ([now]) liest [refreshClock] frisch vom System (docs/architecture.md, „Startseite“).
+ * geschrieben. Verknüpfungen auf Plätzen (Schritt 17) heftet das ViewModel an und ab; Name und Symbol liest es nur in
+ * den Speicher ([refreshShortcuts]). Die Uhr ([now]) liest [refreshClock] frisch vom System (docs/architecture.md,
+ * „Startseite“).
  *
  * Die Termine der Kalender-Listen ([agenda]) liest [refreshCalendar] im Hintergrund; sie liegen nur hier im Speicher,
  * nie in Dateien oder Logs (docs/architecture.md, „Kalender“). Zeitraum, Höchstzahlen und Auswahl der Kalender
@@ -251,13 +260,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // null, bis die gespeicherten Plätze gelesen sind: Vorher zeigt die Startseite keinen Platz und ändert keinen.
     private val _slots = MutableStateFlow<HomeSlots?>(null)
 
+    // Schritt 17: Aufrufe zum An- und Abheften und das Lesen der angehefteten Verknüpfungen laufen nacheinander im
+    // Hintergrund. So überholt ein Abheften nie das Anheften derselben Verknüpfung, und das Lesen sieht ihren Stand danach.
+    private val pinWork = Dispatchers.IO.limitedParallelism(1)
+    private val pinnedReads = Channel<Unit>(Channel.CONFLATED)
+
+    // Angeheftete Verknüpfungen der Plätze mit Name und Symbol, nur im Speicher; null bis zum ersten Lesen. Nur auf dem
+    // Main-Thread geändert.
+    private val pinned = MutableStateFlow<Map<HomeItem.Shortcut, AppShortcut>?>(null)
+
+    // Aus dem Popup auf einen Platz gelegt, aber noch nicht angeheftet: Das Lesen behält sie bis dahin. Nur Main-Thread.
+    private val pinning = mutableSetOf<HomeItem.Shortcut>()
+
     /**
-     * Plätze der Startseite, aufgelöst gegen die App-Liste; `null`, bis Plätze und App-Liste zum ersten Mal geladen
-     * sind (sonst zeigten belegte Plätze nach einem Kaltstart kurz das „+“ leerer Plätze).
+     * Plätze der Startseite, aufgelöst gegen die App-Liste und die angehefteten Verknüpfungen; `null`, bis Plätze,
+     * App-Liste und Verknüpfungen zum ersten Mal geladen sind (sonst zeigten belegte Plätze nach einem Kaltstart kurz das
+     * „+“ leerer Plätze).
      */
-    val home: StateFlow<HomeApps<InstalledApp>?> =
-        combine(loaded, _slots) { state, slots ->
-            if (state.locale == null || slots == null) null else slots.resolve(state.apps) { it.entry.key }
+    val home: StateFlow<HomeApps<HomeTile>?> =
+        combine(loaded, _slots, pinned) { state, slots, pinned ->
+            if (state.locale == null || slots == null || pinned == null) null else resolveHome(slots, state.apps, pinned)
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -287,16 +309,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Popup einer App im App-Menü (langes Drücken); das Popup eines Platzes ist [slotMenu]. */
     val appPopup: StateFlow<AppPopup?> = _appPopup.asStateFlow()
 
-    private val _placing = MutableStateFlow<InstalledApp?>(null)
-    /** App, für die die Startseite gerade einen Platz wählen lässt („Auf die Startseite“); `null` sonst. */
-    val placing: StateFlow<InstalledApp?> = _placing.asStateFlow()
+    private val _placing = MutableStateFlow<HomeTile?>(null)
+    /**
+     * App oder Verknüpfung, für die die Startseite gerade einen Platz wählen lässt („Auf die Startseite“, Anfrage einer
+     * anderen App); `null` sonst.
+     */
+    val placing: StateFlow<HomeTile?> = _placing.asStateFlow()
+
+    /** Anfrage einer anderen App (Schritt 17) zu [tile], die das Platz-Wählen gerade beantwortet. */
+    private class PinRequest(val request: LauncherApps.PinItemRequest, val tile: HomeTile.Shortcut)
+
+    // Nur auf dem Main-Thread; null, sobald das Platz-Wählen endet (dann verfällt die Anfrage).
+    private var pinRequest: PinRequest? = null
+    private var pinRequestRead: Job? = null
+
+    private val _notices = Channel<Notice>(Channel.BUFFERED)
+    /** Hinweise für einen Toast; `MainActivity` zeigt sie, solange sie sichtbar ist. */
+    val notices: Flow<Notice> = _notices.receiveAsFlow()
 
     /**
      * Verknüpfungen der App des offenen Popups (App-Menü oder belegter Platz), im Hintergrund gelesen, mit weißen
      * Symbolen. Nur im Speicher und nur, solange das Popup offen ist; schließt es, ist die Liste leer.
      */
     val popupShortcuts: StateFlow<PopupShortcuts> =
-        combine(_appPopup, _slotMenu, home) { popup, slot, home -> popup?.app ?: slot?.let { home?.get(it) } }
+        combine(_appPopup, _slotMenu, home) { popup, slot, home ->
+            popup?.app ?: slot?.let { (home?.get(it) as? HomeTile.App)?.app }
+        }
             .distinctUntilChanged()
             .mapLatest { app -> if (app == null) PopupShortcuts.NONE else PopupShortcuts(app.entry.key, readShortcuts(app)) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, PopupShortcuts.NONE)
@@ -470,6 +508,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var overridesRecheck: Job? = null
 
     private val stopWatching = installed.watch { reloads.trySend(Unit) }
+    private val stopWatchingShortcuts = appShortcuts.watch { pinnedReads.trySend(Unit) }
 
     // Zuletzt an den Speicher gegebene Fassung, null bis die Datei gelesen ist; nur auf dem Main-Thread.
     private var handedOver: Areas? = null
@@ -507,6 +546,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (!layoutChosen) _layout.value = stored
         }
         viewModelScope.launch { _slots.value = homeStore.read() }
+        viewModelScope.launch {
+            // Schritt 17: Liegen andere Verknüpfungen auf den Plätzen, liest das ViewModel sie neu (auch beim Start).
+            _slots.filterNotNull().map { it.shortcuts }.distinctUntilChanged().collect { pinnedReads.trySend(Unit) }
+        }
+        viewModelScope.launch { pinnedReads.receiveAsFlow().collect { readPinned() } }
         viewModelScope.launch { _calendarSettings.value = calendarStore.read() }
         viewModelScope.launch { _menuBackdrop.value = backdropStore.read() }
         viewModelScope.launch { _gestureSettings.value = gestureStore.read() }
@@ -546,6 +590,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             _iconSource.update { it.copy(generation = iconGeneration) }
             installedApps.value = Loaded(sorted, locale, search)
+            // Eine App weg oder ein Profil pausiert: Ihre Verknüpfungen auf den Plätzen ändern sich mit.
+            pinnedReads.trySend(Unit)
             sweepOverrides(sorted)
         } catch (e: CancellationException) {
             throw e
@@ -569,13 +615,81 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Verknüpfungen von [app] mit ihren Symbolen (weiß wie die Stufen 2–3 aus „Symbole“), im Hintergrund. */
     private suspend fun readShortcuts(app: InstalledApp): List<AppShortcut> = withContext(Dispatchers.IO) {
-        val metrics = getApplication<Application>().resources.displayMetrics
-        val sizePx = (AppShortcut.ICON_SIZE_DP * metrics.density).roundToInt()
         appShortcuts.load(app).mapNotNull { info ->
             ensureActive()
-            val label = appShortcuts.labelOf(info) ?: return@mapNotNull null
-            AppShortcut(info, label, appShortcuts.icon(info, metrics.densityDpi)?.let { icons.whiteIcon(it, sizePx) })
+            shortcutOf(info)
         }
+    }
+
+    /**
+     * [info] mit Verweis für einen Platz, Namen [label] und weißem Symbol in [AppShortcut.BITMAP_SIZE_DP]; `null` ohne
+     * Namen oder ohne Profil. Hat sich die Verknüpfung seit [before] nicht geändert, bleibt es bei ihr (kein neues
+     * Symbol). Im Hintergrund.
+     */
+    private fun shortcutOf(
+        info: ShortcutInfo,
+        before: Map<HomeItem.Shortcut, AppShortcut> = emptyMap(),
+        label: String? = appShortcuts.labelOf(info),
+    ): AppShortcut? {
+        val item = appShortcuts.itemOf(info) ?: return null
+        val name = label ?: return null
+        val old = before[item]
+        if (old != null && old.label == name && old.info.lastChangedTimestamp == info.lastChangedTimestamp) return old
+        return AppShortcut(info, item, name, shortcutIcon(info))
+    }
+
+    private fun shortcutIcon(info: ShortcutInfo): Bitmap? {
+        val metrics = getApplication<Application>().resources.displayMetrics
+        val sizePx = (AppShortcut.BITMAP_SIZE_DP * metrics.density).roundToInt()
+        return appShortcuts.icon(info, metrics.densityDpi)?.let { icons.whiteIcon(it, sizePx) }
+    }
+
+    /** Name einer Verknüpfung auf einem Platz: ohne kurzen und langen Namen „(Ohne Namen)“. */
+    private fun pinnedLabel(info: ShortcutInfo): String =
+        appShortcuts.labelOf(info) ?: getApplication<Application>().getString(R.string.shortcut_unnamed)
+
+    /**
+     * Liest die Verknüpfungen der Plätze neu (Schritt 17): nur angeheftete und aktive, mit Name und weißem Symbol, im
+     * Hintergrund nacheinander mit dem An- und Abheften. Je App und Profil eine Abfrage; lässt sich eine gerade nicht
+     * lesen (Profil pausiert oder gesperrt, Atrium nicht Standard-Startbildschirm), behält sie, was sie zuletzt hatte.
+     * Was fehlt (entfernt, deaktiviert, Profil weg), zeigt sein Platz leer.
+     */
+    private suspend fun readPinned() {
+        val wanted = _slots.filterNotNull().first().shortcuts
+        val before = pinned.value.orEmpty()
+        val read = if (wanted.isEmpty()) {
+            emptyMap()
+        } else {
+            withContext(pinWork) {
+                val found = HashMap<HomeItem.Shortcut, AppShortcut>()
+                for ((group, items) in wanted.groupBy { it.packageName to it.userSerial }) {
+                    ensureActive()
+                    // Profil entfernt: Seine Verknüpfungen gibt es nicht mehr.
+                    val user = appShortcuts.userOf(group.second) ?: continue
+                    val infos = appShortcuts.pinned(group.first, items.map { it.id }, user)
+                    if (infos == null) {
+                        items.forEach { item -> before[item]?.let { found[item] = it } }
+                        continue
+                    }
+                    infos.filter { it.isEnabled }.forEach { info ->
+                        shortcutOf(info, before, pinnedLabel(info))?.takeIf { it.item in wanted }?.let { found[it.item] = it }
+                    }
+                }
+                found
+            }
+        }
+        // Während des Lesens gelegt oder noch nicht angeheftet: behalten, bis ein Lesen sie findet.
+        val now = _slots.value?.shortcuts.orEmpty()
+        val current = pinned.value.orEmpty()
+        pinned.value = (current.filterKeys { it !in wanted || it in pinning } + read).filterKeys { it in now }
+    }
+
+    /**
+     * Liest die Verknüpfungen der Plätze neu (in `onStart`): Ist Atrium inzwischen Standard-Startbildschirm oder ein Profil
+     * wieder aktiv, erscheinen sie; Änderungen meldet sonst das System.
+     */
+    fun refreshShortcuts() {
+        pinnedReads.trySend(Unit)
     }
 
     /**
@@ -693,7 +807,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _slotMenu.value = null
         _pickerSlot.value = null
         _appPopup.value = null
-        _placing.value = null
+        stopPlacing()
         _menuOpen.value = true
     }
 
@@ -744,7 +858,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _slotMenu.value = null
         _pickerSlot.value = null
         _appPopup.value = null
-        _placing.value = null
+        stopPlacing()
         _gestureHint.value = null
     }
 
@@ -857,7 +971,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun pick(app: InstalledApp) {
         val slot = _pickerSlot.value ?: return
         _pickerSlot.value = null
-        updateSlots(slot) { it.set(slot, app.entry.key) }
+        updateSlots { it.set(slot, app.entry.key) }
     }
 
     /** Enter in der Auswahl-Liste: belegt den Platz mit dem besten Treffer der Suche, frisch berechnet wie [bestMatch]. */
@@ -867,18 +981,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         MenuContent.results(state.apps, _areas.value, state.search, pickerQuery) { it.entry }.firstOrNull()?.let(::pick)
     }
 
-    /** „Vom Platz entfernen“: [slot] wird leer, auch wenn seine App gerade fehlt. */
+    /**
+     * „Vom Platz entfernen“: [slot] wird leer, auch wenn sein Inhalt gerade fehlt. Eine Verknüpfung, die auf keinem
+     * anderen Platz liegt, heftet Atrium ab ([updateSlots]).
+     */
     fun clearSlot(slot: HomeSlot) {
         _slotMenu.value = null
-        updateSlots(slot) { it.clear(slot) }
+        updateSlots { it.clear(slot) }
     }
 
     /**
-     * Ziehen oder „Nach vorn/hinten verschieben“: die App von [from] nach [to], ist [to] belegt, tauschen beide
-     * ([HomeSlots.move]). Beide Plätze werden gespeichert.
+     * Ziehen oder „Nach vorn/hinten verschieben“: der Inhalt von [from] nach [to], ist [to] belegt, tauschen beide
+     * ([HomeSlots.move]).
      */
     fun moveSlot(from: HomeSlot, to: HomeSlot) {
-        updateSlots(from, to) { it.move(from, to) }
+        updateSlots { it.move(from, to) }
     }
 
     /**
@@ -895,25 +1012,97 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * „Auf die Startseite“: schließt Popup und App-Menü, die Startseite lässt einen Platz für [app] wählen ([placeApp]);
-     * Zurück, die Home-Taste und jede Berührung der Startseite, die sonst etwas öffnete (langes Drücken, Uhr, Termine;
-     * `HomeDragActions`), brechen ab ([goHome]). Tippen auf eine freie Stelle ändert nichts. Erst wenn die Plätze gelesen
-     * sind.
+     * „Auf die Startseite“ für eine App oder (Schritt 17) eine Verknüpfung aus dem Popup: schließt Popups und App-Menü, die
+     * Startseite lässt einen Platz für [tile] wählen ([place]); Zurück, die Home-Taste und jede Berührung der Startseite,
+     * die sonst etwas öffnete (langes Drücken, Uhr, Termine; `HomeDragActions`), brechen ab ([goHome]). Tippen auf eine
+     * freie Stelle ändert nichts. Erst wenn die Plätze gelesen sind.
      */
-    fun startPlacing(app: InstalledApp) {
+    fun startPlacing(tile: HomeTile) {
         _appPopup.value = null
+        _slotMenu.value = null
         if (_slots.value == null) return
         _menuOpen.value = false
-        _placing.value = app
+        stopPlacing()
+        _placing.value = tile
     }
 
     /**
-     * Legt [app] auf [slot] (Tippen beim Platz-Wählen oder Ziehen aus dem App-Menü); ein belegter Platz wird ersetzt
-     * ([HomeSlots.set]). Beendet das Platz-Wählen.
+     * Anfrage einer anderen App, eine Verknüpfung auf die Startseite zu legen ([intent] von `PinShortcutActivity`, Schritt
+     * 17; nur gültige Anfragen für Verknüpfungen, [AppShortcuts.pinRequest]): liest Name und Symbol im Hintergrund,
+     * schließt dann alles und lässt einen Platz wählen. Tippen auf einen Platz nimmt die Anfrage an ([place]); Zurück und
+     * alles andere, was das Platz-Wählen beendet, lehnt sie ab (sie verfällt).
      */
-    fun placeApp(app: InstalledApp, slot: HomeSlot) {
+    fun startPinRequest(intent: Intent) {
+        val request = appShortcuts.pinRequest(intent) ?: return
+        val info = request.shortcutInfo ?: return
+        pinRequestRead?.cancel()
+        pinRequestRead = viewModelScope.launch {
+            // Erst wenn Plätze und Verknüpfungen gelesen sind (Kaltstart über die Anfrage).
+            _slots.filterNotNull().first()
+            pinned.filterNotNull().first()
+            val shortcut = withContext(Dispatchers.IO) { shortcutOf(info, label = pinnedLabel(info)) } ?: return@launch
+            val tile = tileOf(shortcut, loaded.value.apps.associateBy { it.entry.key.userSerial })
+            goHome()
+            _placing.value = tile
+            pinRequest = PinRequest(request, tile)
+        }
+    }
+
+    /** Beendet das Platz-Wählen; eine offene Anfrage einer anderen App verfällt (abgelehnt). */
+    private fun stopPlacing() {
         _placing.value = null
-        updateSlots(slot) { it.set(slot, app.entry.key) }
+        pinRequest = null
+    }
+
+    /**
+     * Legt [tile] auf [slot] (Tippen beim Platz-Wählen oder Ziehen aus App-Menü oder Popup); ein belegter Platz wird ersetzt
+     * ([HomeSlots.set]). Beendet das Platz-Wählen. Eine Verknüpfung aus der Anfrage einer anderen App nimmt Atrium dabei an
+     * (Android heftet sie an); eine aus dem Popup heftet es im Hintergrund selbst an, und gelingt das nicht, wird ihr Platz
+     * wieder leer ([pinLater]). `false`, wenn nichts abgelegt wurde (Anfrage nicht mehr gültig, Plätze nicht gelesen);
+     * dann erscheint ein Hinweis, wo es nötig ist ([notices]).
+     */
+    fun place(tile: HomeTile, slot: HomeSlot): Boolean {
+        val request = pinRequest?.takeIf { it.tile == tile }
+        stopPlacing()
+        if (_slots.value == null || pinned.value == null || !slot.exists) return false
+        if (tile is HomeTile.Shortcut) {
+            val shortcut = tile.shortcut
+            if (request != null) {
+                if (!appShortcuts.accept(request.request)) {
+                    _notices.trySend(Notice.SHORTCUT_NOT_PLACED)
+                    return false
+                }
+            } else {
+                pinLater(shortcut.item)
+            }
+            pinned.update { it?.plus(shortcut.item to shortcut) }
+        }
+        updateSlots { it.set(slot, tile.item) }
+        return true
+    }
+
+    /**
+     * Heftet [item] im Hintergrund an (aus dem Popup auf einen Platz gelegt). Lehnt das System ab, wird jeder Platz mit
+     * [item] wieder leer und ein Hinweis erscheint; danach werden die Verknüpfungen neu gelesen.
+     */
+    private fun pinLater(item: HomeItem.Shortcut) {
+        pinning += item
+        viewModelScope.launch {
+            val ok = withContext(pinWork) { appShortcuts.pin(item) }
+            pinning -= item
+            if (!ok) {
+                _notices.trySend(Notice.SHORTCUT_NOT_PLACED)
+                updateSlots { slots -> slots.items.filterValues { it == item }.keys.fold(slots, HomeSlots::clear) }
+            }
+            pinnedReads.trySend(Unit)
+        }
+    }
+
+    /** Heftet [item] im Hintergrund ab, wenn es dann auf keinem Platz mehr liegt (etwa gleich zurückgelegt). */
+    private fun unpinLater(item: HomeItem.Shortcut) {
+        viewModelScope.launch(pinWork) {
+            if (_slots.value?.shortcuts?.contains(item) != true) appShortcuts.unpin(item)
+        }
     }
 
     /** Startet die Verknüpfung [shortcut] und schließt alles; `false`, wenn das System ablehnt. */
@@ -923,13 +1112,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return ok
     }
 
-    /** Ändert die Plätze und schreibt [slots]; erst nachdem die Plätze gelesen sind, sonst ändert sich nichts. */
-    private fun updateSlots(vararg slots: HomeSlot, change: (HomeSlots) -> HomeSlots) {
+    /**
+     * Ändert die Plätze und schreibt sie; erst nachdem die Plätze gelesen sind, sonst ändert sich nichts. Verknüpfungen,
+     * die danach auf keinem Platz mehr liegen, heftet Atrium ab ([HomeSlots.droppedShortcuts]).
+     */
+    private fun updateSlots(change: (HomeSlots) -> HomeSlots) {
         val current = _slots.value ?: return
         val next = change(current)
         if (next == current) return
         _slots.value = next
-        homeStore.write(slots.associateWith { next[it] })
+        homeStore.write(next)
+        current.droppedShortcuts(next).forEach(::unpinLater)
     }
 
     /** Startet [app] und schließt das Menü; `false`, wenn das System ablehnt. */
@@ -1139,7 +1332,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val given = handedOver
         if (given != null && given != last) areaStore.writeDetached(last)
         stopWatching()
+        stopWatchingShortcuts()
         reloads.close()
+        pinnedReads.close()
+        _notices.close()
         calendarReads.close()
         calendarListReads.close()
     }
@@ -1149,7 +1345,35 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
         /** Jetzt in [zone], auf die Minute: Uhrzeit jedes Mal neu vom System, nichts zwischengespeichert. */
         fun currentMinute(zone: ZoneId): ZonedDateTime = ZonedDateTime.now(zone).truncatedTo(ChronoUnit.MINUTES)
+
+        /** Löst [slots] auf: Apps gegen [apps], Verknüpfungen gegen [pinned]; was fehlt, zeigt der Platz leer. */
+        fun resolveHome(
+            slots: HomeSlots,
+            apps: List<InstalledApp>,
+            pinned: Map<HomeItem.Shortcut, AppShortcut>,
+        ): HomeApps<HomeTile> {
+            val byKey = apps.associateBy { it.entry.key }
+            val bySerial by lazy(LazyThreadSafetyMode.NONE) { apps.associateBy { it.entry.key.userSerial } }
+            return slots.resolve { item ->
+                when (item) {
+                    is HomeItem.App -> byKey[item.key]?.let(HomeTile::App)
+                    is HomeItem.Shortcut -> pinned[item]?.let { tileOf(it, bySerial) }
+                }
+            }
+        }
+
+        /** [shortcut] als Inhalt eines Platzes; Profil und Pause wie bei den Apps desselben Profils ([bySerial]). */
+        fun tileOf(shortcut: AppShortcut, bySerial: Map<Long, InstalledApp>): HomeTile.Shortcut {
+            val app = bySerial[shortcut.item.userSerial]
+            return HomeTile.Shortcut(shortcut, app?.entry?.profile ?: ProfileKind.MAIN, app?.paused == true)
+        }
     }
+}
+
+/** Hinweis des ViewModels, den die Oberfläche als Toast zeigt ([LauncherViewModel.notices]). */
+enum class Notice {
+    /** Eine Verknüpfung ließ sich nicht auf die Startseite legen (Schritt 17). */
+    SHORTCUT_NOT_PLACED,
 }
 
 /**

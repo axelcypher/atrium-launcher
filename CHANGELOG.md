@@ -5,6 +5,14 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+- Verknüpfungen auf der Startseite (Schritt 17, wie in Nova): „Zum Startbildschirm hinzufügen“ in einer anderen App
+  (etwa Chrome, Kontakte, Maps) lässt einen Platz wählen, der Hinweis zeigt Symbol und Name der Verknüpfung; Tippen auf
+  einen Platz legt sie ab, Zurück lehnt ab. Auch Verknüpfungen aus dem Popup einer App lassen sich nach langem Drücken
+  auf einen Platz ziehen (für TalkBack: „Auf die Startseite“). Auf der Startseite zeigt eine Verknüpfung ihr weißes
+  Symbol; Tippen startet sie, langes Drücken öffnet ein Popup mit „Vom Platz entfernen“, Ziehen verschiebt sie wie eine
+  App. Das geht nur, solange Atrium Standard-Startbildschirm ist; eine entfernte oder deaktivierte Verknüpfung lässt
+  ihren Platz leer aussehen. Die Plätze werden jetzt in einem neuen Format gespeichert; die bisherige Belegung wird
+  unverändert übernommen.
 - Gesten (Schritt 19, wie in Nova): Nach unten wischen auf der Startseite öffnet die Benachrichtigungen, Doppeltippen
   auf eine freie Stelle sperrt den Bildschirm. Beides lässt sich in den Einstellungen im neuen Abschnitt „Gesten“
   ausschalten (Standard an); dort steht auch, ob die Bedienungshilfe „Atrium-Gesten“ an ist, mit Sprung in die

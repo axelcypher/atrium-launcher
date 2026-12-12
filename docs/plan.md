@@ -102,6 +102,13 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   jetzt „Vom Platz entfernen“. Nach „Deinstallieren“ bleibt das App-Menü offen, nach dem Ziehen aus dem App-Menü ist
   es zu, auch wenn die App auf keinem Platz landet. Seit Review 1 (8.9, R6) schließen Drehen und eine Änderung der
   Tastatur ein offenes Popup, statt es neu an die App zu legen.
+- Verknüpfungen auf der Startseite (Schritt 17): Eine Verknüpfung auf einem Platz zeigt wie die Apps nach Entwurf A
+  nur ihr weißes Symbol, ihren kurzen Namen nicht sichtbar (Bedienungshilfen, Titel ihres Popups und Hinweis „Platz
+  wählen“ nennen ihn; ohne Symbol steht das Kürzel des Namens). Ein sichtbarer Name bräuchte neue Maße für Dock und
+  Schnellzugriffe; ob er kommt, entscheidet der Auftraggeber. Langes Drücken auf eine Verknüpfung im Popup ohne Ziehen
+  bewirkt nichts (Haptik). Eine Anfrage einer anderen App wird beim Tippen auf einen Platz angenommen (`accept`), nicht
+  schon beim Erscheinen. Verknüpfungen aus einer Sicherung (Schritt 13) sind auf einem anderen Gerät nicht angeheftet
+  und sehen leer aus, bis man sie neu ablegt.
 
 ## Schritte
 
@@ -123,7 +130,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 14 | [Bereiche verwalten](steps/14-bereiche-verwalten.md) | Reihenfolge (auch „Geschäftlich“), umbenennen, löschen, Symbol je Bereich aus Whicons oder einer App; in den Einstellungen und per langem Drücken im App-Menü | 03, 04, 08 | bestanden (9.0) |
 | 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | bestanden (9.0) |
 | 16 | [Langes Drücken auf Apps](steps/16-app-langdruck.md) | Menü wie in Nova: Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, auf die Startseite legen (Menü und Ziehen), dasselbe Menü auf der Startseite | 12, 14 | bestanden (8.9) |
-| 17 | [Verknüpfungen auf der Startseite](steps/17-angeheftete-verknuepfungen.md) | Verknüpfungen, die andere Apps anheften (`CONFIRM_PIN_SHORTCUT`), und aus dem Popup auf Plätze der Startseite; Plätze tragen `HomeItem` | 16 | in Arbeit |
+| 17 | [Verknüpfungen auf der Startseite](steps/17-angeheftete-verknuepfungen.md) | Verknüpfungen, die andere Apps anheften (`CONFIRM_PIN_SHORTCUT`), und aus dem Popup auf Plätze der Startseite; Plätze tragen `HomeItem` | 16 | Review |
 | 18 | [Ordner](steps/18-ordner.md) | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 13, 14, 16, 17 | offen |
 | 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | bestanden (8.9) |
 | 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | bestanden (9.0) |

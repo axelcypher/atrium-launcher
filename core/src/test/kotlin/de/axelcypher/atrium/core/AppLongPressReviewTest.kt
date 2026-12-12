@@ -102,7 +102,7 @@ class AppLongPressReviewTest {
             val home = slots.resolve(present) { it }
             val app = present.firstOrNull() ?: return@repeat
             HomeSlot.ALL.forEach { slot ->
-                assertEquals(slots.set(slot, app).resolve(present) { it }, home.placed(slot, app, app))
+                assertEquals(slots.set(slot, app).resolve(present) { it }, home.placed(slot, HomeItem.App(app), app))
             }
         }
     }

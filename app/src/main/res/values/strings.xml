@@ -30,6 +30,9 @@
     <string name="app_menu_uninstall">Deinstallieren</string>
     <string name="app_menu_open">Menü öffnen</string>
     <string name="shortcut_failed">Die Verknüpfung lässt sich gerade nicht öffnen</string>
+    <!-- Schritt 17: Verknüpfungen auf der Startseite. -->
+    <string name="shortcut_place_failed">Die Verknüpfung lässt sich gerade nicht auf die Startseite legen</string>
+    <string name="shortcut_unnamed">(Ohne Namen)</string>
     <string name="area_current">Aktueller Bereich</string>
     <string name="area_new">Neuer Bereich …</string>
     <string name="area_new_title">Neuer Bereich</string>

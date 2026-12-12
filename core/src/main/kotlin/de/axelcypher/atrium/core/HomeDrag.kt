@@ -92,17 +92,18 @@ public data class AppDrag(
 }
 
 /**
- * Abgelegte App, die die Startseite sofort zeigt (Schritt 16), wie [PendingMove] für das Verschieben: Bis die neue
- * Belegung aus dem ViewModel ankommt, zeigt [shown] den Stand [before] schon mit [app] auf [slot] ([HomeApps.placed]);
- * jeder neue Stand (eine neue Instanz) ersetzt die Vorschau.
+ * Abgelegte App oder Verknüpfung, die die Startseite sofort zeigt (Schritt 16, seit Schritt 17 jeder [HomeItem]), wie
+ * [PendingMove] für das Verschieben: Bis die neue Belegung aus dem ViewModel ankommt, zeigt [shown] den Stand [before]
+ * schon mit [tile] (Inhalt [item]) auf [slot] ([HomeApps.placed]); jeder neue Stand (eine neue Instanz) ersetzt die
+ * Vorschau.
  */
 public class PendingPlace<T>(
     private val before: HomeApps<T>,
     public val slot: HomeSlot,
-    public val key: AppKey,
-    public val app: T,
+    public val item: HomeItem,
+    public val tile: T,
 ) {
-    /** Was die Plätze zeigen: [home] mit der abgelegten App, solange es noch der Stand [before] ist, sonst [home]. */
+    /** Was die Plätze zeigen: [home] mit dem abgelegten Inhalt, solange es noch der Stand [before] ist, sonst [home]. */
     public fun shown(home: HomeApps<T>?): HomeApps<T>? =
-        if (home != null && home === before) home.placed(slot, key, app) else home
+        if (home != null && home === before) home.placed(slot, item, tile) else home
 }

@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import de.axelcypher.atrium.apps.AppShortcut
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarSource
@@ -144,8 +145,8 @@ class MainActivity : ComponentActivity() {
         override fun moveSlot(from: HomeSlot, to: HomeSlot) = model.moveSlot(from, to)
         override fun openAppPopup(app: InstalledApp, anchor: androidx.compose.ui.geometry.Rect) = model.openAppPopup(app, anchor)
         override fun closeAppPopup() = model.closeAppPopup()
-        override fun startPlacing(app: InstalledApp) = model.startPlacing(app)
-        override fun placeApp(app: InstalledApp, slot: HomeSlot) = model.placeApp(app, slot)
+        override fun startPlacing(tile: HomeTile) = model.startPlacing(tile)
+        override fun place(tile: HomeTile, slot: HomeSlot): Boolean = model.place(tile, slot)
 
         override fun startShortcut(shortcut: AppShortcut, bounds: Rect?) {
             if (!model.startShortcut(shortcut, bounds)) toast(getString(R.string.shortcut_failed))
@@ -282,6 +283,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // Hinweise des ViewModels (Schritt 17: Verknüpfung nicht ablegbar), nur solange Atrium zu sehen ist.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.notices.collect { notice ->
+                    when (notice) {
+                        Notice.SHORTCUT_NOT_PLACED -> toast(getString(R.string.shortcut_place_failed))
+                    }
+                }
+            }
+        }
+        // Anfrage einer anderen App, eine Verknüpfung abzulegen (Schritt 17), als Startgrund: nur beim ersten Aufbau, nicht
+        // nach einem Neuaufbau mit demselben Intent.
+        if (savedInstanceState == null) placeShortcutFrom(intent)
         setContent {
             val menu by model.menu.collectAsStateWithLifecycle()
             val areas by model.areas.collectAsStateWithLifecycle()
@@ -377,6 +391,15 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // Home-Taste, während Atrium schon vorn ist: zurück zum leeren Startbildschirm.
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) model.goHome()
+        placeShortcutFrom(intent)
+    }
+
+    /**
+     * Anfrage einer anderen App, eine Verknüpfung auf die Startseite zu legen, weitergereicht von [PinShortcutActivity]
+     * (Schritt 17): Die Startseite lässt einen Platz wählen. Das ViewModel prüft die Anfrage selbst noch einmal.
+     */
+    private fun placeShortcutFrom(intent: Intent) {
+        if (intent.action == PinShortcutActivity.ACTION_PLACE_SHORTCUT) model.startPinRequest(intent)
     }
 
     override fun onStart() {
@@ -396,6 +419,9 @@ class MainActivity : ComponentActivity() {
         // liest sie einmal, ohne Zugriff meldet sie „keine Karte“.
         model.refreshNotificationAccess()
         media.start()
+        // Verknüpfungen der Plätze (Schritt 17): Ist Atrium inzwischen Standard-Startbildschirm oder ein Profil wieder
+        // aktiv, erscheinen sie; andere Änderungen meldet das System.
+        model.refreshShortcuts()
         // Auto-Update (Schritt 11): prüft, wenn fällig; eine bereite APK installiert es erst nach onStop.
         AtriumUpdates.onStart(this)
     }

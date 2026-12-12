@@ -68,6 +68,8 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 | „Kalender freigeben“ | an der Stelle der Listen (unten, 16 über dem Dock) eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
 | Ziehen eines Symbols | angehobenes Symbol so groß wie auf seinem Platz, mit Schatten und Punkt, folgt dem Finger; der eigene Platz bleibt so lange leer |
 | Hervorhebung beim Ziehen | Platz unter dem Finger (auch der eigene): Fläche Weiß 16 %, Ecken 14, so groß wie der Knopf (wie der gewählte Knopf der Leiste) |
+| Verknüpfung auf einem Platz | Schritt 17: ihr Symbol weiß (Stufen 2–3 aus „Symbole“) in der Größe eines App-Symbols (32 bzw. 44) mit demselben Schatten, ohne Symbol das Kürzel ihres Namens; kein Name, kein Punkt; pausiertes Profil 40 % deckend |
+| „Platz wählen“ mit Verknüpfung | Schritt 17: im Hinweis oben Symbol 24 und Name 15 sp in einer Zeile (10 Abstand, „…“, höchstens 280 breit), darunter 4 Abstand und „Platz wählen“ 13 sp gedämpft |
 
 **Punkte und Musik-Karte** (Schritt 07; Maße in dp bzw. sp):
 
@@ -135,7 +137,9 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   „Deinstallieren“. Ohne Verknüpfungen (oder wenn Atrium nicht Standard-Startbildschirm ist) fehlen Block und Linie.
   Zieht der Finger danach weiter, schließt das Popup, das App-Menü blendet aus und die App hängt in Dock-Größe am
   Finger über der Startseite; der Platz darunter ist hervorgehoben wie beim Ziehen auf der Startseite. In „Versteckte
-  Apps“ bleibt das kleine Menü mit nur „Wieder zeigen“.
+  Apps“ bleibt das kleine Menü mit nur „Wieder zeigen“. Langes Drücken auf eine Verknüpfung im Popup (Schritt 17, wie
+  in Launcher3) gibt Haptik; zieht der Finger weiter, verschwinden Popup und App-Menü, und die Verknüpfung hängt wie
+  eine App am Finger. Für Bedienungshilfen trägt jede Verknüpfung die Aktion „Auf die Startseite“ (Platz wählen).
 - **Popup einer App** (Schritt 16): Fläche `AtriumColors.Sheet` mit Ecken 20, 240 breit (schmaler nur, wenn der
   Bildschirm es verlangt), 8 innen oben und unten. Es steht 8 über der App, passt es dort nicht, 8 darunter, und hält
   8 Abstand zum Rand der sicheren Fläche; ist es auch so zu hoch, scrollt es. Waagerecht beginnt es links an der App,
@@ -188,7 +192,11 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   sähe wie ein Kasten aus); gibt es keine, kommt „Die Uhr lässt sich gerade nicht öffnen“. Das Datum reagiert nicht auf
   Tippen; für Bedienungshilfen trägt es die Aktion „Uhr öffnen“, weil die Uhrzeit selbst stumm ist (Schritt 12).
 - **Plätze:** Leere Plätze zeigen ein schwaches „+“, damit man sie zum Belegen findet; fehlt die App eines Platzes,
-  sieht er ebenso leer aus. Langes Drücken öffnet am Platz das Popup wie im App-Menü (Schritt 16): auf einem belegten
+  sieht er ebenso leer aus, ebenso eine Verknüpfung, die entfernt oder deaktiviert ist (oder solange Atrium nicht
+  Standard-Startbildschirm ist). Eine Verknüpfung (Schritt 17) sieht aus wie eine App: weißes Symbol ohne Namen
+  (Entwurf A zeigt auch bei Apps keine Namen); Tippen startet sie, langes Drücken öffnet ihr Popup mit ihrem Namen als
+  Titel und nur „Vom Platz entfernen“, Ziehen verschiebt sie wie eine App. Für Bedienungshilfen heißt sie wie ihr
+  Name (mit „Arbeit“ oder „Klon“). Langes Drücken öffnet am Platz das Popup wie im App-Menü (Schritt 16): auf einem belegten
   Platz die Verknüpfungen, „App-Info“, „Vom Platz entfernen“ und „Deinstallieren“, auf einem leeren (oder dessen App
   fehlt) „App wählen …“ und, wenn er belegt ist, „Vom Platz entfernen“ (bis Schritt 16 „Leeren“). Auf einem belegten
   Platz hebt langes Drücken zugleich das Symbol an (Haptik); zieht der Finger weiter, schließt das Popup. Ziehen
@@ -202,7 +210,11 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 - **Platz wählen** (Schritt 16, „Auf die Startseite“): Alle Plätze sind hervorgehoben wie der Platz unter dem Finger
   beim Ziehen, in der Mitte steht „Platz wählen“ (15 sp auf `AtriumColors.Sheet`, Ecken wie die Hervorhebung, 20 innen
   links und rechts, 12 oben und unten). Tippen auf einen Platz legt die App ab, für Bedienungshilfen „Hier ablegen“;
-  Zurück, Home, Wischen nach oben, Tippen auf Uhr oder Termine und langes Drücken neben die Plätze brechen ab.
+  Zurück, Home, Wischen nach oben, Tippen auf Uhr oder Termine und langes Drücken neben die Plätze brechen ab. Für eine
+  Verknüpfung (Schritt 17: aus dem Popup oder wenn eine andere App eine auf die Startseite legen will) steht im Hinweis
+  oben, was abgelegt wird (Symbol und Name, Maße in der Tabelle); bei der Anfrage einer anderen App nimmt Tippen sie an,
+  Abbrechen lehnt sie ab. Lässt sie sich nicht ablegen, kommt „Die Verknüpfung lässt sich gerade nicht auf die
+  Startseite legen“.
 - **Gesten** (Schritt 19, wie in Nova): Wischen nach unten öffnet das Benachrichtigungsfeld (dieselbe Strecke wie nach
   oben, ebenso überall auf der Startseite), Doppeltippen auf eine freie Stelle sperrt den Bildschirm; frei ist, was
   selbst nicht auf Tippen reagiert, auch das Datum. Tippen auf Plätze, Uhr und Termine wirkt wie bisher sofort, langes

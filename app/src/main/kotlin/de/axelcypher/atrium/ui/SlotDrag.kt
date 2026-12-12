@@ -20,13 +20,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
+import de.axelcypher.atrium.apps.AppShortcut
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.core.AppDrag
-import de.axelcypher.atrium.core.AppKey
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeDrag
 import de.axelcypher.atrium.core.HomeDrop
+import de.axelcypher.atrium.core.HomeItem
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.PendingMove
 import de.axelcypher.atrium.core.PendingPlace
@@ -38,14 +40,15 @@ import de.axelcypher.atrium.core.PendingPlace
  * nimmt die Startseite keine Aktion an ([HomeDragActions]), auch nicht von einem zweiten Finger. Nach dem Loslassen
  * zeigen die Plätze die Verschiebung sofort ([shown]), nicht erst, wenn die neue Belegung aus dem ViewModel ankommt.
  *
- * Seit Schritt 16 ebenso eine App, die aus dem App-Menü auf die Startseite gezogen wird ([incomingApp], [incoming]):
- * Das App-Menü ist dann ausgeblendet ([menuHidden]) und nimmt außer dem ziehenden Finger nichts an
- * ([blocksMenuTouch]), die Plätze sind die Ziele, Ablegen zeigt die Startseite sofort.
+ * Seit Schritt 16 ebenso eine App, die aus dem App-Menü auf die Startseite gezogen wird ([incomingTile], [incoming]),
+ * seit Schritt 17 auch eine Verknüpfung aus dem Popup einer App: Das App-Menü ist dann ausgeblendet ([menuHidden]) und
+ * nimmt außer dem ziehenden Finger nichts an ([blocksMenuTouch]), die Plätze sind die Ziele, Ablegen zeigt die
+ * Startseite sofort.
  *
- * [A] ist die App (in der Oberfläche `InstalledApp`, in Tests ein einfacher Typ), [keyOf] ihr Schlüssel.
+ * [A] ist der Inhalt eines Platzes (in der Oberfläche [HomeTile], in Tests ein einfacher Typ), [keyOf] sein Verweis.
  */
 @Stable
-class SlotDragState<A : Any>(private val keyOf: (A) -> AppKey) {
+class SlotDragState<A : Any>(private val keyOf: (A) -> HomeItem) {
     /** Lage der Plätze, von jedem Platz bei jeder Platzierung gemeldet ([place]); nur beim Ziehen gelesen. */
     private val bounds = HashMap<HomeSlot, Rect>()
 
@@ -60,11 +63,14 @@ class SlotDragState<A : Any>(private val keyOf: (A) -> AppKey) {
     /** Platz, dessen Symbol angehoben ist; ändert sich nur zu Beginn und am Ende (die Plätze zeichnen nur dann neu). */
     val lifted: HomeSlot? by derivedStateOf { drag?.from }
 
-    /** App, die aus dem App-Menü auf die Startseite gezogen wird (Schritt 16); ändert sich nur zu Beginn und am Ende. */
-    var incomingApp: A? by mutableStateOf(null)
+    /**
+     * App oder Verknüpfung, die aus dem App-Menü oder einem Popup auf die Startseite gezogen wird (Schritte 16 und 17);
+     * ändert sich nur zu Beginn und am Ende.
+     */
+    var incomingTile: A? by mutableStateOf(null)
         private set
 
-    /** Finger, der die App aus dem App-Menü zieht; nur er erreicht das ausgeblendete App-Menü ([blocksMenuTouch]). */
+    /** Finger, der aus dem App-Menü zieht; nur er erreicht das ausgeblendete App-Menü ([blocksMenuTouch]). */
     private var incomingPointer: PointerId? = null
 
     /** Lage des Fingers beim Ziehen aus dem App-Menü ([AppDrag]); `null`, solange keine App von dort gezogen wird. */
@@ -90,7 +96,7 @@ class SlotDragState<A : Any>(private val keyOf: (A) -> AppKey) {
     /** Zuletzt ausgelöste Verschiebung, bis ein neuer Stand der Plätze ankommt ([PendingMove]). */
     private var pending: PendingMove? by mutableStateOf(null)
 
-    /** Zuletzt abgelegte App, bis ein neuer Stand der Plätze ankommt ([PendingPlace], Schritt 16). */
+    /** Zuletzt abgelegte App oder Verknüpfung, bis ein neuer Stand der Plätze ankommt ([PendingPlace], Schritt 16). */
     private var pendingPlace: PendingPlace<A>? by mutableStateOf(null)
 
     /** Zeigt die Verschiebung von [from] nach [to] auf dem Stand [before] sofort, bis ein neuer Stand ankommt. */
@@ -99,9 +105,9 @@ class SlotDragState<A : Any>(private val keyOf: (A) -> AppKey) {
         pendingPlace = null
     }
 
-    /** Zeigt [app] auf [slot] auf dem Stand [before] sofort, bis ein neuer Stand ankommt. */
-    fun placed(before: HomeApps<A>?, slot: HomeSlot, app: A) {
-        pendingPlace = before?.let { PendingPlace(it, slot, keyOf(app), app) }
+    /** Zeigt [tile] auf [slot] auf dem Stand [before] sofort, bis ein neuer Stand ankommt. */
+    fun placed(before: HomeApps<A>?, slot: HomeSlot, tile: A) {
+        pendingPlace = before?.let { PendingPlace(it, slot, keyOf(tile), tile) }
         pending = null
     }
 
@@ -143,27 +149,27 @@ class SlotDragState<A : Any>(private val keyOf: (A) -> AppKey) {
     }
 
     /**
-     * Beginnt das Ziehen von [app] aus dem App-Menü mit dem Finger [pointer] und blendet das App-Menü aus; `false`, wenn
-     * schon etwas gezogen wird.
+     * Beginnt das Ziehen von [tile] mit dem Finger [pointer] und blendet das App-Menü aus, wenn es offen ist ([hideMenu];
+     * aus dem Popup eines Platzes ist es zu); `false`, wenn schon etwas gezogen wird.
      */
-    fun startIncoming(app: A, drag: AppDrag, pointer: PointerId): Boolean {
+    fun startIncoming(tile: A, drag: AppDrag, pointer: PointerId, hideMenu: Boolean = true): Boolean {
         if (active) return false
-        incomingApp = app
+        incomingTile = tile
         incoming = drag
         incomingPointer = pointer
-        menuHidden = true
+        if (hideMenu) menuHidden = true
         return true
     }
 
-    /** Neue Lage des Fingers für die App aus dem App-Menü. */
+    /** Neue Lage des Fingers für das, was auf die Startseite gezogen wird. */
     fun moveIncoming(drag: AppDrag) {
         if (incoming != null) incoming = drag
     }
 
-    /** Ende des Ziehens aus dem App-Menü (Loslassen oder Abbruch); das App-Menü bleibt ausgeblendet ([menuHidden]). */
+    /** Ende des Ziehens aus App-Menü oder Popup (Loslassen oder Abbruch); das App-Menü bleibt ausgeblendet ([menuHidden]). */
     fun endIncoming() {
         incoming = null
-        incomingApp = null
+        incomingTile = null
         incomingPointer = null
     }
 
@@ -217,7 +223,7 @@ internal fun Modifier.blockWhileHidden(state: SlotDragState<*>): Modifier = poin
  */
 internal fun Modifier.slotDrag(
     slot: HomeSlot,
-    state: SlotDragState<InstalledApp>,
+    state: SlotDragState<HomeTile>,
     position: RowPosition,
     haptics: HapticFeedback,
     actions: LauncherActions,
@@ -283,14 +289,15 @@ internal fun Modifier.slotDrag(
  * einem anderen Platz; ebenso öffnet kein zweites Popup ([openAppPopup]). Das Ziehen selbst endet vor seiner Folge
  * ([slotDrag]), die deshalb durchkommt. Verschieben zeigt
  * die neue Belegung sofort ([SlotDragState.moved] auf dem Stand [home]), ebenso Ablegen ([SlotDragState.placed],
- * Schritt 16). Wählt die Startseite gerade einen Platz für eine App ([placing], „Auf die Startseite“), bricht jede
- * dieser Berührungen außerhalb der Plätze das Wählen ab, statt etwas zu öffnen. Alles andere reicht es an [actions] weiter.
+ * Schritt 16; nur wenn es angenommen wurde). Wählt die Startseite gerade einen Platz ([placing], „Auf die Startseite“),
+ * bricht jede dieser Berührungen außerhalb der Plätze das Wählen ab, statt etwas zu öffnen; ebenso das Tippen auf eine
+ * Verknüpfung (Schritt 17). Alles andere reicht es an [actions] weiter.
  */
 internal class HomeDragActions(
     private val actions: LauncherActions,
-    private val drag: SlotDragState<InstalledApp>,
+    private val drag: SlotDragState<HomeTile>,
     private val placing: () -> Boolean,
-    private val home: () -> HomeApps<InstalledApp>?,
+    private val home: () -> HomeApps<HomeTile>?,
 ) : LauncherActions by actions {
     /** Führt [action] nur aus, solange kein Symbol angehoben ist. */
     private inline fun unlessDragging(action: () -> Unit) {
@@ -313,6 +320,9 @@ internal class HomeDragActions(
     override fun launch(app: InstalledApp, bounds: android.graphics.Rect?) =
         unlessBusy { actions.launch(app, bounds) }
 
+    override fun startShortcut(shortcut: AppShortcut, bounds: android.graphics.Rect?) =
+        unlessBusy { actions.startShortcut(shortcut, bounds) }
+
     override fun openEvent(event: CalendarEvent) = unlessBusy { actions.openEvent(event) }
 
     override fun openClock() = unlessBusy { actions.openClock() }
@@ -324,21 +334,24 @@ internal class HomeDragActions(
         actions.moveSlot(from, to)
     }
 
-    override fun placeApp(app: InstalledApp, slot: HomeSlot) = unlessDragging {
-        drag.placed(home(), slot, app)
-        actions.placeApp(app, slot)
+    override fun place(tile: HomeTile, slot: HomeSlot): Boolean {
+        if (drag.active) return false
+        val before = home()
+        return actions.place(tile, slot).also { placed -> if (placed) drag.placed(before, slot, tile) }
     }
 }
 
 /**
  * Langes Drücken auf eine App im App-Menü (Schritt 16, docs/architecture.md, „App-Menü“): öffnet ihr Popup, Ziehen legt
- * sie auf die Startseite ([appHold]). [actions] sind die [HomeDragActions] der Startseite, damit das Ablegen sofort zu
- * sehen ist.
+ * sie auf die Startseite ([appHold]); ebenso Ziehen einer Verknüpfung aus einem Popup (Schritt 17, [tileHold]). [actions]
+ * sind die [HomeDragActions] der Startseite, damit das Ablegen sofort zu sehen ist; [menuOpen] sagt, ob das App-Menü
+ * offen ist (nur dann blendet es beim Ziehen aus).
  */
 @Stable
 class AppHold internal constructor(
-    private val state: SlotDragState<InstalledApp>,
+    private val state: SlotDragState<HomeTile>,
     private val actions: LauncherActions,
+    private val menuOpen: () -> Boolean,
 ) {
     /** Öffnet das Popup von [app] an [anchor] (Lage der App in der Wurzel). */
     fun open(app: InstalledApp, anchor: Rect) = actions.openAppPopup(app, anchor)
@@ -347,51 +360,63 @@ class AppHold internal constructor(
     fun slotAt(point: Offset): HomeSlot? = state.slotAt(point)
 
     /**
-     * Der Finger [pointer] hat die Touch-Schwelle überschritten: Das Popup schließt, [app] hängt am Finger, das Menü
-     * blendet aus und nimmt nur noch diesen Finger an.
+     * Der Finger [pointer] hat die Touch-Schwelle überschritten: [tile] hängt am Finger, ein offenes App-Menü blendet aus
+     * und nimmt nur noch diesen Finger an. Bei einer App schließt ihr Popup; bei einer Verknüpfung bleibt es, denn ihre
+     * Zeile darin misst die Berührung weiter (`LauncherScreen` blendet es so lange aus).
      */
-    fun start(app: InstalledApp, drag: AppDrag, pointer: PointerId): Boolean {
-        actions.closeAppPopup()
-        return state.startIncoming(app, drag, pointer)
+    fun start(tile: HomeTile, drag: AppDrag, pointer: PointerId): Boolean {
+        if (tile is HomeTile.App) actions.closeAppPopup()
+        return state.startIncoming(tile, drag, pointer, hideMenu = menuOpen())
     }
 
     fun move(drag: AppDrag) = state.moveIncoming(drag)
 
     /**
-     * Loslassen: legt [app] auf [slot] (ein belegter Platz wird ersetzt), ohne Platz ändert sich nichts; danach ist das
-     * App-Menü zu. Erst endet das Ziehen, sonst nähmen die Aktionen das Ablegen nicht an.
+     * Loslassen: legt [tile] auf [slot] (ein belegter Platz wird ersetzt), ohne Platz ändert sich nichts; danach sind
+     * App-Menü und Popup zu. Erst endet das Ziehen, sonst nähmen die Aktionen das Ablegen nicht an.
      */
-    fun drop(app: InstalledApp, slot: HomeSlot?) {
+    fun drop(tile: HomeTile, slot: HomeSlot?) {
         state.endIncoming()
-        if (slot != null) actions.placeApp(app, slot)
+        if (slot != null) actions.place(tile, slot)
         actions.goHome()
     }
 
-    /** Abbruch mitten im Ziehen (die Zeile verschwindet): nichts ändert sich, das ausgeblendete App-Menü schließt. */
+    /** Abbruch mitten im Ziehen (die Zeile verschwindet): nichts ändert sich, App-Menü und Popup schließen. */
     fun cancel() {
-        if (state.incomingApp == null) return
+        if (state.incomingTile == null) return
         state.endIncoming()
         actions.goHome()
     }
+
+    /** „Auf die Startseite“ an einer Verknüpfung im Popup (Aktion der Bedienungshilfen): Platz wählen für [tile]. */
+    fun startPlacing(tile: HomeTile) = actions.startPlacing(tile)
 
     /** Das App-Menü ist ganz geschlossen ([SlotDragState.menuClosed]). */
     fun menuClosed() = state.menuClosed()
 }
 
 /**
- * Langes Drücken auf [app] im App-Menü ([hold]): wartet die Zeit für langes Drücken ab, ohne etwas zu verbrauchen
- * (Tippen bleibt beim `clickable` dahinter, Scrollen bei der Liste), öffnet dann das Popup an der App (Haptik wie beim
- * Ziehen) und verbraucht jede Bewegung und das Loslassen. Über der Touch-Schwelle ([AppDrag]) schließt das Popup, das
- * App-Menü blendet aus und die App hängt am Finger über der Startseite; Loslassen über einem Platz legt sie dort ab,
- * anderswo ändert sich nichts. Ein vom System abgebrochenes Ziehen ändert ebenso nichts. [position] liefert die Lage
- * der Zeile, in der die Berührung gemessen wird.
+ * Langes Drücken auf [app] im App-Menü ([hold]): öffnet das Popup an der App, Ziehen legt sie auf die Startseite
+ * ([tileHold]).
  */
-internal fun Modifier.appHold(
-    app: InstalledApp,
+internal fun Modifier.appHold(app: InstalledApp, hold: AppHold, position: RowPosition, haptics: HapticFeedback): Modifier =
+    tileHold(HomeTile.App(app), hold, position, haptics) { hold.open(app, it) }
+
+/**
+ * Langes Drücken auf [tile] (App im App-Menü, Verknüpfung im Popup): wartet die Zeit für langes Drücken ab, ohne etwas
+ * zu verbrauchen (Tippen bleibt beim `clickable` dahinter, Scrollen bei der Liste), ruft dann [onLongPress] mit der Lage
+ * der Zeile (bei einer App: ihr Popup öffnen; Haptik wie beim Ziehen) und verbraucht jede Bewegung und das Loslassen.
+ * Über der Touch-Schwelle ([AppDrag]) hängt [tile] am Finger über der Startseite ([AppHold.start]); Loslassen über einem
+ * Platz legt es dort ab, anderswo ändert sich nichts. Ein vom System abgebrochenes Ziehen ändert ebenso nichts.
+ * [position] liefert die Lage der Zeile, in der die Berührung gemessen wird.
+ */
+internal fun Modifier.tileHold(
+    tile: HomeTile,
     hold: AppHold,
     position: RowPosition,
     haptics: HapticFeedback,
-): Modifier = pointerInput(app, hold) {
+    onLongPress: (Rect) -> Unit,
+): Modifier = pointerInput(tile, hold) {
     awaitEachGesture {
         val down = awaitFirstDown()
         var ended = false
@@ -407,7 +432,7 @@ internal fun Modifier.appHold(
         }
         val at = coordinates.localToRoot(currentEvent.changes.firstOrNull { it.id == down.id }?.position ?: down.position)
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        hold.open(app, coordinates.boundsInRoot())
+        onLongPress(coordinates.boundsInRoot())
         var drag = AppDrag(at.x, at.y)
         var started = false
         try {
@@ -416,7 +441,7 @@ internal fun Modifier.appHold(
                 val point = coordinates.localToRoot(change.position)
                 val wasDragging = drag.dragging
                 drag = drag.moveTo(point.x, point.y, viewConfiguration.touchSlop)
-                if (drag.dragging && !wasDragging) started = hold.start(app, drag, down.id)
+                if (drag.dragging && !wasDragging) started = hold.start(tile, drag, down.id)
                 if (change.pressed) {
                     change.consume()
                     if (started) hold.move(drag)
@@ -427,7 +452,7 @@ internal fun Modifier.appHold(
                 change.consume()
                 if (started) {
                     started = false
-                    hold.drop(app, target)
+                    hold.drop(tile, target)
                 }
                 break
             }

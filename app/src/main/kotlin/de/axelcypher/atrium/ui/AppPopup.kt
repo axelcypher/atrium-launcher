@@ -41,9 +41,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +56,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.AppShortcut
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.core.PopupPlacement
 import kotlin.math.roundToInt
 
@@ -71,7 +75,8 @@ private val POPUP_SHAPE = RoundedCornerShape(20.dp)
  * Popup nach langem Drücken auf eine App (Schritt 16, docs/architecture.md, „App-Menü“) über der ganzen Oberfläche: an
  * [anchor] (Lage der App bzw. des Platzes in der Wurzel, Pixel), darüber oder darunter je nach Platz und nie über den Rand
  * der sicheren Fläche ([PopupPlacement]); ist es zu hoch, scrollt es. Von oben nach unten die Verknüpfungen
- * ([shortcuts], Tippen startet sie über [onShortcut] mit der Lage der Zeile), eine Linie und die Einträge aus [items].
+ * ([shortcuts], Tippen startet sie über [onShortcut] mit der Lage der Zeile; langes Drücken und Ziehen legt sie über
+ * [hold] als [tileOf] auf die Startseite, Schritt 17), eine Linie und die Einträge aus [items].
  *
  * Eine Berührung daneben schließt es ([onDismiss], nur solange es [open] ist) und erreicht nichts darunter, ebenso eine
  * neue Fläche (Drehen, Tastatur, Fenstergröße): Die App läge dann woanders als [anchor]. Für
@@ -85,6 +90,8 @@ internal fun AppPopupLayer(
     shortcuts: List<AppShortcut>,
     open: Boolean,
     onShortcut: (AppShortcut, android.graphics.Rect?) -> Unit,
+    hold: AppHold,
+    tileOf: (AppShortcut) -> HomeTile,
     onDismiss: () -> Unit,
     items: @Composable ColumnScope.() -> Unit,
 ) {
@@ -145,7 +152,7 @@ internal fun AppPopupLayer(
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = 8.dp),
                 ) {
-                    shortcuts.forEach { ShortcutRow(it, onShortcut) }
+                    shortcuts.forEach { ShortcutRow(it, onShortcut, hold, tileOf) }
                     if (shortcuts.isNotEmpty()) {
                         Box(
                             Modifier
@@ -189,17 +196,38 @@ private class OpenedIn(var area: PopupPlacement.Box? = null)
 /**
  * Eine Verknüpfung im Popup: weißes Symbol (24; leer, wenn die Verknüpfung keins hat) und Name in einer Zeile,
  * mindestens 48 hoch, Text wie die Einträge darunter. Symbol und Name kommen zusammen an. Tippen startet sie mit der Lage
- * der Zeile auf dem Bildschirm.
+ * der Zeile auf dem Bildschirm. Langes Drücken und Ziehen legt sie als [tileOf] auf einen Platz der Startseite
+ * ([tileHold], Schritt 17; das Popup bleibt dabei ausgeblendet offen); Bedienungshilfen bekommen dafür die Aktion „Auf
+ * die Startseite“, die einen Platz wählen lässt.
  */
 @Composable
-private fun ShortcutRow(shortcut: AppShortcut, onStart: (AppShortcut, android.graphics.Rect?) -> Unit) {
+private fun ShortcutRow(
+    shortcut: AppShortcut,
+    onStart: (AppShortcut, android.graphics.Rect?) -> Unit,
+    hold: AppHold,
+    tileOf: (AppShortcut) -> HomeTile,
+) {
     val position = remember { RowPosition() }
+    val haptics = LocalHapticFeedback.current
+    val homeLabel = stringResource(R.string.app_menu_home)
+    val toHome = remember(shortcut, hold, tileOf, homeLabel) {
+        listOf(
+            CustomAccessibilityAction(homeLabel) {
+                hold.startPlacing(tileOf(shortcut))
+                true
+            },
+        )
+    }
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .onGloballyPositioned { position.coordinates = it }
+            // Tippen über clickable; langes Drücken und Ziehen über tileHold, das dahinter steht und die Berührung deshalb
+            // zuerst bekommt (wie appHold im App-Menü).
             .clickable { onStart(shortcut, position.screenBounds()) }
+            .tileHold(tileOf(shortcut), hold, position, haptics) {}
+            .semantics { customActions = toHome }
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

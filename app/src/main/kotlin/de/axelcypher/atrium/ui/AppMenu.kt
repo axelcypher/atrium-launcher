@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.Areas
@@ -461,7 +462,7 @@ internal fun AppActions(
                 text = { Text(stringResource(R.string.app_menu_home)) },
                 onClick = {
                     dismiss()
-                    actions.startPlacing(app)
+                    actions.startPlacing(HomeTile.App(app))
                 },
             )
         } else {

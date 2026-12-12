@@ -56,6 +56,7 @@ import de.axelcypher.atrium.IconPickerTarget
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.AppPopup
 import de.axelcypher.atrium.apps.AppShortcut
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.apps.PopupShortcuts
 import de.axelcypher.atrium.calendar.CalendarEvent
@@ -77,6 +78,7 @@ import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
+import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.core.UpdateStatus
 import de.axelcypher.atrium.core.actionableVersion
@@ -115,8 +117,8 @@ data class LauncherState(
     val now: LocalDateTime,
     /** 24-Stunden-Einstellung des Systems, für das Vorlesen der Uhrzeit. */
     val use24Hour: Boolean,
-    /** Plätze der Startseite mit ihren Apps; `null`, bis Plätze und App-Liste geladen sind. */
-    val home: HomeApps<InstalledApp>?,
+    /** Plätze der Startseite mit Apps und Verknüpfungen; `null`, bis Plätze, App-Liste und Verknüpfungen geladen sind. */
+    val home: HomeApps<HomeTile>?,
     /** Platz, dessen Popup offen ist (langes Drücken, Schritt 16). */
     val slotMenu: HomeSlot?,
     /** Platz, für den die Auswahl-Liste offen ist. */
@@ -159,8 +161,8 @@ data class LauncherState(
     val appPopup: AppPopup?,
     /** Verknüpfungen der App des offenen Popups; gezeigt nur, wenn sie zu ihr gehören. */
     val popupShortcuts: PopupShortcuts,
-    /** App, für die die Startseite einen Platz wählen lässt („Auf die Startseite“, Schritt 16). */
-    val placing: InstalledApp?,
+    /** App oder Verknüpfung, für die die Startseite einen Platz wählen lässt („Auf die Startseite“, Schritte 16 und 17). */
+    val placing: HomeTile?,
     /** Gesten der Startseite (Schritt 19): Schalter, Zustand der Bedienungshilfe, offener Hinweis. */
     val gestures: Gestures,
     /** App, deren Dialog „App umbenennen“ offen ist (Schritt 20). */
@@ -250,14 +252,17 @@ interface LauncherActions {
     /** Langes Drücken auf [app] im App-Menü (Schritt 16): öffnet ihr Popup an [anchor] (Lage der App in der Wurzel). */
     fun openAppPopup(app: InstalledApp, anchor: RootRect)
     fun closeAppPopup()
-    /** Startet eine Verknüpfung aus dem Popup mit der Lage der Zeile; geht das nicht, eine kurze Meldung. */
+    /** Startet eine Verknüpfung (Popup oder Platz) mit der Lage der Zeile bzw. des Platzes; geht das nicht, eine kurze Meldung. */
     fun startShortcut(shortcut: AppShortcut, bounds: Rect?)
     /** „Deinstallieren“: öffnet den Dialog des Systems für [app] in ihrem Profil. */
     fun uninstall(app: InstalledApp)
-    /** „Auf die Startseite“: schließt das App-Menü, die Startseite lässt einen Platz für [app] wählen. */
-    fun startPlacing(app: InstalledApp)
-    /** Legt [app] auf [slot] (Platz gewählt oder aus dem App-Menü gezogen); ein belegter Platz wird ersetzt. */
-    fun placeApp(app: InstalledApp, slot: HomeSlot)
+    /** „Auf die Startseite“: schließt Popup und App-Menü, die Startseite lässt einen Platz für [tile] wählen. */
+    fun startPlacing(tile: HomeTile)
+    /**
+     * Legt [tile] auf [slot] (Platz gewählt oder aus App-Menü bzw. Popup gezogen); ein belegter Platz wird ersetzt.
+     * `false`, wenn nichts abgelegt wurde.
+     */
+    fun place(tile: HomeTile, slot: HomeSlot): Boolean
     /** Geste der Startseite (Schritt 19): Benachrichtigungen bzw. Sperren, sonst Hinweis oder kurze Meldung. */
     fun runGesture(gesture: HomeGesture)
     /** Schalter der Gesten (Einstellungsseite). */
@@ -295,12 +300,14 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
 
     // Ziehen auf der Startseite (Schritt 12): Fläche und Startseite bekommen die Aktionen nur über HomeDragActions, die
     // nichts annehmen, solange ein Symbol angehoben ist; nach dem Loslassen zeigen die Plätze die Verschiebung sofort.
-    // Seit Schritt 16 ebenso Apps, die aus dem App-Menü gezogen werden (AppHold), und das Wählen eines Platzes.
-    val slotDrag = remember { SlotDragState<InstalledApp> { it.entry.key } }
+    // Seit Schritt 16 ebenso Apps, die aus dem App-Menü gezogen werden (AppHold), und das Wählen eines Platzes, seit
+    // Schritt 17 auch Verknüpfungen aus einem Popup.
+    val slotDrag = remember { SlotDragState<HomeTile> { it.item } }
     val home by rememberUpdatedState(state.home)
     val placing by rememberUpdatedState(state.placing != null)
+    val menuOpen by rememberUpdatedState(state.menuOpen)
     val homeActions = remember(actions, slotDrag) { HomeDragActions(actions, slotDrag, { placing }) { home } }
-    val hold = remember(homeActions, slotDrag) { AppHold(slotDrag, homeActions) }
+    val hold = remember(homeActions, slotDrag) { AppHold(slotDrag, homeActions) { menuOpen } }
     // Wird eine App aus dem App-Menü gezogen, ist es so lange ausgeblendet; die Unschärfe geht mit. Wird es nach dem
     // Ziehen wieder geöffnet, bevor es ganz geschlossen war, ist es wieder zu sehen.
     val menuShown = state.menuOpen && !slotDrag.menuHidden
@@ -317,6 +324,14 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     val shownHome = slotDrag.shown(state.home)
     val slotPopup = state.slotMenu?.let { slot -> slotDrag.boundsOf(slot)?.let { slot to it } }
     val popupOpen = state.appPopup != null || slotPopup != null
+    // Wird eine Verknüpfung aus dem Popup gezogen (Schritt 17), bleibt es offen (ihre Zeile misst die Berührung), ist aber
+    // unsichtbar, und das bis es ganz zu ist (wie das App-Menü), damit es beim Schließen nicht kurz wieder erscheint.
+    val draggingOut = slotDrag.incomingTile is HomeTile.Shortcut
+    var hiddenByDrag by remember { mutableStateOf(false) }
+    LaunchedEffect(draggingOut, popupOpen) {
+        if (draggingOut) hiddenByDrag = true else if (!popupOpen) hiddenByDrag = false
+    }
+    val popupHidden = draggingOut || hiddenByDrag
 
     // Unschärfe unter den Ebenen mit Abdunklung (Schritt 15), nicht unter Startmenü und Popup eines Platzes:
     // Hintergrundbild (Fenster) und Startseite (eigene Ebene) mit demselben Radius und derselben Feder.
@@ -447,34 +462,45 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         }
 
         // Popup nach langem Drücken auf eine App (Schritt 16): im App-Menü an der App, auf der Startseite am Platz. Beim
-        // Ausblenden bleibt der Inhalt stehen.
-        AnimatedVisibility(visible = popupOpen, enter = fadeIn(), exit = fadeOut()) {
-            val current = state.appPopup?.let { ShownPopup(it.app, null, it.anchor) }
+        // Ausblenden bleibt der Inhalt stehen. Während eine seiner Verknüpfungen gezogen wird (popupHidden), schließt eine
+        // Berührung daneben es nicht.
+        AnimatedVisibility(
+            visible = popupOpen,
+            enter = fadeIn(),
+            exit = if (popupHidden) ExitTransition.None else fadeOut(),
+        ) {
+            val current = state.appPopup?.let { ShownPopup(HomeTile.App(it.app), null, it.anchor) }
                 ?: slotPopup?.let { (slot, anchor) -> ShownPopup(shownHome?.get(slot), slot, anchor) }
             val shortcuts = state.popupShortcuts.takeIf { current?.app != null && it.app == current.app.entry.key }
             val shown = keptWhileClosing(current?.copy(shortcuts = shortcuts?.shortcuts.orEmpty()), popupOpen)
                 ?: return@AnimatedVisibility
             val dismiss = if (shown.slot == null) actions::closeAppPopup else actions::closeSlotMenu
-            // Je App und Platz neu: „Bereich …“ beginnt beim nächsten Popup wieder vorn.
-            key(shown.app?.entry?.key, shown.slot) {
-                AppPopupLayer(
-                    title = shown.app?.let { appLabel(it) } ?: stringResource(R.string.slot_empty),
-                    anchor = shown.anchor,
-                    shortcuts = shown.shortcuts,
-                    open = popupOpen,
-                    onShortcut = actions::startShortcut,
-                    onDismiss = dismiss,
-                ) {
-                    when {
-                        shown.app != null -> AppActions(
-                            app = shown.app,
-                            areas = state.areas,
-                            actions = actions,
-                            onNewArea = { newAreaFor = it },
-                            dismiss = dismiss,
-                            slot = shown.slot,
-                        )
-                        shown.slot != null -> EmptySlotActions(shown.slot, shownHome?.isAssigned(shown.slot) == true, actions)
+            // Je Inhalt und Platz neu: „Bereich …“ beginnt beim nächsten Popup wieder vorn.
+            key(shown.tile?.item, shown.slot) {
+                Box(Modifier.graphicsLayer { alpha = if (popupHidden) 0f else 1f }.hiddenUnder(popupHidden)) {
+                    AppPopupLayer(
+                        title = shown.tile?.let { tileLabel(it) } ?: stringResource(R.string.slot_empty),
+                        anchor = shown.anchor,
+                        shortcuts = shown.shortcuts,
+                        open = popupOpen,
+                        onShortcut = actions::startShortcut,
+                        hold = hold,
+                        tileOf = { HomeTile.Shortcut(it, shown.app?.entry?.profile ?: ProfileKind.MAIN, shown.app?.paused == true) },
+                        onDismiss = { if (!slotDrag.active) dismiss() },
+                    ) {
+                        when {
+                            shown.app != null -> AppActions(
+                                app = shown.app,
+                                areas = state.areas,
+                                actions = actions,
+                                onNewArea = { newAreaFor = it },
+                                dismiss = dismiss,
+                                slot = shown.slot,
+                            )
+                            shown.tile is HomeTile.Shortcut && shown.slot != null -> ShortcutSlotActions(shown.slot, actions)
+                            shown.slot != null ->
+                                EmptySlotActions(shown.slot, shownHome?.isAssigned(shown.slot) == true, actions)
+                        }
                     }
                 }
             }
@@ -489,7 +515,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             )
         }
 
-        // Die App, die aus dem App-Menü gezogen wird, über allem.
+        // Die App oder Verknüpfung, die aus dem App-Menü oder einem Popup gezogen wird, über allem.
         IncomingIcon(slotDrag, state.icons, state.dots)
         // Dialog „App umbenennen“ (Schritt 20), aus dem Menü einer App, auch auf der Startseite.
         state.appRename?.let { app -> AppNameDialog(app, actions) }
@@ -514,13 +540,31 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     }
 }
 
-/** Inhalt des Popups einer App: [app] (`null`: Platz ohne App), auf der Startseite ihr [slot], Lage und Verknüpfungen. */
+/**
+ * Inhalt des Popups: [tile] (App oder Verknüpfung; `null`: Platz ohne Inhalt), auf der Startseite sein [slot], Lage und
+ * die Verknüpfungen einer App.
+ */
 private data class ShownPopup(
-    val app: InstalledApp?,
+    val tile: HomeTile?,
     val slot: HomeSlot?,
     val anchor: RootRect,
     val shortcuts: List<AppShortcut> = emptyList(),
-)
+) {
+    /** Die App des Popups; `null` ohne Inhalt und bei einer Verknüpfung. */
+    val app: InstalledApp? = (tile as? HomeTile.App)?.app
+}
+
+/**
+ * Popup einer Verknüpfung auf einem Platz (Schritt 17): nur „Vom Platz entfernen“. Liegt sie auf keinem anderen Platz,
+ * heftet Atrium sie dabei ab.
+ */
+@Composable
+private fun ShortcutSlotActions(slot: HomeSlot, actions: LauncherActions) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.slot_clear)) },
+        onClick = { actions.clearSlot(slot) },
+    )
+}
 
 /** Popup eines Platzes ohne App (leer oder App fehlt): „App wählen …“ und, wenn er belegt ist, „Vom Platz entfernen“. */
 @Composable

@@ -73,7 +73,7 @@ class AppDropTest {
 
     @Test
     fun `ablegen auf einem leeren Platz - gleich dem neu aufgeloesten Stand`() {
-        val placed = slots.home().placed(HomeSlot.dock(5), camera, camera)
+        val placed = slots.home().placed(HomeSlot.dock(5), HomeItem.App(camera), camera)
         assertEquals(slots.set(HomeSlot.dock(5), camera).home(), placed)
         assertEquals(camera, placed[HomeSlot.dock(5)])
         assertEquals(mail, placed[HomeSlot.shortcut(0)])
@@ -81,10 +81,10 @@ class AppDropTest {
 
     @Test
     fun `ablegen auf einem belegten Platz ersetzt dessen App`() {
-        val placed = slots.home().placed(HomeSlot.dock(2), camera, camera)
+        val placed = slots.home().placed(HomeSlot.dock(2), HomeItem.App(camera), camera)
         assertEquals(slots.set(HomeSlot.dock(2), camera).home(), placed)
         assertEquals(camera, placed[HomeSlot.dock(2)])
-        assertEquals(camera, placed.slots[HomeSlot.dock(2)])
+        assertEquals(HomeItem.App(camera), placed.slots[HomeSlot.dock(2)])
     }
 
     @Test
@@ -92,13 +92,13 @@ class AppDropTest {
         val home = slots.home(apps = listOf(mail, camera))
         assertNull(home[HomeSlot.dock(2)])
         assertTrue(home.isAssigned(HomeSlot.dock(2)))
-        val placed = home.placed(HomeSlot.dock(2), camera, camera)
+        val placed = home.placed(HomeSlot.dock(2), HomeItem.App(camera), camera)
         assertEquals(slots.set(HomeSlot.dock(2), camera).home(apps = listOf(mail, camera)), placed)
     }
 
     @Test
     fun `dieselbe App darf zusaetzlich auf einen zweiten Platz`() {
-        val placed = slots.home().placed(HomeSlot.dock(9), mail, mail)
+        val placed = slots.home().placed(HomeSlot.dock(9), HomeItem.App(mail), mail)
         assertEquals(mail, placed[HomeSlot.shortcut(0)])
         assertEquals(mail, placed[HomeSlot.dock(9)])
     }
@@ -106,13 +106,13 @@ class AppDropTest {
     @Test
     fun `ablegen auf einem Platz, den es nicht gibt, aendert nichts`() {
         val home = slots.home()
-        assertSame(home, home.placed(HomeSlot.dock(10), camera, camera))
+        assertSame(home, home.placed(HomeSlot.dock(10), HomeItem.App(camera), camera))
     }
 
     @Test
     fun `Vorschau zeigt die abgelegte App, bis ein neuer Stand ankommt`() {
         val before = slots.home()
-        val pending = PendingPlace(before, HomeSlot.dock(5), camera, camera)
+        val pending = PendingPlace(before, HomeSlot.dock(5), HomeItem.App(camera), camera)
         assertEquals(camera, pending.shown(before)?.get(HomeSlot.dock(5)))
         // Der neue Stand ersetzt die Vorschau, auch wenn er gleich aussieht (andere Instanz).
         val after = slots.set(HomeSlot.dock(5), camera).home()

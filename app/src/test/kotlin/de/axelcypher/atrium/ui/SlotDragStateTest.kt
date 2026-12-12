@@ -4,6 +4,7 @@ import androidx.compose.ui.input.pointer.PointerId
 import de.axelcypher.atrium.core.AppDrag
 import de.axelcypher.atrium.core.AppKey
 import de.axelcypher.atrium.core.HomeDrag
+import de.axelcypher.atrium.core.HomeItem
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
 import org.junit.Assert.assertEquals
@@ -20,7 +21,7 @@ import org.junit.Test
 class SlotDragStateTest {
     private fun key(app: String) = AppKey(app, ".Main", 0)
 
-    private fun state() = SlotDragState<String>(::key)
+    private fun state() = SlotDragState<String> { HomeItem.App(key(it)) }
 
     private val finger = PointerId(1)
     private val other = PointerId(2)
@@ -35,7 +36,7 @@ class SlotDragStateTest {
         assertTrue(state.startIncoming("org.example.a", at, finger))
         assertTrue(state.active)
         assertTrue(state.menuHidden)
-        assertEquals("org.example.a", state.incomingApp)
+        assertEquals("org.example.a", state.incomingTile)
         assertFalse(state.blocksMenuTouch(finger))
         assertTrue(state.blocksMenuTouch(other))
     }
@@ -46,7 +47,7 @@ class SlotDragStateTest {
         state.startIncoming("org.example.a", at, finger)
         state.endIncoming()
         assertFalse(state.active)
-        assertNull(state.incomingApp)
+        assertNull(state.incomingTile)
         assertNull(state.incoming)
         assertTrue(state.menuHidden)
         assertTrue(state.blocksMenuTouch(finger))
@@ -76,13 +77,13 @@ class SlotDragStateTest {
         assertTrue(state.startIncoming("org.example.a", at, finger))
         assertFalse(state.startIncoming("org.example.b", at, other))
         assertFalse(state.start(HomeDrag(HomeSlot.dock(0), 0f, 0f)))
-        assertEquals("org.example.a", state.incomingApp)
+        assertEquals("org.example.a", state.incomingTile)
 
         val home = state()
         assertTrue(home.start(HomeDrag(HomeSlot.dock(0), 0f, 0f)))
         assertFalse(home.startIncoming("org.example.a", at, finger))
         assertFalse(home.menuHidden)
-        assertNull(home.incomingApp)
+        assertNull(home.incomingTile)
     }
 
     @Test

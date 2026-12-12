@@ -1,6 +1,6 @@
 package de.axelcypher.atrium.ui
 
-import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.core.HomeDrag
 import de.axelcypher.atrium.core.HomeSlot
 import org.junit.Assert.assertEquals
@@ -10,7 +10,7 @@ import java.lang.reflect.Proxy
 /**
  * [HomeDragActions] (Schritte 12 und 16, Review-Befund R4 aus Schritt 16): Während gezogen wird, kommt nichts durch;
  * beim Wählen eines Platzes bricht eine Berührung, die sonst etwas öffnete, das Wählen ab. Aktionen mit einer
- * `InstalledApp` (Android-Typen) sind hier nicht prüfbar.
+ * `InstalledApp` oder `HomeTile` (Android-Typen) sind hier nicht prüfbar.
  */
 class HomeDragActionsTest {
     private val calls = mutableListOf<String>()
@@ -31,7 +31,7 @@ class HomeDragActionsTest {
         }
     } as LauncherActions
 
-    private val drag = SlotDragState<InstalledApp> { it.entry.key }
+    private val drag = SlotDragState<HomeTile> { it.item }
     private var placing = false
     private val actions = HomeDragActions(recorder, drag, { placing }) { null }
 
