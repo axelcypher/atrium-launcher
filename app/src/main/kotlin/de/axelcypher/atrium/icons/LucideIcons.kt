@@ -68,9 +68,16 @@ object LucideIcons {
      * von Lucide nicht gibt (dann gilt: kein Symbol). Nur im Hintergrund aufrufen.
      */
     fun render(context: Context, name: String, sizePx: Int): Bitmap? {
+        if (sizePx <= 0) return null
         val symbol = catalog(context).find(name) ?: return null
-        val path = paths.get(name)
-            ?: PathParser().parsePathString(symbol.path).toPath().asAndroidPath().also { paths.put(name, it) }
+        // Ein Pfad, den der Parser nicht versteht (etwa nach einem fehlerhaften Neubau von icons.txt), gilt wie ein
+        // unbekannter Name: kein Symbol statt eines Absturzes im Hintergrund (Code-Review 0.3.0).
+        val path = paths.get(name) ?: try {
+            PathParser().parsePathString(symbol.path).toPath().asAndroidPath().also { paths.put(name, it) }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Lucide-Symbol nicht lesbar", e)
+            return null
+        }
         val bitmap = createBitmap(sizePx, sizePx)
         val canvas = Canvas(bitmap)
         val scale = sizePx / GRID
