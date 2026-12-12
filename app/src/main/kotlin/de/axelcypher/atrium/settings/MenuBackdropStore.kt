@@ -3,7 +3,9 @@ package de.axelcypher.atrium.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import de.axelcypher.atrium.core.BackupSection
 import de.axelcypher.atrium.core.MenuBackdrop
+import de.axelcypher.atrium.core.StoredValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -29,8 +31,18 @@ class MenuBackdropStore(context: Context) {
         }
     }
 
-    private companion object {
-        const val FILE_NAME = "settings"
+    companion object {
+        /**
+         * Abschnitt „menu_backdrop“ der Sicherung (Schritt 13, docs/architecture.md, „Sicherung“): die Werte dieses
+         * Stores ([MenuBackdropCodec]) als JSON-Objekt, gelesen wie aus den SharedPreferences.
+         */
+        val BACKUP: BackupSection<MenuBackdrop> = BackupSection(
+            "menu_backdrop",
+            { backdrop -> StoredValues.encode(MenuBackdropCodec.encode(backdrop)) },
+            { text -> StoredValues.decode(text)?.let(MenuBackdropCodec::decode) },
+        )
+
+        private const val FILE_NAME = "settings"
     }
 }
 

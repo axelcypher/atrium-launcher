@@ -64,7 +64,8 @@ private val TIME = DateTimeFormatter.ofPattern("HH:mm")
  * Jede Zeile und der Abstand zwischen den Listen sind eigene Knoten ohne gemeinsamen Rahmen: Die Startseite legt sie
  * selbst untereinander und gibt jeder Zeile ihre Breite (neben der Uhrzeit schmaler, `homeLayout` in HomeScreen.kt).
  *
- * Tippen öffnet den Termin bzw. fragt nach der Berechtigung, langes Drücken öffnet wie neben den Plätzen das Startmenü
+ * Tippen öffnet die URL des Termins (Schritt 23, für Bedienungshilfen „Link öffnen“), ohne URL den Termin, bzw. fragt
+ * nach der Berechtigung; langes Drücken öffnet wie neben den Plätzen das Startmenü
  * (für Bedienungshilfen „Startmenü öffnen“),
  * Wischen nach oben wie überall das App-Menü (die Zeilen geben das Ziehen an die Fläche weiter). [openApps] ist die
  * Aktion „Apps öffnen“ für Bedienungshilfen, wie an Datum, Uhrzeit und Plätzen.
@@ -133,7 +134,7 @@ private fun EventRow(
             .fillMaxWidth()
             .heightIn(min = ROW_HEIGHT)
             .combinedClickable(
-                onClickLabel = stringResource(R.string.event_open),
+                onClickLabel = stringResource(if (event.url != null) R.string.event_open_link else R.string.event_open),
                 onClick = { actions.openEvent(event) },
                 onLongClickLabel = stringResource(R.string.home_menu_open),
                 onLongClick = actions::openHomeMenu,

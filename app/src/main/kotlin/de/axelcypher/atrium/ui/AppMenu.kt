@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,13 +56,16 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
@@ -78,9 +82,11 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.Monogram
@@ -121,9 +127,6 @@ private const val DOT_FRACTION = 0.22f
 /** Rand des Punkts in Schwarz 60 %, außen um die weiße Fläche. */
 private val DOT_RING = 1.5.dp
 
-/** Einträge des Menüs nach langem Drücken auf [app]; `dismiss` schließt es. */
-internal typealias AppMenuItems = @Composable ColumnScope.(app: InstalledApp, dismiss: () -> Unit) -> Unit
-
 /** Die Musik-Karte an ihrem Platz im Layout; der Modifier setzt die Abstände. */
 internal typealias MusicSlot = @Composable (Modifier) -> Unit
 
@@ -132,9 +135,10 @@ internal typealias MusicSlot = @Composable (Modifier) -> Unit
  * Akkordeon und 1c A–Z mit dem Suchfeld oben, 4c Leiste links oder rechts mit dem Suchfeld unten. Mit Suchtext zeigen
  * alle Layouts dieselbe Trefferliste nach Güte, ohne Überschriften.
  *
- * Langes Drücken auf eine App: „App-Info“, „Bereich …“ (nicht für Apps aus „Geschäftlich“) und „Verstecken“. Langes
- * Drücken auf die Kopfzeile eines Bereichs (Akkordeon) oder seinen Knopf (Leiste) öffnet das Menü des Bereichs
- * ([AreaMenuItems], Schritt 14); wo sonst das Kürzel steht, zeigen Bereiche ihr Symbol ([areaIcons]).
+ * Langes Drücken auf eine App öffnet ihr Popup mit Verknüpfungen und [AppActions], Ziehen legt sie auf die Startseite
+ * ([hold], Schritt 16; gezeichnet in `LauncherScreen`). Langes Drücken auf die Kopfzeile eines Bereichs (Akkordeon) oder
+ * seinen Knopf (Leiste) öffnet das Menü des Bereichs ([AreaMenuItems], Schritt 14); wo sonst das Kürzel steht, zeigen
+ * Bereiche ihr Symbol ([areaIcons]).
  * Schließen: Zurück, Home-Taste oder am Listenanfang nach unten ziehen.
  *
  * Apps mit Benachrichtigungen ([dots]) tragen einen Punkt, in jedem Layout und in den Treffern (Schritt 07). Die
@@ -153,17 +157,19 @@ fun AppMenu(
     dots: NotificationDots,
     nowPlaying: NowPlaying?,
     actions: LauncherActions,
+    hold: AppHold,
     modifier: Modifier = Modifier,
 ) {
     val current by rememberUpdatedState(actions)
-    // Erst leeren, wenn das Menü ganz ausgeblendet ist: sonst springt die Liste während der Animation.
-    DisposableEffect(Unit) { onDispose { current.setQuery("") } }
-    val pullToClose = rememberPullToClose(actions::goHome)
-    // App, für die gerade ein Bereich angelegt wird; der Dialog hängt am Menü, nicht an der (wegscrollbaren) Zeile.
-    var newAreaFor by remember { mutableStateOf<InstalledApp?>(null) }
-    val appMenu: AppMenuItems = { app, dismiss ->
-        AppActions(app, areas, actions, onNewArea = { newAreaFor = it }, dismiss = dismiss)
+    // Erst leeren, wenn das Menü ganz ausgeblendet ist: sonst springt die Liste während der Animation. Ebenso ist es erst
+    // dann wieder zu sehen, wenn eine App aus ihm gezogen wurde (Schritt 16).
+    DisposableEffect(hold) {
+        onDispose {
+            current.setQuery("")
+            hold.menuClosed()
+        }
     }
+    val pullToClose = rememberPullToClose(actions::goHome)
     // Menü eines Bereichs; verschoben wird unter den Abschnitten, die das Menü gerade zeigt.
     val areaEditor = rememberAreaEditor()
     val shownAreas = (content as? MenuContent.Sections)?.sections?.map { it.area.id }
@@ -221,9 +227,7 @@ fun AppMenu(
                     }
                     LazyColumn(listModifier, contentPadding = PaddingValues(bottom = 16.dp)) {
                         items(content.apps, key = { it.entry.key.toString() }, contentType = { CONTENT_APP }) { app ->
-                            AppRow(app, icons, dot = dots.hasDot(app.entry.key), onLaunch = actions::launch) { dismiss ->
-                                appMenu(app, dismiss)
-                            }
+                            AppRow(app, icons, dot = dots.hasDot(app.entry.key), onLaunch = actions::launch, hold = hold, menu = null)
                         }
                     }
                 }
@@ -233,7 +237,8 @@ fun AppMenu(
                     icons = icons,
                     dots = dots,
                     onLaunch = actions::launch,
-                    appMenu = appMenu,
+                    hold = hold,
+                    actions = actions,
                     modifier = listModifier,
                 )
                 is MenuContent.Sections -> if (content.layout.isRail) {
@@ -248,7 +253,8 @@ fun AppMenu(
                         music = music,
                         onSelect = actions::selectArea,
                         onLaunch = actions::launch,
-                        appMenu = appMenu,
+                        hold = hold,
+                        actions = actions,
                         modifier = listModifier,
                     )
                 } else {
@@ -261,7 +267,8 @@ fun AppMenu(
                         dots = dots,
                         onToggle = { key -> actions.toggleArea(key, content.sections) },
                         onLaunch = actions::launch,
-                        appMenu = appMenu,
+                        hold = hold,
+                        actions = actions,
                         modifier = listModifier,
                     )
                 }
@@ -270,15 +277,6 @@ fun AppMenu(
         if (searchAtBottom) search(PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp))
     }
 
-    newAreaFor?.let { app ->
-        AreaNameDialog(
-            title = stringResource(R.string.area_new_title),
-            confirm = stringResource(R.string.area_create),
-            initial = "",
-            onConfirm = { name -> actions.createArea(app, name) },
-            onDismiss = { newAreaFor = null },
-        )
-    }
     AreaDialogs(areaEditor, areas, actions)
 }
 
@@ -409,21 +407,33 @@ private fun TextInputFrame(
 }
 
 /**
- * Menü einer App nach langem Drücken: „App-Info“, „Bereich …“ und „Verstecken“. „Bereich …“ zeigt an derselben
- * Stelle die Bereiche (der aktuelle mit Haken) und „Neuer Bereich …“; für Apps aus dem Arbeitsprofil entfällt es,
- * sie stehen immer in „Geschäftlich“.
+ * Aktionen einer App im Popup nach langem Drücken (Schritt 16), unter ihren Verknüpfungen; dieselbe Liste im App-Menü
+ * und auf der Startseite. Immer „App-Info“, „Umbenennen …“ und „Symbol ändern …“ (Schritt 20); im App-Menü dazu
+ * „Bereich …“, „Verstecken“, „Auf die Startseite“ und „Deinstallieren“, auf dem Platz [slot] der Startseite „Vom Platz
+ * entfernen“ und „Deinstallieren“. „Bereich …“ zeigt an derselben Stelle die Bereiche (der aktuelle mit Haken) und
+ * „Neuer Bereich …“; für Apps aus dem Arbeitsprofil entfällt es, sie stehen immer in „Geschäftlich“. „Deinstallieren“
+ * fehlt bei System-Apps ohne Update ([InstalledApp.removable]).
+ *
+ * Schritt 18 ([folder]): „In Ordner …“ zeigt an derselben Stelle die Ordner desselben Orts und „Neuer Ordner …“
+ * ([FolderChoiceItems]); kommt das Popup aus einem offenen Ordner, folgt „Aus Ordner entfernen“. Aus einem Ordner der
+ * Startseite fehlen „Bereich …“, „Verstecken“ und „Auf die Startseite“ (sie gehören zum App-Menü).
  */
 @Composable
-private fun AppActions(
+internal fun AppActions(
     app: InstalledApp,
     areas: Areas,
     actions: LauncherActions,
     onNewArea: (InstalledApp) -> Unit,
     dismiss: () -> Unit,
+    slot: HomeSlot? = null,
+    folder: FolderChoice? = null,
 ) {
-    // Lebt nur, solange das Menü offen ist: Beim nächsten Öffnen beginnt es wieder vorn.
+    // Leben nur, solange das Menü offen ist: Beim nächsten Öffnen beginnt es wieder vorn.
     var choosingArea by remember { mutableStateOf(false) }
-    if (!choosingArea) {
+    var choosingFolder by remember { mutableStateOf(false) }
+    if (choosingFolder && folder != null) {
+        FolderChoiceItems(app, folder, slot, actions, dismiss)
+    } else if (!choosingArea) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.app_menu_info)) },
             onClick = {
@@ -431,19 +441,74 @@ private fun AppActions(
                 actions.showDetails(app)
             },
         )
-        if (app.entry.profile != ProfileKind.WORK) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.app_menu_area)) },
-                onClick = { choosingArea = true },
-            )
-        }
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.app_menu_hide)) },
+            text = { Text(stringResource(R.string.app_menu_rename)) },
             onClick = {
                 dismiss()
-                actions.hide(app)
+                actions.openAppRename(app)
             },
         )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.app_menu_icon)) },
+            onClick = {
+                dismiss()
+                actions.openAppIconPicker(app)
+            },
+        )
+        if (folder != null && folder.offered) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.folder_menu)) },
+                onClick = { choosingFolder = true },
+            )
+        }
+        folder?.openIn?.let { id ->
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.folder_remove_app)) },
+                onClick = {
+                    dismiss()
+                    actions.removeFromFolder(id, app)
+                },
+            )
+        }
+        if (slot == null && folder?.home != true) {
+            if (app.entry.profile != ProfileKind.WORK) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.app_menu_area)) },
+                    onClick = { choosingArea = true },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_menu_hide)) },
+                onClick = {
+                    dismiss()
+                    actions.hide(app)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_menu_home)) },
+                onClick = {
+                    dismiss()
+                    actions.startPlacing(HomeTile.App(app))
+                },
+            )
+        } else if (slot != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.slot_clear)) },
+                onClick = {
+                    dismiss()
+                    actions.clearSlot(slot)
+                },
+            )
+        }
+        if (app.removable) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_menu_uninstall)) },
+                onClick = {
+                    dismiss()
+                    actions.uninstall(app)
+                },
+            )
+        }
     } else {
         val currentId = areas.areaOf(app.entry.key).id
         val currentLabel = stringResource(R.string.area_current)
@@ -485,10 +550,32 @@ internal fun AreaNameDialog(
     onConfirm: (String) -> AreaError?,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
-    var error by remember { mutableStateOf<AreaError?>(null) }
-    val create = {
-        val result = onConfirm(name.text)
+    NameDialog(title, confirm, initial, onConfirm, { areaErrorText(it) }, onDismiss)
+}
+
+/**
+ * Dialog mit einem Namensfeld, mit [initial] vorbelegt, der Cursor am Ende (Bereiche, Schritt 14; Apps, Schritt 20).
+ * [confirm] übernimmt den Namen über [onConfirm]; liefert das einen Fehler, bleibt der Dialog offen und nennt ihn unter
+ * dem Feld ([errorText]), sonst schließt er. [note] steht als Hinweis unter dem Feld. [reset] beschriftet einen dritten
+ * Knopf, der einen leeren Namen übernimmt (zurücksetzen); `null`: keiner. Die Eingabe hängt an [stateKey]: Ändert sich
+ * nur der Rest (z. B. die App-Liste lädt neu), bleibt sie stehen.
+ */
+@Composable
+internal fun <E : Any> NameDialog(
+    title: String,
+    confirm: String,
+    initial: String,
+    onConfirm: (String) -> E?,
+    errorText: @Composable (E) -> String,
+    onDismiss: () -> Unit,
+    note: String? = null,
+    reset: String? = null,
+    stateKey: Any? = null,
+) {
+    var name by remember(stateKey) { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    var error by remember(stateKey) { mutableStateOf<E?>(null) }
+    val submit = { text: String ->
+        val result = onConfirm(text)
         error = result
         if (result == null) onDismiss()
     }
@@ -511,13 +598,23 @@ internal fun AreaNameDialog(
                     },
                     hint = stringResource(R.string.area_name),
                     imeAction = ImeAction.Done,
-                    onImeAction = create,
+                    onImeAction = { submit(name.text) },
                     capitalization = KeyboardCapitalization.Sentences,
                     fieldModifier = Modifier.focusRequester(focus),
                 )
+                note?.let {
+                    Text(
+                        it,
+                        color = AtriumColors.TextDim,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                    )
+                }
                 error?.let {
                     Text(
-                        areaErrorText(it),
+                        errorText(it),
                         color = AtriumColors.Text,
                         fontSize = 13.sp,
                         modifier = Modifier
@@ -534,8 +631,13 @@ internal fun AreaNameDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = create) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.area_cancel)) } },
+        confirmButton = { TextButton(onClick = { submit(name.text) }) { Text(confirm) } },
+        dismissButton = {
+            Row {
+                reset?.let { TextButton(onClick = { submit("") }) { Text(it) } }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.area_cancel)) }
+            }
+        },
     )
 }
 
@@ -554,8 +656,8 @@ private fun areaErrorText(error: AreaError): String = when (error) {
 
 /**
  * Eine App-Zeile (Suchtreffer, versteckte Apps, Auswahl-Liste der Startseite): Symbol, Name, Hinweis „Arbeit“ oder
- * „Klon“, 56 dp hoch. Tippen ruft [onLaunch], langes Drücken öffnet ein Menü mit [menu] (ohne [menu] nichts). [dot]
- * zeigt den Benachrichtigungspunkt (nur bei den Suchtreffern des App-Menüs).
+ * „Klon“, 56 dp hoch. Tippen ruft [onLaunch], langes Drücken öffnet ein Menü mit [menu] bzw. mit [hold] das Popup der App
+ * (ohne beides nichts). [dot] zeigt den Benachrichtigungspunkt (nur bei den Suchtreffern des App-Menüs).
  */
 @Composable
 internal fun AppRow(
@@ -563,15 +665,26 @@ internal fun AppRow(
     icons: IconSource,
     onLaunch: (InstalledApp, Rect?) -> Unit,
     dot: Boolean = false,
+    hold: AppHold? = null,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
 ) {
-    ListRow(app, icons, height = 56.dp, iconSize = ICON_SIZE, nameSize = 16.sp, onLaunch = onLaunch, menu = menu, dot = dot)
+    ListRow(
+        app,
+        icons,
+        height = 56.dp,
+        iconSize = ICON_SIZE,
+        nameSize = 16.sp,
+        onLaunch = onLaunch,
+        menu = menu,
+        dot = dot,
+        hold = hold,
+    )
 }
 
 /**
  * Eine App-Zeile in allen Größen (Suchtreffer und versteckte Apps 56 dp, A–Z 40 dp, Leiste 44 dp): Symbol, Name,
  * Hinweis „Arbeit“ oder „Klon“ (12 sp, gedämpft) und rechts außen [trailing] (der Bereich in A–Z, 11 sp, gedämpft).
- * [dot] zeigt den Benachrichtigungspunkt am Symbol.
+ * [dot] zeigt den Benachrichtigungspunkt am Symbol; langes Drücken wie bei [LaunchTarget].
  */
 @Composable
 internal fun ListRow(
@@ -585,8 +698,9 @@ internal fun ListRow(
     trailing: String? = null,
     horizontalPadding: Dp = 20.dp,
     dot: Boolean = false,
+    hold: AppHold? = null,
 ) {
-    LaunchTarget(app, dot, onLaunch, menu) {
+    LaunchTarget(app, dot, onLaunch, menu, hold) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -628,11 +742,11 @@ internal fun AppTile(
     icons: IconSource,
     dot: Boolean,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    menu: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+    hold: AppHold,
     modifier: Modifier = Modifier,
 ) {
     val badge = badgeOf(app)?.let { stringResource(it) }
-    LaunchTarget(app, dot, onLaunch, menu, modifier) {
+    LaunchTarget(app, dot, onLaunch, menu = null, hold = hold, modifier = modifier) {
         Column(
             Modifier.fillMaxWidth().padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -676,9 +790,11 @@ private fun badgeOf(app: InstalledApp): Int? = when (app.entry.profile) {
 }
 
 /**
- * Startbare Fläche einer App in jedem Layout: Tippen startet, langes Drücken öffnet ein Menü mit [menu] (ohne [menu]
- * tut es nichts). Für Bedienungshilfen heißen Apps eines pausierten Profils „pausiert“ und Apps mit Punkt ([dot])
- * „neue Benachrichtigungen“; Tippen startet pausierte Apps trotzdem, das System fragt dann selbst.
+ * Startbare Fläche einer App in jedem Layout: Tippen startet, langes Drücken öffnet im App-Menü ([hold], Schritt 16) das
+ * Popup der App und Ziehen legt sie auf die Startseite ([appHold]); sonst öffnet es ein kleines Menü mit [menu] (ohne
+ * beides tut es nichts). Für Bedienungshilfen heißen Apps eines pausierten Profils „pausiert“ und Apps mit Punkt ([dot])
+ * „neue Benachrichtigungen“; das lange Drücken heißt dort „Menü öffnen“. Tippen startet pausierte Apps trotzdem, das
+ * System fragt dann selbst.
  */
 @Composable
 private fun LaunchTarget(
@@ -686,6 +802,7 @@ private fun LaunchTarget(
     dot: Boolean,
     onLaunch: (InstalledApp, Rect?) -> Unit,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
+    hold: AppHold?,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -693,13 +810,32 @@ private fun LaunchTarget(
     val position = remember { RowPosition() }
     var expanded by remember { mutableStateOf(false) }
     val state = appState(paused = app.paused, dot = dot)
+    val haptics = LocalHapticFeedback.current
+    val holdLabel = stringResource(R.string.app_menu_open)
     Box(modifier) {
         Box(
             Modifier
                 .onGloballyPositioned { position.coordinates = it }
-                .combinedClickable(
-                    onClick = { onLaunch(app, position.screenBounds()) },
-                    onLongClick = if (menu != null) ({ expanded = true }) else null,
+                .then(
+                    if (hold != null) {
+                        // Tippen über clickable; langes Drücken und Ziehen über appHold, das dahinter steht und die
+                        // Berührung deshalb zuerst bekommt (wie slotDrag auf der Startseite).
+                        Modifier
+                            .clickable { onLaunch(app, position.screenBounds()) }
+                            .appHold(app, hold, position, haptics)
+                            .semantics {
+                                onLongClick(label = holdLabel) {
+                                    val bounds = position.rootBounds() ?: return@onLongClick false
+                                    hold.open(app, bounds)
+                                    true
+                                }
+                            }
+                    } else {
+                        Modifier.combinedClickable(
+                            onClick = { onLaunch(app, position.screenBounds()) },
+                            onLongClick = if (menu != null) ({ expanded = true }) else null,
+                        )
+                    },
                 )
                 .semantics { if (state != null) stateDescription = state },
         ) {
@@ -716,6 +852,9 @@ private fun LaunchTarget(
 /** Lage einer Zeile oder eines Platzes der Startseite auf dem Bildschirm, für die Startanimation der App. */
 internal class RowPosition {
     var coordinates: LayoutCoordinates? = null
+
+    /** Lage in der Wurzel der Oberfläche (für das Popup, Schritt 16); `null`, solange nicht gesetzt. */
+    fun rootBounds(): androidx.compose.ui.geometry.Rect? = coordinates?.takeIf { it.isAttached }?.boundsInRoot()
 
     fun screenBounds(): Rect? {
         val c = coordinates?.takeIf { it.isAttached } ?: return null
@@ -745,15 +884,17 @@ internal sealed interface IconLook {
  * Ladezustand des Symbols von [app] (docs/architecture.md, „Symbole“). Geladen wird im Hintergrund über [IconSource],
  * immer in der Größe [ICON_BITMAP_SIZE] (ein Zwischenspeicher für alle Layouts und die Startseite, alle Symbole werden
  * verkleinert gezeichnet); was schon im Zwischenspeicher liegt, steht sofort da (kein Flackern beim Zurückscrollen).
- * Eine neue [IconSource] lädt neu, das bisherige Symbol bleibt bis dahin stehen.
+ * Eine neue [IconSource] oder ein anderes eigenes Symbol ([InstalledApp.customIcon], Schritt 20) lädt neu, das bisherige
+ * Symbol bleibt bis dahin stehen.
  */
 @Composable
 internal fun iconLook(app: InstalledApp, icons: IconSource): IconLook {
     val sizePx = with(LocalDensity.current) { ICON_BITMAP_SIZE.roundToPx() }
-    val initial = remember(app.entry.key, sizePx, icons) {
+    val custom = app.customIcon?.reference
+    val initial = remember(app.entry.key, custom, sizePx, icons) {
         icons.cached(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Loading
     }
-    val look by produceState(initial, app.entry.key, sizePx, icons) {
+    val look by produceState(initial, app.entry.key, custom, sizePx, icons) {
         value = icons.load(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Missing
     }
     return look
@@ -773,7 +914,7 @@ internal fun appState(paused: Boolean, dot: Boolean): String? {
  * Symbol einer App ([iconLook]), ohne Kachel-Hintergrund, [size] groß; pausiert 40 % deckend, der Punkt ([dot]) ebenso.
  */
 @Composable
-private fun AppIcon(app: InstalledApp, icons: IconSource, size: Dp, dot: Boolean) {
+internal fun AppIcon(app: InstalledApp, icons: IconSource, size: Dp, dot: Boolean) {
     val look = iconLook(app, icons)
     Box(if (app.paused) Modifier.alpha(PAUSED_ICON_ALPHA) else Modifier) {
         when (val current = look) {

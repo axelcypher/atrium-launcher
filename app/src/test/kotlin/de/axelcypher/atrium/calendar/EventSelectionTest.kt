@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Bedingung der Abfrage der Termine ([eventSelection], Review 08 R1): Wahl der Kalender und Status. IDs erfunden; die
- * Spaltennamen sind die Werte der Konstanten von `CalendarContract`.
+ * Bedingung der Abfrage der Termine ([eventSelection], Review 08 R1): Wahl der Kalender und Status; dazu die der URLs
+ * ([urlSelection], Schritt 23). IDs erfunden; die Spaltennamen sind die Werte der Konstanten von `CalendarContract`.
  */
 class EventSelectionTest {
     private val status = "(eventStatus IS NULL OR eventStatus != 2)" +
@@ -57,5 +57,26 @@ class EventSelectionTest {
         // Ohne Klammern bände „OR“ schwächer als „AND“, und abgesagte Termine aus fremden Kalendern kämen durch.
         val selection = eventSelection(setOf(5L)).orEmpty()
         assertEquals(2, Regex("""\(\w+ IS NULL OR \w+ != \d+\)""").findAll(selection).count())
+    }
+
+    @Test
+    fun `URLs - Name als Platzhalter, genau die Termine, nur Ziffern und Kommas`() {
+        val selection = urlSelection(linkedSetOf(11L, 2L, 3_000_000_001L)).orEmpty()
+        assertTrue(selection.startsWith("name = ? AND event_id IN ("))
+        val list = selection.substringAfter("IN (").substringBefore(")")
+        assertTrue(list.all { it.isDigit() || it == ',' })
+        assertEquals(setOf(2L, 11L, 3_000_000_001L), list.split(",").map { it.toLong() }.toSet())
+        assertTrue(selection.endsWith(")"))
+    }
+
+    @Test
+    fun `URLs - ohne Termine keine Abfrage`() {
+        assertNull(urlSelection(emptySet()))
+    }
+
+    @Test
+    fun `URLs - Name wie in ical4android und synctools`() {
+        // ContentResolver.CURSOR_ITEM_BASE_TYPE + "/vnd.ical4android.url" (EXTNAME_URL bei bitfire).
+        assertEquals("vnd.android.cursor.item/vnd.ical4android.url", EXTNAME_URL)
     }
 }

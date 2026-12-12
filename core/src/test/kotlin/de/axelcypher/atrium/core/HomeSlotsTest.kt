@@ -30,7 +30,7 @@ class HomeSlotsTest {
     @Test
     fun `Setzen belegt genau einen Platz`() {
         val slots = HomeSlots.EMPTY.set(HomeSlot.dock(7), mail)
-        assertEquals(mail, slots[HomeSlot.dock(7)])
+        assertEquals(HomeItem.App(mail), slots[HomeSlot.dock(7)])
         HomeSlot.ALL.filter { it != HomeSlot.dock(7) }.forEach { assertNull(slots[it]) }
         // Unveränderlich: das Original bleibt leer.
         assertNull(HomeSlots.EMPTY[HomeSlot.dock(7)])
@@ -39,13 +39,13 @@ class HomeSlotsTest {
     @Test
     fun `Setzen ersetzt die bisherige App`() {
         val slots = HomeSlots.EMPTY.set(HomeSlot.shortcut(0), mail).set(HomeSlot.shortcut(0), notes)
-        assertEquals(notes, slots[HomeSlot.shortcut(0)])
+        assertEquals(HomeItem.App(notes), slots[HomeSlot.shortcut(0)])
     }
 
     @Test
     fun `dieselbe App darf auf mehreren Plaetzen liegen`() {
         val slots = HomeSlots.EMPTY.set(HomeSlot.shortcut(1), mail).set(HomeSlot.dock(0), mail).set(HomeSlot.dock(9), mail)
-        assertEquals(listOf(mail, mail, mail), listOf(HomeSlot.shortcut(1), HomeSlot.dock(0), HomeSlot.dock(9)).map { slots[it] })
+        assertEquals(List(3) { HomeItem.App(mail) }, listOf(HomeSlot.shortcut(1), HomeSlot.dock(0), HomeSlot.dock(9)).map { slots[it] })
     }
 
     @Test
@@ -59,8 +59,8 @@ class HomeSlotsTest {
         val slots = HomeSlots.EMPTY.set(HomeSlot.dock(3), mail).set(HomeSlot.dock(4), notes)
         val cleared = slots.clear(HomeSlot.dock(3))
         assertNull(cleared[HomeSlot.dock(3)])
-        assertEquals(notes, cleared[HomeSlot.dock(4)])
-        assertEquals(mail, slots[HomeSlot.dock(3)])
+        assertEquals(HomeItem.App(notes), cleared[HomeSlot.dock(4)])
+        assertEquals(HomeItem.App(mail), slots[HomeSlot.dock(3)])
     }
 
     @Test
@@ -85,13 +85,13 @@ class HomeSlotsTest {
             assertSame(slots, slots.clear(slot))
             assertNull(slots[slot])
         }
-        assertEquals(HomeSlots.EMPTY, HomeSlots.of(outside.associateWith { notes }))
+        assertEquals(HomeSlots.EMPTY, HomeSlots.of(outside.associateWith { HomeItem.App(notes) }))
     }
 
     @Test
     fun `Gleichheit nach Inhalt`() {
         val a = HomeSlots.EMPTY.set(HomeSlot.dock(1), mail).set(HomeSlot.shortcut(0), notes)
-        val b = HomeSlots.of(mapOf(HomeSlot.shortcut(0) to notes, HomeSlot.dock(1) to mail))
+        val b = HomeSlots.of(mapOf(HomeSlot.shortcut(0) to HomeItem.App(notes), HomeSlot.dock(1) to HomeItem.App(mail)))
         assertEquals(a, b)
         assertEquals(a.hashCode(), b.hashCode())
         assertEquals(HomeSlots.EMPTY, a.clear(HomeSlot.dock(1)).clear(HomeSlot.shortcut(0)))
@@ -144,11 +144,11 @@ class HomeSlotsTest {
     fun `Verschieben auf einen leeren Platz leert den alten`() {
         val slots = HomeSlots.EMPTY.set(HomeSlot.dock(2), mail)
         val moved = slots.move(HomeSlot.dock(2), HomeSlot.dock(7))
-        assertEquals(mail, moved[HomeSlot.dock(7)])
+        assertEquals(HomeItem.App(mail), moved[HomeSlot.dock(7)])
         assertNull(moved[HomeSlot.dock(2)])
         assertEquals(HomeSlots.EMPTY.set(HomeSlot.dock(7), mail), moved)
         // Unveränderlich: das Original bleibt, wie es war.
-        assertEquals(mail, slots[HomeSlot.dock(2)])
+        assertEquals(HomeItem.App(mail), slots[HomeSlot.dock(2)])
         assertNull(slots[HomeSlot.dock(7)])
     }
 
@@ -159,9 +159,9 @@ class HomeSlotsTest {
             .set(HomeSlot.dock(9), notes)
             .set(HomeSlot.dock(4), workMail)
         val swapped = slots.move(HomeSlot.dock(0), HomeSlot.dock(9))
-        assertEquals(notes, swapped[HomeSlot.dock(0)])
-        assertEquals(mail, swapped[HomeSlot.dock(9)])
-        assertEquals(workMail, swapped[HomeSlot.dock(4)])
+        assertEquals(HomeItem.App(notes), swapped[HomeSlot.dock(0)])
+        assertEquals(HomeItem.App(mail), swapped[HomeSlot.dock(9)])
+        assertEquals(HomeItem.App(workMail), swapped[HomeSlot.dock(4)])
         assertEquals(slots, swapped.move(HomeSlot.dock(9), HomeSlot.dock(0)))
     }
 
@@ -169,11 +169,11 @@ class HomeSlotsTest {
     fun `Verschieben zwischen Schnellzugriffen und Dock in beide Richtungen`() {
         val slots = HomeSlots.EMPTY.set(HomeSlot.shortcut(1), mail).set(HomeSlot.dock(5), notes)
         val down = slots.move(HomeSlot.shortcut(1), HomeSlot.dock(5))
-        assertEquals(notes, down[HomeSlot.shortcut(1)])
-        assertEquals(mail, down[HomeSlot.dock(5)])
+        assertEquals(HomeItem.App(notes), down[HomeSlot.shortcut(1)])
+        assertEquals(HomeItem.App(mail), down[HomeSlot.dock(5)])
         val up = slots.move(HomeSlot.dock(5), HomeSlot.shortcut(0))
-        assertEquals(notes, up[HomeSlot.shortcut(0)])
-        assertEquals(mail, up[HomeSlot.shortcut(1)])
+        assertEquals(HomeItem.App(notes), up[HomeSlot.shortcut(0)])
+        assertEquals(HomeItem.App(mail), up[HomeSlot.shortcut(1)])
         assertNull(up[HomeSlot.dock(5)])
     }
 

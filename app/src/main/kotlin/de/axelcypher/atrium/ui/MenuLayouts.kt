@@ -68,6 +68,8 @@ import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.core.AlphabetIndex
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.Folders
+import de.axelcypher.atrium.core.MenuItem
 import de.axelcypher.atrium.core.Monogram
 import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
@@ -91,7 +93,8 @@ private const val CONTENT_ROW = "row"
  * 1b Akkordeon (docs/architecture.md, „App-Menü“): je Bereich eine Kopfzeile, Tippen klappt auf und zu; aufgeklappt
  * ein Raster mit fünf Spalten. Welche offen sind, steht in [openAreas] (ohne Eingriff der erste Bereich). Apps mit
  * Benachrichtigungen ([dots]) tragen einen Punkt. Langes Drücken auf eine Kopfzeile öffnet das Menü des Bereichs
- * ([areaMenu]); Bereiche mit Symbol ([areaIcons]) zeigen es statt des Kürzels.
+ * ([areaMenu]); Bereiche mit Symbol ([areaIcons]) zeigen es statt des Kürzels. Ordner (Schritt 18) stehen im Raster
+ * wie Apps ([AreaSection.items], [FolderTile]); Tippen öffnet sie über [actions].
  */
 @Composable
 internal fun AccordionLayout(
@@ -103,7 +106,8 @@ internal fun AccordionLayout(
     dots: NotificationDots,
     onToggle: (String) -> Unit,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    appMenu: AppMenuItems,
+    hold: AppHold,
+    actions: LauncherActions,
     modifier: Modifier,
 ) {
     val open = openAreas.openKeys(sections)
@@ -122,30 +126,33 @@ internal fun AccordionLayout(
                 )
             }
             if (expanded) {
-                val rows = section.apps.chunked(GRID_COLUMNS)
+                val rows = section.items.chunked(GRID_COLUMNS)
                 itemsIndexed(
                     rows,
                     // Abschnitts-Schlüssel haben kein „/“, passen also nie zu einer App.
                     key = { row, _ -> "${section.key}:$row" },
                     contentType = { _, _ -> CONTENT_GRID_ROW },
-                ) { row, apps ->
+                ) { row, items ->
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .padding(start = 16.dp, end = 16.dp, bottom = if (row == rows.lastIndex) 14.dp else 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        apps.forEach { app ->
-                            AppTile(
-                                app,
-                                icons,
-                                dot = dots.hasDot(app.entry.key),
-                                onLaunch = onLaunch,
-                                menu = { dismiss -> appMenu(app, dismiss) },
-                                modifier = Modifier.weight(1f),
-                            )
+                        items.forEach { item ->
+                            when (item) {
+                                is MenuItem.App -> AppTile(
+                                    item.app,
+                                    icons,
+                                    dot = dots.hasDot(item.app.entry.key),
+                                    onLaunch = onLaunch,
+                                    hold = hold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                is MenuItem.Folder -> FolderTile(item, icons, dots, actions, Modifier.weight(1f))
+                            }
                         }
-                        repeat(GRID_COLUMNS - apps.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(GRID_COLUMNS - items.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -265,16 +272,18 @@ private fun Chevron(up: Boolean, color: Color) {
 /**
  * 1c A–Z (docs/architecture.md, „App-Menü“): alle sichtbaren Apps in Abschnitten je Anfangsbuchstabe mit fester
  * Überschrift, rechts die Buchstabenleiste. Jede Zeile nennt rechts den Bereich der App; Apps mit Benachrichtigungen
- * ([dots]) tragen einen Punkt.
+ * ([dots]) tragen einen Punkt. Ordner (Schritt 18) stehen nach ihrem Namen einsortiert wie Apps ([FolderRow], rechts ihr
+ * Bereich); ihre Apps stehen nur in ihnen.
  */
 @Composable
 internal fun AlphabetLayout(
-    index: AlphabetIndex<InstalledApp>,
+    index: AlphabetIndex<MenuItem<InstalledApp>>,
     areas: Areas,
     icons: IconSource,
     dots: NotificationDots,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    appMenu: AppMenuItems,
+    hold: AppHold,
+    actions: LauncherActions,
     modifier: Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -293,19 +302,31 @@ internal fun AlphabetLayout(
                 stickyHeader(key = section.key, contentType = CONTENT_LETTER) { _ ->
                     LetterHeading(section.letter, pinned = header != null && header == pinned)
                 }
-                items(section.apps, key = { it.entry.key.toString() }, contentType = { CONTENT_ROW }) { app ->
-                    ListRow(
-                        app,
-                        icons,
-                        height = 40.dp,
-                        iconSize = SMALL_ICON_SIZE,
-                        nameSize = 15.sp,
-                        onLaunch = onLaunch,
-                        menu = { dismiss -> appMenu(app, dismiss) },
-                        trailing = areas.titleOf(app.entry),
-                        horizontalPadding = 16.dp,
-                        dot = dots.hasDot(app.entry.key),
-                    )
+                items(section.apps, key = ::itemKey, contentType = { CONTENT_ROW }) { item ->
+                    when (item) {
+                        is MenuItem.App -> ListRow(
+                            item.app,
+                            icons,
+                            height = 40.dp,
+                            iconSize = SMALL_ICON_SIZE,
+                            nameSize = 15.sp,
+                            onLaunch = onLaunch,
+                            menu = null,
+                            hold = hold,
+                            trailing = areas.titleOf(item.app.entry),
+                            horizontalPadding = 16.dp,
+                            dot = dots.hasDot(item.app.entry.key),
+                        )
+                        is MenuItem.Folder -> FolderRow(
+                            item,
+                            icons,
+                            dots,
+                            actions,
+                            height = 40.dp,
+                            nameSize = 15.sp,
+                            trailing = Folders.areaOf(item.folder, areas)?.let(areas::find)?.name,
+                        )
+                    }
                 }
             }
         }
@@ -416,7 +437,8 @@ private fun LetterColumn(letters: Set<Char>, onJump: (Char) -> Unit) {
  * und Überschrift bleiben linksbündig mit dem Symbol links (Auftraggeber 12.12.2026). Apps mit Benachrichtigungen ([dots])
  * tragen einen Punkt, die Knöpfe der Leiste nicht. Die Musik-Karte ([music]) steht oben über dem Namen des Bereichs,
  * nur wenn der erste Bereich gewählt ist. Langes Drücken auf einen Knopf öffnet das Menü des Bereichs ([areaMenu]);
- * Bereiche mit Symbol ([areaIcons]) zeigen es statt des Kürzels.
+ * Bereiche mit Symbol ([areaIcons]) zeigen es statt des Kürzels. Ordner (Schritt 18) stehen in der Liste wie Apps
+ * ([FolderRow]); Tippen öffnet sie über [actions].
  */
 @Composable
 internal fun RailLayout(
@@ -430,7 +452,8 @@ internal fun RailLayout(
     music: MusicSlot?,
     onSelect: (String) -> Unit,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    appMenu: AppMenuItems,
+    hold: AppHold,
+    actions: LauncherActions,
     modifier: Modifier,
 ) {
     val selected = selection.selected(sections) ?: return
@@ -476,7 +499,8 @@ internal fun RailLayout(
                 dots = dots,
                 music = music.takeIf { selected.key == sections.first().key },
                 onLaunch = onLaunch,
-                appMenu = appMenu,
+                hold = hold,
+                actions = actions,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -560,7 +584,8 @@ private fun SelectedArea(
     dots: NotificationDots,
     music: MusicSlot?,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    appMenu: AppMenuItems,
+    hold: AppHold,
+    actions: LauncherActions,
     modifier: Modifier,
 ) {
     val count = section.apps.size
@@ -590,20 +615,30 @@ private fun SelectedArea(
                 state = rememberLazyListState(),
                 contentPadding = PaddingValues(bottom = 16.dp),
             ) {
-                items(section.apps, key = { it.entry.key.toString() }, contentType = { CONTENT_ROW }) { app ->
-                    ListRow(
-                        app,
-                        icons,
-                        height = 44.dp,
-                        iconSize = SMALL_ICON_SIZE,
-                        nameSize = 15.sp,
-                        onLaunch = onLaunch,
-                        menu = { dismiss -> appMenu(app, dismiss) },
-                        horizontalPadding = 16.dp,
-                        dot = dots.hasDot(app.entry.key),
-                    )
+                items(section.items, key = ::itemKey, contentType = { CONTENT_ROW }) { item ->
+                    when (item) {
+                        is MenuItem.App -> ListRow(
+                            item.app,
+                            icons,
+                            height = 44.dp,
+                            iconSize = SMALL_ICON_SIZE,
+                            nameSize = 15.sp,
+                            onLaunch = onLaunch,
+                            menu = null,
+                            hold = hold,
+                            horizontalPadding = 16.dp,
+                            dot = dots.hasDot(item.app.entry.key),
+                        )
+                        is MenuItem.Folder -> FolderRow(item, icons, dots, actions, height = 44.dp, nameSize = 15.sp)
+                    }
                 }
             }
         }
     }
+}
+
+/** Listen-Schlüssel eines Eintrags: die App bzw. der Ordner ([MenuItem.Folder.key] passt nie zu einer App). */
+private fun itemKey(item: MenuItem<InstalledApp>): String = when (item) {
+    is MenuItem.App -> item.app.entry.key.toString()
+    is MenuItem.Folder -> item.key
 }

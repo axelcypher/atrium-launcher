@@ -95,7 +95,7 @@ class HomeEdgeCaseTest {
 
     @Test
     fun `of filtert ungueltige Plaetze und behaelt gueltige`() {
-        val slots = HomeSlots.of(mapOf(HomeSlot.dock(10) to mail, HomeSlot.shortcut(2) to notes, HomeSlot.shortcut(-5) to mail))
+        val slots = HomeSlots.of(mapOf(HomeSlot.dock(10) to mail, HomeSlot.shortcut(2) to notes, HomeSlot.shortcut(-5) to mail).mapValues { HomeItem.App(it.value) })
         assertEquals(HomeSlots.EMPTY.set(HomeSlot.shortcut(2), notes), slots)
     }
 
@@ -109,7 +109,7 @@ class HomeEdgeCaseTest {
     @Test
     fun `Aufloesen nach Leeren aller Plaetze ergibt keine Apps`() {
         var slots = HomeSlot.ALL.fold(HomeSlots.EMPTY) { acc, s -> acc.set(s, mail) }
-        HomeSlot.ALL.forEach { assertEquals(mail, slots[it]) }
+        HomeSlot.ALL.forEach { assertEquals(HomeItem.App(mail), slots[it]) }
         slots = HomeSlot.ALL.fold(slots) { acc, s -> acc.clear(s) }
         assertEquals(HomeSlots.EMPTY, slots)
         assertTrue(slots.resolve(listOf(mail)) { it }.apps.isEmpty())

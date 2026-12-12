@@ -2,8 +2,8 @@
 <!--
   Keine System-Sicherung und keine Übertragung aufs neue Gerät: Die Dateien (areas.json: Bereiche, Zuordnungen,
   versteckte Apps; SharedPreferences settings: Layout des App-Menüs, Unschärfe und Abdunklung, Zeitraum, Höchstzahlen
-  und Auswahl der Kalender als IDs, ob nach der Kalender-Berechtigung gefragt wurde; SharedPreferences home: Plätze der
-  Startseite) bleiben auf dem Gerät. Sichern und Wiederherstellen als Datei kommt in Schritt 13 (docs/plan.md).
+  und Auswahl der Kalender als IDs, ob nach der Kalender-Berechtigung gefragt wurde, Schalter der Gesten;
+  SharedPreferences home: Plätze der Startseite; SharedPreferences apps: eigene Namen und Symbole der Apps; SharedPreferences folders: Ordner) bleiben auf dem Gerät. Sichern und Wiederherstellen geht nur als Datei, die der Nutzer selbst ablegt (Einstellungen, „Sicherung“, Schritt 13; docs/architecture.md, „Sicherung“).
 -->
 <data-extraction-rules>
     <cloud-backup>

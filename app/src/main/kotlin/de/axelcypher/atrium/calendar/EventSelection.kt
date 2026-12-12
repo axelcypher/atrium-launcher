@@ -1,6 +1,7 @@
 package de.axelcypher.atrium.calendar
 
 import android.provider.CalendarContract.Attendees
+import android.provider.CalendarContract.ExtendedProperties
 import android.provider.CalendarContract.Instances
 
 /**
@@ -29,3 +30,22 @@ internal fun eventSelection(calendars: Set<Long>?): String? {
 private const val STATUS = "(${Instances.STATUS} IS NULL OR ${Instances.STATUS} != ${Instances.STATUS_CANCELED})" +
     " AND (${Instances.SELF_ATTENDEE_STATUS} IS NULL" +
     " OR ${Instances.SELF_ATTENDEE_STATUS} != ${Attendees.ATTENDEE_STATUS_DECLINED})"
+
+/**
+ * Name (`ExtendedProperties.NAME`), unter dem ICSx5 und DAVx⁵ (Bibliothek ical4android bzw. synctools von bitfire) das
+ * Feld `URL` eines Termins ablegen, den Wert unverändert in `ExtendedProperties.VALUE`. Dort heißt er `EXTNAME_URL`
+ * (`ContentResolver.CURSOR_ITEM_BASE_TYPE + "/vnd.ical4android.url"`); Beleg in docs/architecture.md, „Kalender“.
+ */
+internal const val EXTNAME_URL = "vnd.android.cursor.item/vnd.ical4android.url"
+
+/**
+ * Bedingung der Abfrage der URLs in [CalendarReader.read] auf `ExtendedProperties`: der Name als Platzhalter (Wert
+ * [EXTNAME_URL]), dazu genau die Termine mit den IDs [eventIds], wie bei [eventSelection] als Zahlen direkt in der
+ * Abfrage. `null` ohne Termine: Die Abfrage entfällt.
+ */
+internal fun urlSelection(eventIds: Set<Long>): String? =
+    if (eventIds.isEmpty()) {
+        null
+    } else {
+        "${ExtendedProperties.NAME} = ? AND ${ExtendedProperties.EVENT_ID} IN (${eventIds.joinToString(",")})"
+    }

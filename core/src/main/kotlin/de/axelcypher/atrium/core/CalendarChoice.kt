@@ -37,4 +37,18 @@ public object CalendarChoice {
         if (!next.add(id)) next.remove(id)
         return next
     }
+
+    /**
+     * Auswahl [saved] aus einer Sicherung (Schritt 13) für dieses Gerät: Kalender-IDs gelten nur auf dem Gerät, auf dem
+     * sie entstanden. Übernommen werden die IDs, die es in [existing] (den Kalendern des Geräts) gibt; bleibt von einer
+     * eigenen Auswahl keine übrig oder lassen sich die Kalender nicht lesen ([existing] `null`, etwa ohne Berechtigung),
+     * gilt „Wie in der Kalender-App“ (`null`). „Wie in der Kalender-App“ und die leere Auswahl (keine Termine) nennen
+     * keinen Kalender und bleiben, wie sie sind.
+     */
+    public fun restore(saved: Set<Long>?, existing: Set<Long>?): Set<Long>? {
+        if (saved.isNullOrEmpty()) return saved
+        if (existing == null) return null
+        val kept = saved.filterTo(LinkedHashSet()) { it in existing }
+        return if (kept.isEmpty()) null else kept
+    }
 }

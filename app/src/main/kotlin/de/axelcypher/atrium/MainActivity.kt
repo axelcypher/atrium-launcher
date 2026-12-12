@@ -17,15 +17,20 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import de.axelcypher.atrium.apps.AppShortcut
+import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.backup.BackupNotice
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarSource
 import de.axelcypher.atrium.clock.ClockSource
@@ -33,19 +38,31 @@ import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
+import de.axelcypher.atrium.core.FolderError
+import de.axelcypher.atrium.core.GestureRoute
+import de.axelcypher.atrium.core.GestureSettings
+import de.axelcypher.atrium.core.GestureWay
+import de.axelcypher.atrium.core.HomeGesture
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.PixelSize
+import de.axelcypher.atrium.core.WallpaperCrop
+import de.axelcypher.atrium.gestures.GestureBridge
+import de.axelcypher.atrium.gestures.NotificationPanel
 import de.axelcypher.atrium.media.MediaSource
 import de.axelcypher.atrium.media.NowPlaying
 import de.axelcypher.atrium.notifications.NotificationAccess
 import de.axelcypher.atrium.ui.AtriumTheme
+import de.axelcypher.atrium.ui.Gestures
 import de.axelcypher.atrium.ui.LauncherActions
 import de.axelcypher.atrium.ui.LauncherScreen
 import de.axelcypher.atrium.ui.LauncherState
 import de.axelcypher.atrium.update.AtriumUpdates
+import de.axelcypher.atrium.wallpaper.WallpaperNotice
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** Einzige Activity: der Startbildschirm (Kategorie HOME). Oberfläche in [LauncherScreen]. */
 class MainActivity : ComponentActivity() {
@@ -64,6 +81,21 @@ class MainActivity : ComponentActivity() {
     private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) calendarChanges.start()
         model.refreshCalendar()
+    }
+
+    /** Ort der Sicherung, vom Nutzer angelegt (Schritt 13, „Sichern …“); ohne Wahl nichts. */
+    private val backupTarget = registerForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_TYPE)) { uri ->
+        if (uri != null) model.backups.save(uri)
+    }
+
+    /** Gewählte Sicherung (Schritt 13, „Wiederherstellen …“); ohne Wahl nichts. */
+    private val backupSource = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.backups.open(uri)
+    }
+
+    /** Im Photo Picker gewähltes Hintergrundbild (Schritt 21, „Hintergrundbild wählen …“, ohne Berechtigung); ohne Wahl nichts. */
+    private val wallpaperSource = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) model.wallpaper.choose(uri, naturalScreenSize())
     }
 
     private val actions = object : LauncherActions {
@@ -99,6 +131,9 @@ class MainActivity : ComponentActivity() {
         override fun unhide(app: InstalledApp) = model.unhide(app)
         override fun setLayout(layout: MenuLayout) = model.setLayout(layout)
         override fun setMenuBackdrop(backdrop: MenuBackdrop) = model.setMenuBackdrop(backdrop)
+        override fun chooseWallpaper() = launchSafely {
+            wallpaperSource.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
         override fun toggleArea(key: String, sections: List<AreaSection<*>>) = model.toggleArea(key, sections)
         override fun openSettings() = model.openSettings()
         override fun setAgendaOptions(options: AgendaOptions) = model.setAgendaOptions(options)
@@ -115,7 +150,14 @@ class MainActivity : ComponentActivity() {
         override fun setIconQuery(value: String) {
             model.iconQuery = value
         }
-        override fun chooseAreaIcon(icon: AreaIcon) = model.chooseAreaIcon(icon)
+        override fun chooseIcon(icon: AreaIcon?) {
+            if (model.chooseIcon(icon) != null) toast(getString(R.string.app_overrides_full))
+        }
+
+        override fun openAppRename(app: InstalledApp) = model.openAppRename(app)
+        override fun closeAppRename() = model.closeAppRename()
+        override fun renameApp(app: InstalledApp, name: String) = model.renameApp(app, name)
+        override fun openAppIconPicker(app: InstalledApp) = model.openAppIconPicker(app)
         override fun openSlotMenu(slot: HomeSlot) = model.openSlotMenu(slot)
         override fun closeSlotMenu() = model.closeSlotMenu()
         override fun openPicker(slot: HomeSlot) = model.openPicker(slot)
@@ -127,6 +169,45 @@ class MainActivity : ComponentActivity() {
         override fun pickBestMatch() = model.pickBestMatch()
         override fun clearSlot(slot: HomeSlot) = model.clearSlot(slot)
         override fun moveSlot(from: HomeSlot, to: HomeSlot) = model.moveSlot(from, to)
+        override fun openAppPopup(app: InstalledApp, anchor: androidx.compose.ui.geometry.Rect) = model.openAppPopup(app, anchor)
+        override fun closeAppPopup() = model.closeAppPopup()
+        override fun startPlacing(tile: HomeTile) = model.startPlacing(tile)
+        override fun place(tile: HomeTile, slot: HomeSlot): Boolean = model.place(tile, slot)
+
+        // Schritt 18: Ordner.
+        override fun openFolder(id: String) = model.openFolder(id)
+        override fun closeFolder() = model.closeFolder()
+        override fun moveToFolder(app: InstalledApp, id: String, slot: HomeSlot?) = model.moveToFolder(app, id, slot)
+        override fun openNewFolder(app: InstalledApp, slot: HomeSlot?) = model.openNewFolder(app, slot)
+        override fun createFolder(app: InstalledApp, name: String, slot: HomeSlot?): FolderError? =
+            model.createFolder(app, name, slot)
+        override fun removeFromFolder(id: String, app: InstalledApp) = model.removeFromFolder(id, app)
+        override fun openFolderRename(id: String) = model.openFolderRename(id)
+        override fun renameFolder(id: String, name: String): FolderError? = model.renameFolder(id, name)
+        override fun closeFolderDialog() = model.closeFolderDialog()
+        override fun dissolveFolder(id: String) = model.dissolveFolder(id)
+        override fun moveInFolder(id: String, app: InstalledApp, target: InstalledApp) = model.moveInFolder(id, app, target)
+        override fun moveIntoFolder(from: HomeSlot, to: HomeSlot): Boolean = model.moveIntoFolder(from, to)
+        override fun mergeIntoFolder(from: HomeSlot, to: HomeSlot): Boolean = model.mergeIntoFolder(from, to)
+        override fun placeAsFolder(tile: HomeTile, slot: HomeSlot): Boolean = model.placeAsFolder(tile, slot)
+        override fun takeOutOfFolder(id: String, app: InstalledApp, slot: HomeSlot, asFolder: Boolean): Boolean =
+            model.takeOutOfFolder(id, app, slot, asFolder)
+
+        override fun startShortcut(shortcut: AppShortcut, bounds: Rect?) {
+            if (!model.startShortcut(shortcut, bounds)) toast(getString(R.string.shortcut_failed))
+        }
+
+        /**
+         * „Deinstallieren“ (Schritt 16): der Dialog des Systems für das Paket im Profil der App (`EXTRA_USER`, auch im
+         * Arbeitsprofil), wie in Launcher3 in eigener Aufgabe. Bestätigt der Nutzer, lädt die Liste über die Meldung von
+         * `LauncherApps` neu.
+         */
+        override fun uninstall(app: InstalledApp) {
+            val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.component.packageName, null))
+                .putExtra(Intent.EXTRA_USER, app.user)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
+            startSafely(intent)
+        }
 
         /**
          * Fragt nach `READ_CALENDAR`. Hat Atrium schon einmal gefragt und erwartet das System keine Begründung, sind weitere
@@ -179,7 +260,16 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun openEvent(event: CalendarEvent) {
-            // Eigene Aufgabe für die Kalender-App, nicht in der des Startbildschirms.
+            // Mit URL (Schritt 23) öffnet sie der Browser bzw. eine passende App, nur Ziele für Links aus dem Web
+            // (CATEGORY_BROWSABLE); Atrium ruft sie nie selbst ab. Beides in eigener Aufgabe, nicht in der des
+            // Startbildschirms.
+            event.url?.let { url ->
+                val link = Intent(Intent.ACTION_VIEW, url.toUri())
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startSafely(link, getString(R.string.event_link_failed))
+                return
+            }
             val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.beginMillis)
                 .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.endMillis)
@@ -192,6 +282,38 @@ class MainActivity : ComponentActivity() {
             val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startSafely(intent, getString(R.string.clock_open_failed))
         }
+
+        /**
+         * Geste der Startseite (Schritt 19): Die Wege und ihre Reihenfolge bestimmt [GestureRoute] (`core`); hier werden
+         * sie versucht. Bis die Schalter gelesen sind, wirkt keine Geste.
+         */
+        override fun runGesture(gesture: HomeGesture) {
+            val settings = model.storedGestureSettings ?: return
+            GestureRoute.perform(gesture, settings, GestureBridge.connected.value) { way ->
+                when (way) {
+                    GestureWay.SERVICE -> GestureBridge.perform(gesture)
+                    GestureWay.STATUS_BAR -> NotificationPanel.expand(this@MainActivity)
+                    GestureWay.HINT -> true.also { model.showGestureHint(gesture) }
+                    GestureWay.FAILED -> true.also {
+                        val failed = when (gesture) {
+                            HomeGesture.SWIPE_DOWN -> R.string.gesture_notifications_failed
+                            HomeGesture.DOUBLE_TAP -> R.string.gesture_lock_failed
+                        }
+                        toast(getString(failed))
+                    }
+                }
+            }
+        }
+
+        override fun setGestureSettings(settings: GestureSettings) = model.setGestureSettings(settings)
+        override fun openGestureService() = startSafely(GestureBridge.settingsIntent())
+        override fun closeGestureHint() = model.closeGestureHint()
+
+        // Sicherung (Schritt 13): Vorschlag atrium-JJJJ-MM-TT.json; ohne Dateiauswahl des Systems eine kurze Meldung.
+        override fun saveBackup() = launchSafely { backupTarget.launch("atrium-${LocalDate.now()}.json") }
+        override fun restoreBackup() = launchSafely { backupSource.launch(BACKUP_OPEN_TYPES) }
+        override fun confirmRestore() = model.backups.confirm()
+        override fun closeBackupDialog() = model.backups.close()
     }
 
     /** Öffnet die Einstellung „Unbekannte Apps installieren“ (mit Hinweis, danach noch einmal zu tippen) oder den Dialog. */
@@ -218,6 +340,45 @@ class MainActivity : ComponentActivity() {
                 AtriumUpdates.launchRequest.filterNotNull().collect { intent ->
                     AtriumUpdates.consumeLaunch(intent)
                     openUpdateIntent(intent)
+                }
+            }
+        }
+        // Hinweise des ViewModels (Schritt 17: Verknüpfung nicht ablegbar), nur solange Atrium zu sehen ist.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.notices.collect { notice ->
+                    when (notice) {
+                        Notice.SHORTCUT_NOT_PLACED -> toast(getString(R.string.shortcut_place_failed))
+                    }
+                }
+            }
+        }
+        // Anfrage einer anderen App, eine Verknüpfung abzulegen (Schritt 17), als Startgrund: nur beim ersten Aufbau, nicht
+        // nach einem Neuaufbau mit demselben Intent.
+        if (savedInstanceState == null) placeShortcutFrom(intent)
+        // Schritt 21: Ließ sich das gewählte Hintergrundbild nicht setzen, eine kurze Meldung, sobald Atrium zu sehen ist.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.wallpaper.notices.collect { notice ->
+                    when (notice) {
+                        WallpaperNotice.NOT_SET -> toast(getString(R.string.wallpaper_not_set))
+                    }
+                }
+            }
+        }
+        // Meldungen der Sicherung (Schritt 13) erst, wenn Atrium zu sehen ist (nach der Dateiauswahl des Systems).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.backups.notices.collect { notice ->
+                    toast(
+                        getString(
+                            when (notice) {
+                                BackupNotice.SAVED -> R.string.backup_saved
+                                BackupNotice.RESTORED -> R.string.backup_restored
+                                BackupNotice.BUSY -> R.string.backup_busy
+                            },
+                        ),
+                    )
                 }
             }
         }
@@ -254,7 +415,19 @@ class MainActivity : ComponentActivity() {
             val iconPicker by model.iconPicker.collectAsStateWithLifecycle()
             val iconChoices by model.iconChoices.collectAsStateWithLifecycle()
             val menuBackdrop by model.menuBackdrop.collectAsStateWithLifecycle()
-            AtriumTheme(menuBackdrop) {
+            val wallpaperCopy by model.wallpaper.copy.collectAsStateWithLifecycle()
+            val appPopup by model.appPopup.collectAsStateWithLifecycle()
+            val popupShortcuts by model.popupShortcuts.collectAsStateWithLifecycle()
+            val placing by model.placing.collectAsStateWithLifecycle()
+            val gestureSettings by model.gestureSettings.collectAsStateWithLifecycle()
+            val gestureService by GestureBridge.connected.collectAsStateWithLifecycle()
+            val gestureHint by model.gestureHint.collectAsStateWithLifecycle()
+            val appRename by model.appRename.collectAsStateWithLifecycle()
+            val backup by model.backups.dialog.collectAsStateWithLifecycle()
+            val folders by model.folders.collectAsStateWithLifecycle()
+            val openFolder by model.openFolder.collectAsStateWithLifecycle()
+            val folderDialog by model.folderDialog.collectAsStateWithLifecycle()
+            AtriumTheme(menuBackdrop, wallpaperCopy) {
                 LauncherScreen(
                     LauncherState(
                         menu = menu,
@@ -293,6 +466,15 @@ class MainActivity : ComponentActivity() {
                         iconChoices = iconChoices,
                         iconQuery = model.iconQuery,
                         menuBackdrop = menuBackdrop,
+                        appPopup = appPopup,
+                        popupShortcuts = popupShortcuts,
+                        placing = placing,
+                        gestures = Gestures(gestureSettings, gestureService, gestureHint),
+                        appRename = appRename,
+                        backup = backup,
+                        folders = folders,
+                        openFolder = openFolder,
+                        folderDialog = folderDialog,
                     ),
                     actions,
                 )
@@ -304,6 +486,16 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // Home-Taste, während Atrium schon vorn ist: zurück zum leeren Startbildschirm.
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) model.goHome()
+        placeShortcutFrom(intent)
+    }
+
+    /**
+     * Anfrage einer anderen App, eine Verknüpfung auf die Startseite zu legen, weitergereicht von [PinShortcutActivity]
+     * (Schritt 17): Die Startseite lässt einen Platz wählen. Die Anfrage selbst liegt nur im Prozess; der Intent trägt
+     * eine Marke, ohne passende bewirkt er nichts ([PinShortcutActivity.take], Review 17 R1).
+     */
+    private fun placeShortcutFrom(intent: Intent) {
+        PinShortcutActivity.take(intent)?.let(model::startPinRequest)
     }
 
     override fun onStart() {
@@ -323,6 +515,12 @@ class MainActivity : ComponentActivity() {
         // liest sie einmal, ohne Zugriff meldet sie „keine Karte“.
         model.refreshNotificationAccess()
         media.start()
+        // Verknüpfungen der Plätze (Schritt 17): Ist Atrium inzwischen Standard-Startbildschirm oder ein Profil wieder
+        // aktiv, erscheinen sie; andere Änderungen meldet das System.
+        model.refreshShortcuts()
+        // Schritt 21: Hat der Nutzer das Hintergrundbild inzwischen anders gesetzt, gilt Atriums Kopie nicht mehr; bis
+        // onStop prüft sie auch ein neues Bild, das eine andere App setzt, während Atrium zu sehen ist (Review 21 R1).
+        model.wallpaper.start()
         // Auto-Update (Schritt 11): prüft, wenn fällig; eine bereite APK installiert es erst nach onStop.
         AtriumUpdates.onStart(this)
     }
@@ -333,6 +531,7 @@ class MainActivity : ComponentActivity() {
         media.stop()
         calendarChanges.stop()
         clock.stop()
+        model.wallpaper.stop()
         super.onStop()
     }
 
@@ -346,8 +545,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Größe des Bildschirms in seiner natürlichen Lage, nach der das System das Hintergrundbild ausrichtet (Schritt 21). */
+    private fun naturalScreenSize(): PixelSize {
+        val bounds = windowManager.maximumWindowMetrics.bounds
+        return WallpaperCrop.naturalSize(bounds.width(), bounds.height(), display.rotation)
+    }
+
+    /** Startet eine Dateiauswahl des Systems; gibt es keine (oder lehnt das System ab), eine kurze Meldung. */
+    private fun launchSafely(launch: () -> Unit) {
+        try {
+            launch()
+        } catch (_: ActivityNotFoundException) {
+            toast(getString(R.string.action_failed))
+        } catch (_: SecurityException) {
+            toast(getString(R.string.action_failed))
+        }
+    }
+
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 }
+
+/** Dateiart der Sicherung (Schritt 13). */
+private const val BACKUP_TYPE = "application/json"
+
+/** Dateiarten beim Wiederherstellen: JSON, und weil manche Anbieter `.json` nicht erkennen, Text und „unbekannt“. */
+private val BACKUP_OPEN_TYPES = arrayOf(BACKUP_TYPE, "text/plain", "application/octet-stream")
 
 /** SharedPreferences `settings` (wie `MenuLayoutStore`): ob Atrium schon einmal nach `READ_CALENDAR` gefragt hat. */
 private const val PREFS_SETTINGS = "settings"
