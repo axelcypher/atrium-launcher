@@ -21,6 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -227,7 +228,16 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun openEvent(event: CalendarEvent) {
-            // Eigene Aufgabe für die Kalender-App, nicht in der des Startbildschirms.
+            // Mit URL (Schritt 23) öffnet sie der Browser bzw. eine passende App, nur Ziele für Links aus dem Web
+            // (CATEGORY_BROWSABLE); Atrium ruft sie nie selbst ab. Beides in eigener Aufgabe, nicht in der des
+            // Startbildschirms.
+            event.url?.let { url ->
+                val link = Intent(Intent.ACTION_VIEW, url.toUri())
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startSafely(link, getString(R.string.event_link_failed))
+                return
+            }
             val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.beginMillis)
                 .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.endMillis)

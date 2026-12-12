@@ -5,6 +5,10 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+- Termine mit URL (Schritt 23): Hat ein Termin in den Kalender-Listen eine URL (Feld `URL` aus der ICS-Datei, etwa bei
+  Kalendern, die ICSx5 oder DAVx⁵ abgleichen), öffnet Tippen diese im Browser bzw. der passenden App, sonst wie bisher
+  den Termin. Es gelten nur `http`- und `https`-Adressen; Links aus Beschreibung oder Ort spielen keine Rolle. TalkBack
+  sagt dann „Link öffnen“. Atrium ruft die URL nie selbst ab und speichert sie nicht.
 - Verknüpfungen auf der Startseite (Schritt 17, wie in Nova): „Zum Startbildschirm hinzufügen“ in einer anderen App
   (etwa Chrome, Kontakte, Maps) lässt einen Platz wählen, der Hinweis zeigt Symbol und Name der Verknüpfung; Tippen auf
   einen Platz legt sie ab, Zurück lehnt ab. Auch Verknüpfungen aus dem Popup einer App lassen sich nach langem Drücken

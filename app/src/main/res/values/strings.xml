@@ -96,6 +96,8 @@
     <string name="event_untitled">(Ohne Titel)</string>
     <string name="event_open">Termin öffnen</string>
     <string name="event_open_failed">Der Termin lässt sich gerade nicht öffnen</string>
+    <string name="event_open_link">Link öffnen</string>
+    <string name="event_link_failed">Der Link lässt sich gerade nicht öffnen</string>
     <string name="clock_open">Uhr öffnen</string>
     <string name="clock_open_failed">Die Uhr lässt sich gerade nicht öffnen</string>
     <string name="notifications_allow">Benachrichtigungen freigeben</string>

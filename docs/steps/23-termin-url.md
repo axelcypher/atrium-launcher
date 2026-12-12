@@ -1,6 +1,6 @@
 # 23 – Termin mit URL öffnet die URL
 
-Status: offen
+Status: Review
 Abhängig von: 06 (Kalender), 08 (Kalender-Optionen)
 Komplexität: einfach
 

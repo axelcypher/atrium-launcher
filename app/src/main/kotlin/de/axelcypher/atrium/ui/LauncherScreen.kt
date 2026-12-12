@@ -225,7 +225,7 @@ interface LauncherActions {
     fun moveSlot(from: HomeSlot, to: HomeSlot)
     /** „Kalender freigeben“: fragt nach `READ_CALENDAR`, ist das gesperrt, öffnet es die App-Info von Atrium. */
     fun allowCalendar()
-    /** Öffnet [event] in der Kalender-App; gibt es keine, eine kurze Meldung. */
+    /** Öffnet die URL von [event], ohne URL den Termin in der Kalender-App; gibt es keine passende App, eine kurze Meldung. */
     fun openEvent(event: CalendarEvent)
     /** Tippen auf die Uhr: öffnet die Uhr-App des Systems; gibt es keine, eine kurze Meldung. */
     fun openClock()

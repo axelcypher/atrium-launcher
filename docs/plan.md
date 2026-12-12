@@ -47,7 +47,9 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 - Kalender-Listen: ohne eigene Einstellung Zeitraum 7 Tage, oben höchstens 3, unten höchstens 5 Einträge, alle im
   Gerätekalender sichtbaren Kalender (Werte aus Entwurf A). Seit Schritt 08 auf der Einstellungsseite einstellbar
   (Kalender, Zeitraum 1–31 Tage, je Liste 0–10; Wahl des Auftraggebers vom 12.12.2026).
-- Tippen auf einen Termin öffnet ihn in der Kalender-App.
+- Tippen auf einen Termin öffnet ihn in der Kalender-App; hat er eine URL (Feld `URL` aus ICSx5 und ähnlichen
+  Sync-Apps, Schritt 23), öffnet Tippen stattdessen diese, nie Links aus Beschreibung oder Ort. Es gelten nur `http`
+  und `https` mit Host; öffnet keine App die URL, kommt eine Meldung statt des Termins.
 - Ohne Berechtigung fragt Atrium erst auf Tippen, nicht beim Start.
 - Musik-Karte nur, solange eine App eine Mediensitzung hat (spielt oder pausiert); danach verschwindet sie.
 - Benachrichtigungs-Zugriff nur über den Eintrag „Benachrichtigungen freigeben“ im Startmenü, kein Hinweis im App-Menü.
@@ -143,7 +145,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | bestanden (9.0) |
 | 21 | [Unschärfe ohne System-Blur, Kontrast der Einstellungen](steps/21-unschaerfe-ohne-system.md) | Rückmeldung vom 12.12.2026: Atrium verwischt das Hintergrundbild selbst, wo das System es nicht erlaubt; Einstellungsseite fast deckend | 15 | in Arbeit |
 | 22 | [Lucide-Symbole](steps/22-lucide-symbole.md) | Wunsch vom 12.12.2026: rund 1.500 allgemeine Strich-Symbole (ISC) fest in Atrium, als Reiter der Symbol-Auswahl für Bereiche und Apps | 14, 20 | in Arbeit |
-| 23 | [Termin mit URL öffnet die URL](steps/23-termin-url.md) | Wunsch vom 12.12.2026: Tippen auf einen Termin öffnet sein URL-Feld (ICSx5), sonst den Termin; nie Links aus der Beschreibung | 06, 08 | in Arbeit |
+| 23 | [Termin mit URL öffnet die URL](steps/23-termin-url.md) | Wunsch vom 12.12.2026: Tippen auf einen Termin öffnet sein URL-Feld (ICSx5), sonst den Termin; nie Links aus der Beschreibung | 06, 08 | Review |
 
 04 und 05 konnten parallel laufen; jeder ändert nur seine eigenen Dateien. Ebenso liefen 08 und 12 parallel (12:
 `ui/HomeScreen.kt`, `AgendaPlacement`, `HomeSlots`; 08: `Agenda`, `CalendarReader`, Einstellungsseite, Startmenü) und

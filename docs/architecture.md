@@ -301,7 +301,23 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   und ohne `SELF_ATTENDEE_STATUS` abgelehnt; fehlt ein Status (`NULL`), zählt der Termin. Die Bedingung baut die reine
   Funktion `calendar.eventSelection` (ohne Gerät getestet: sichtbare, leere Auswahl, eine und mehrere IDs, nur Ziffern
   und Kommas, Klammern der Status). Gelesen werden nur `EVENT_ID`, Anfang und Ende der Instanz, Titel und „ganztägig“
-  (`CalendarEvent`).
+  (`CalendarEvent`), dazu die URL des Termins (nächster Punkt).
+- **URL des Termins** (Schritt 23): Android hat dafür keine Spalte. ICSx5 und DAVx⁵ (Bibliothek ical4android, heute
+  synctools von bitfire) legen das Feld `URL` aus der ICS-Datei als `CalendarContract.ExtendedProperties` ab, mit
+  `NAME` = `vnd.android.cursor.item/vnd.ical4android.url` (dort `EXTNAME_URL` =
+  `ContentResolver.CURSOR_ITEM_BASE_TYPE + "/vnd.ical4android.url"`) und der URL unverändert in `VALUE`. Beleg im
+  Quelltext: [synctools, `EventsContract.kt`](https://github.com/bitfireAT/synctools/blob/cb4f75fd5d71c1960c9a59e1b873aea5433bcbeb/lib/src/main/kotlin/at/bitfire/synctools/storage/calendar/EventsContract.kt#L78-L82)
+  und [ical4android, `AndroidEvent.kt`](https://github.com/bitfireAT/ical4android/blob/01bce4a8ee8395402a53c06263839ce3afe97e2b/lib/src/main/kotlin/at/bitfire/ical4android/AndroidEvent.kt#L112-L116).
+  Andere Sync-Apps mit derselben Bibliothek gelten mit. `CalendarReader.read` liest nach den Instanzen in **einer**
+  Abfrage auf `ExtendedProperties` (nur `EVENT_ID` und `VALUE`) die URLs aller gelesenen Termine: `NAME = ?` mit
+  diesem Namen und `EVENT_ID IN (…)` mit den IDs als Zahlen (reine Funktion `calendar.urlSelection`, getestet wie
+  `eventSelection`). Jeder Wert läuft durch `EventUrl.of` (`core`, getestet): Es gelten nur absolute `http`- und
+  `https`-Adressen mit Host, höchstens 2048 Zeichen (`EventUrl.MAX_LENGTH`), die `java.net.URI` ohne Fehler liest;
+  Leerraum am Rand fällt weg, das Schema wird klein geschrieben (Android vergleicht es beim Öffnen genau). Alles andere
+  (andere Schemata wie `mailto`, `file`, `intent`, `javascript`, relative oder kaputte Werte, zu lang) gilt als „keine
+  URL“; ein Host mit Umlauten nur als Punycode. Hat ein Termin mehrere Zeilen, gilt die erste gültige. Links aus
+  Beschreibung oder Ort spielen nie eine Rolle (Vorgabe des Auftraggebers). Schlägt nur diese Abfrage fehl, bleiben die
+  Termine ohne URL (geloggt wird nur die Klasse der Ausnahme); fehlt die Berechtigung, gilt der Punkt „Berechtigung“.
 - **Wann gelesen wird** (`LauncherViewModel.refreshCalendar`): in `onStart`, nach der Antwort auf die Frage nach der
   Berechtigung, bei jeder Meldung der `calendar.CalendarSource` (`ContentObserver` auf `CalendarContract.CONTENT_URI`
   mit Nachfahren, angemeldet von `onStart` bis `onStop` und nur mit Berechtigung, wie `clock.ClockSource`) und wenn
@@ -315,7 +331,9 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   Absturzmeldungen; ebenso Namen und Konten der Kalender (Abschnitt „Einstellungen“, gespeichert sind nur IDs und
   Zahlen). Ein Fehler beim Lesen wird nur mit der Klasse der Ausnahme geloggt (Meldung und Stack könnten Inhalte
   tragen); die vorigen Termine bleiben stehen. Kein Schreiben in den Kalender; Termine verlassen das Gerät nie (das
-  Internet nutzt nur das Auto-Update, Abschnitt „Auto-Update“).
+  Internet nutzt nur das Auto-Update, Abschnitt „Auto-Update“). Die URL eines Termins gilt wie der Rest des Termins:
+  nur im Speicher (`CalendarEvent.url`), nie gespeichert, geloggt oder gesichert, und Atrium ruft sie nie selbst ab;
+  nur die App, die sie beim Tippen öffnet (meist der Browser), tut das.
 - **Berechtigung:** `calendarAllowed` prüft das ViewModel bei jedem Lesen, also auch bei jedem `onStart`; fehlt sie,
   leert es die Termine und die Startseite zeigt „Kalender freigeben“ (auch wenn der Nutzer sie später wegnimmt). Beim
   Start fragt Atrium nicht. Tippen auf die Zeile fragt über `registerForActivityResult(RequestPermission)` in
@@ -323,9 +341,13 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   einmal gefragt und erwartet das System keine Begründung (`shouldShowRequestPermissionRationale`), sind weitere
   Nachfragen gesperrt oder der erste Dialog wurde weggewischt: Dann öffnet das Tippen die App-Info von Atrium, dort lässt
   sich die Berechtigung erteilen. Nach einer Antwort im Dialog öffnet sich nie von selbst etwas.
-- **Öffnen:** Tippen auf einen Termin startet `ACTION_VIEW` auf `Events.CONTENT_URI/<id>` mit `EXTRA_EVENT_BEGIN_TIME`
-  und `EXTRA_EVENT_END_TIME` der Instanz, in eigener Aufgabe (`FLAG_ACTIVITY_NEW_TASK`, nicht in der des
-  Startbildschirms). Gibt es keine App dafür, kommt „Der Termin lässt sich gerade nicht öffnen“.
+- **Öffnen:** Tippen auf einen Termin mit URL startet `ACTION_VIEW` auf die URL mit `CATEGORY_BROWSABLE` (Browser
+  oder eine App, die solche Links annimmt); gibt es keine, kommt „Der Link lässt sich gerade nicht öffnen“ (kein
+  Ausweichen auf den Termin, weil die Zeile „Link öffnen“ angesagt hat). Ohne URL startet Tippen wie bisher
+  `ACTION_VIEW` auf `Events.CONTENT_URI/<id>` mit `EXTRA_EVENT_BEGIN_TIME` und `EXTRA_EVENT_END_TIME` der Instanz;
+  gibt es keine App dafür, kommt „Der Termin lässt sich gerade nicht öffnen“. Beides in eigener Aufgabe
+  (`FLAG_ACTIVITY_NEW_TASK`, nicht in der des Startbildschirms). Bedienungshilfen sagen als Aktion der Zeile „Link
+  öffnen“ bzw. „Termin öffnen“.
 - **Oberfläche** (`ui.HomeAgenda`): je Termin eine Zeile mit Wochentag kurz (`java.time`, `TextStyle.SHORT` der
   Gerätesprache, im Deutschen „Mo.“), Datum `dd/MM` bzw. Uhrzeit `HH:mm` und Titel; ganztägige mit ihrem Anfangsdatum.
 - **Lage** (`homeLayout` in `ui/HomeScreen.kt`, Rechnung in `core.AgendaPlacement`, dort getestet): Schnellzugriffe,
