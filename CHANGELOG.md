@@ -5,6 +5,8 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+## [0.3.0]
+
 - Termine mit URL (Schritt 23): Hat ein Termin in den Kalender-Listen eine URL (Feld `URL` aus der ICS-Datei, etwa bei
   Kalendern, die ICSx5 oder DAVx⁵ abgleichen), öffnet Tippen diese im Browser bzw. der passenden App, sonst wie bisher
   den Termin. Es gelten nur `http`- und `https`-Adressen; Links aus Beschreibung oder Ort spielen keine Rolle. TalkBack
