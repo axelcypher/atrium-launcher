@@ -66,12 +66,15 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 05 | [Startseite](steps/05-startseite.md) | Datum und Uhrzeit in Hiragana (Logik in `core`), Schnellzugriffe, Dock 2 × 5, einstellbare Apps; Datumswechsel auch bei sichtbarem Startbildschirm (dann auch Tag der Kalendersymbole, bisher nur in `onStart`) | 02 | bestanden (9.2) |
 | 06 | [Kalender-Listen](steps/06-kalender.md) | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender über „sichtbar“ im Kalender des Geräts, Aktualisierung bei Änderungen | 05 | bestanden (8.85) |
 | 07 | [Benachrichtigungspunkte und Musik](steps/07-punkte-und-musik.md) | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04, 05 | bestanden (9.15) |
-| 08 | Einstellungen und Sicherung | Einstellungsseite, Sichern und Wiederherstellen als Datei | 03, 04, 05 | offen |
+| 08 | [Einstellungen und Kalender-Optionen](steps/08-einstellungen.md) | Einstellungsseite (Startmenü → „Einstellungen“) mit Layout des App-Menüs und Kalender-Optionen: Kalenderauswahl, Zeitraum, Anzahl je Liste (Wahl des Auftraggebers vom 12.12.2026) | 04, 06 | in Arbeit |
 | 09 | Erstes Release und Installation | Release 0.1.0 (auf Wunsch des Auftraggebers am 12.12.2026 vorgezogen, Stand 01–07), Installation auf dem Handy, Updates | 01–08 | offen |
 | 10 | ~~Import aus Nova~~ | entfällt: Bereiche richtet der Auftraggeber von Hand ein (Entscheidung vom 11.12.2026) | – | entfällt |
 | 11 | [Auto-Update](steps/11-auto-update.md) | Update aus den Releases des eigenen Repos (Standard aller Latinum-Apps, Vorgabe vom 12.12.2026): `releases/latest`, Prüfung von Größe, SHA-256, Paket, Versionscode und Signatur, Installation über `PackageInstaller`, Eintrag im Startmenü; einzige Nutzung des Internets | 01, 09 | bestanden (9.0) |
+| 12 | [Startseite nachbessern](steps/12-startseite-nachbessern.md) | Rückmeldung vom 12.12.2026: Kalender-Listen unten über dem Dock, Dock-Symbole 44 dp, Symbole per Ziehen verschieben, Tippen auf die Uhr öffnet die Uhr-App | 05, 06 | in Arbeit |
+| 13 | Sicherung | Sichern und Wiederherstellen der Einstellungen als Datei (aus 08 ausgelagert) | 08 | offen |
 
-04 und 05 können parallel laufen; jeder ändert nur seine eigenen Dateien. Der Import aus Nova
+04 und 05 können parallel laufen; jeder ändert nur seine eigenen Dateien. 08 und 12 laufen ebenso parallel (12: `ui/HomeScreen.kt`, `AgendaPlacement`, `HomeSlots`;
+08: `Agenda`, `CalendarReader`, Einstellungsseite, Startmenü). Der Import aus Nova
 entfällt (Entscheidung des Auftraggebers vom 11.12.2026): Er gibt keine Sicherung heraus und ordnet
 die Apps in Atrium von Hand den Bereichen zu.
 
