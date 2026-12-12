@@ -66,6 +66,7 @@ import de.axelcypher.atrium.core.HiraganaClock
 import de.axelcypher.atrium.core.HiraganaTime
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.icons.IconSource
 import java.time.LocalDateTime
@@ -120,7 +121,8 @@ private val JAPANESE = LocaleList(Locale.JAPANESE.toLanguageTag())
  * [home] `null` ist (Plätze oder App-Liste noch nicht geladen), zeigen die Plätze nichts. [openApps] ist die Aktion
  * „Apps öffnen“ für Bedienungshilfen; sie hängt an Datum und Uhrzeit und an jedem Platz. Liegt eine Ebene darüber
  * ([covered]: App-Menü, Startmenü, versteckte Apps, Auswahl-Liste), ist die Startseite für Bedienungshilfen ausgeblendet,
- * sonst führte das Weiterwischen aus der Ebene auf Plätze darunter.
+ * sonst führte das Weiterwischen aus der Ebene auf Plätze darunter. Apps mit Benachrichtigungen ([dots]) tragen auf
+ * ihrem Platz einen Punkt (Schritt 07).
  */
 @Composable
 fun HomeScreen(
@@ -132,6 +134,7 @@ fun HomeScreen(
     slotMenu: HomeSlot?,
     agenda: AgendaLists<CalendarEvent>,
     calendarAllowed: Boolean,
+    dots: NotificationDots,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
     modifier: Modifier = Modifier,
@@ -144,7 +147,7 @@ fun HomeScreen(
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
     ) {
         val slotButton = @Composable { slot: HomeSlot, button: Dp, icon: Dp ->
-            SlotButton(slot, home, button, icon, icons, menuOpen = slotMenu == slot, actions, openApps)
+            SlotButton(slot, home, button, icon, icons, dots, menuOpen = slotMenu == slot, actions, openApps)
         }
         val time = remember(now) { HiraganaClock.of(now) }
         val spoken = spokenDateTime(now, use24Hour)
@@ -337,7 +340,8 @@ internal fun homeTextShadow(): Shadow {
 /**
  * Ein Platz der Startseite: belegt das Symbol der App, leer (oder App fehlt) ein schwaches „+“. Tippen startet die App
  * (mit den Grenzen des Knopfs für die Animation), auf einem leeren Platz tut es nichts. Langes Drücken öffnet das Menü
- * am Platz: „App wählen …“, bei belegtem Platz „App-Info“ (nur wenn es die App gibt) und „Leeren“.
+ * am Platz: „App wählen …“, bei belegtem Platz „App-Info“ (nur wenn es die App gibt) und „Leeren“. Hat das Paket der App
+ * im selben Profil Benachrichtigungen ([dots]), trägt das Symbol einen Punkt.
  */
 @Composable
 private fun SlotButton(
@@ -346,6 +350,7 @@ private fun SlotButton(
     size: Dp,
     iconSize: Dp,
     icons: IconSource,
+    dots: NotificationDots,
     menuOpen: Boolean,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
@@ -357,7 +362,8 @@ private fun SlotButton(
     val app = home[slot]
     val position = remember { RowPosition() }
     val label = app?.let { appLabel(it) } ?: stringResource(R.string.slot_empty)
-    val pausedLabel = stringResource(R.string.paused_state)
+    val dot = app != null && dots.hasDot(app.entry.key)
+    val state = appState(paused = app?.paused == true, dot = dot)
     val chooseLabel = stringResource(R.string.slot_choose)
     val editLabel = stringResource(R.string.slot_edit)
     val haptics = LocalHapticFeedback.current
@@ -396,14 +402,14 @@ private fun SlotButton(
                 )
                 .semantics {
                     contentDescription = label
-                    if (app?.paused == true) stateDescription = pausedLabel
+                    if (state != null) stateDescription = state
                     customActions = listOf(openApps)
                 },
             contentAlignment = Alignment.Center,
         ) {
             // Nur der Platz spricht (Name oder „Leerer Platz“), nicht „+“ oder das Kürzel darin.
             Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                if (app != null) HomeIcon(app, icons, iconSize) else EmptyMark()
+                if (app != null) HomeIcon(app, icons, iconSize, dot) else EmptyMark()
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = actions::closeSlotMenu) {
@@ -440,10 +446,11 @@ private fun appLabel(app: InstalledApp): String = when (app.entry.profile) {
 
 /**
  * Symbol einer App auf der Startseite ([iconLook], wie im App-Menü), ohne Kachel, mit Schatten: darunter eine schwarz
- * gefärbte, weichgezeichnete Kopie. Pausiert 40 % deckend; lässt sich gar kein Symbol zeichnen, das Kürzel.
+ * gefärbte, weichgezeichnete Kopie. Pausiert 40 % deckend; lässt sich gar kein Symbol zeichnen, das Kürzel. [dot] zeigt
+ * den Benachrichtigungspunkt wie im App-Menü, pausiert ebenso gedämpft.
  */
 @Composable
-private fun HomeIcon(app: InstalledApp, icons: IconSource, size: Dp) {
+private fun HomeIcon(app: InstalledApp, icons: IconSource, size: Dp, dot: Boolean) {
     Box(if (app.paused) Modifier.alpha(PAUSED_ICON_ALPHA) else Modifier, contentAlignment = Alignment.Center) {
         when (val look = iconLook(app, icons)) {
             is IconLook.Ready -> {
@@ -459,6 +466,7 @@ private fun HomeIcon(app: InstalledApp, icons: IconSource, size: Dp) {
             IconLook.Missing -> MonogramTile(app.entry.label, size)
             IconLook.Loading -> Spacer(Modifier.size(size))
         }
+        if (dot) NotificationDot(size, Modifier.align(Alignment.TopEnd))
     }
 }
 

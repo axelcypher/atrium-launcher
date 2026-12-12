@@ -42,6 +42,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 04-layouts | 1 | 9.2 | bestanden | [04-layouts-attempt-1.md](04-layouts-attempt-1.md) |
 | 05-startseite | 1 | 9.2 | bestanden | [05-startseite-attempt-1.md](05-startseite-attempt-1.md) |
 | 06-kalender | 1 | 8.85 | bestanden | [06-kalender-attempt-1.md](06-kalender-attempt-1.md) |
+| 07-punkte-und-musik | 1 | 9.15 | bestanden | [07-punkte-und-musik-attempt-1.md](07-punkte-und-musik-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -68,3 +69,8 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   nächste Tippen die App-Info). R1 (Listen nie über Schnellzugriffe und Datum), R2 (Termine als `ZonedDateTime`, eindeutig
   auch in der doppelten Stunde bei der Umstellung auf Winterzeit) und R3 („Startmenü öffnen“ an Zeilen und „Kalender
   freigeben“) sind behoben, die Review-Tests stehen in `core/src/test` (`AgendaEdgeCaseTest`, `AgendaDstFallBackTest`).
+- 07-punkte-und-musik: R2 teilweise offen (`MediaSource`, `NotificationService` und `CoverCache` ohne Tests, wie
+  01 R7; der `NotificationHub` ist jetzt getestet). R1 (der Dienst führt nach, statt bei jeder Meldung alles neu zu
+  lesen), R3 (Grenze Arbeitsprofil für die Musik-Karte in `docs/architecture.md`), R4 (`NotificationDots.isCounted`)
+  und R5 (Punktgröße der Schnellzugriffe in `docs/design.md`) sind behoben. Die Review-Tests stehen in
+  `core/src/test` (`NotificationDotsEdgeCaseTest`, `MusicCardEdgeCaseTest`) und `app/src/test` (`NotificationHubTest`).

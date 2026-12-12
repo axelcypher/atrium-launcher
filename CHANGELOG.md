@@ -29,3 +29,8 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   beendete verschwinden zur Minute, Änderungen im Kalender erscheinen ohne Neustart. Tippen öffnet den Termin in der
   Kalender-App. Atrium liest den Kalender nur (`READ_CALENDAR`, erst auf Tippen auf „Kalender freigeben“ erfragt) und
   speichert nichts davon (Schritt 06).
+- Benachrichtigungspunkte und Musik-Karte: Apps mit Benachrichtigungen tragen einen weißen Punkt am Symbol, im App-Menü
+  (alle Layouts und Suchtreffer) und auf der Startseite. Im App-Menü steht eine Musik-Karte mit Cover, Titel, Interpret
+  und App; der Knopf schaltet Abspielen und Pause, Tippen öffnet die App. Beides braucht den Benachrichtigungs-Zugriff,
+  den der Nutzer über „Benachrichtigungen freigeben“ im Startmenü in den Einstellungen erteilt; Atrium hält davon nur im
+  Speicher, was es anzeigt, und speichert, loggt und verschickt nichts (Schritt 07).

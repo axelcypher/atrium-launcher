@@ -55,6 +55,30 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 | Farben der Listen | Wochentag und Datum bzw. Uhrzeit `#E8E8E8`, Titel Weiß; Textschatten wie bei Datum und Uhrzeit |
 | „Kalender freigeben“ | an der Stelle der Listen eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
 
+**Punkte und Musik-Karte** (Schritt 07; Maße in dp bzw. sp):
+
+| Element | Wert |
+| --- | --- |
+| Benachrichtigungspunkt | weiß, ohne Zahl, oben rechts am Symbol; Durchmesser 22 % der Symbolgröße (40 → 8.8, 28 → 6.2, Dock 30 → 6.6, Schnellzugriffe 32 → 7.0), außen 1.5 Rand in Schwarz 60 %; der Rand liegt in der Ecke des Symbols |
+| Punkt einer pausierten App | in derselben Abdunklung wie ihr Symbol (40 % deckend) |
+| Musik-Karte | 56 hoch (Mindesthöhe, wächst mit großer Schrift), Ecken 16, Fläche `#262626` 92 %, Rand 1 Weiß 12 %; innen 8 links, 6 rechts, oben und unten |
+| Cover | 40 × 40, Ecken 10, mittig zugeschnitten; ohne Cover Fläche `#3B3B3B` mit „♪“ (18 sp, `#F2F2F2`) |
+| Texte der Karte | 12 rechts vom Cover; Titel 14 sp mittel `#F2F2F2`, darunter „Interpret · App“ 12 sp `#A8A8A8`, je eine Zeile mit „…“ |
+| Knopf der Karte | 44 × 44, rund, 4 Abstand zum Text; Abspielen (Dreieck) bzw. Pause (zwei Balken), 18 groß, `#F2F2F2` |
+| Lage in 1b, 1c | fest unter dem Suchfeld: 16 links und rechts, 10 unter dem Suchfeld, 12 bis zur Liste |
+| Lage in 4c | oben im Inhaltsbereich: 16 links und rechts, 8 oben; darunter der Name des Bereichs wie bisher (8 Abstand) |
+
+- **Punkte** (Aussehen vom Auftraggeber bestätigt am 12.12.2026: weißer Punkt ohne Zahl): an allen Einträgen desselben
+  Pakets im selben Profil, im App-Menü (alle vier Layouts und die Suchtreffer) und auf der Startseite (Schnellzugriffe und
+  Dock); die Knöpfe der Leiste in 4c, „Versteckte Apps“ und die Auswahl-Liste „App wählen …“ haben keine. Der Punkt
+  liegt auch auf dem Kürzel und auf der noch leeren Fläche eines ladenden Symbols. Für Bedienungshilfen heißt der Zustand
+  „neue Benachrichtigungen“ (zusätzlich zu „pausiert“).
+- **Musik-Karte:** wie im Entwurf (heute ein Musik-Widget in Nova). Was der Entwurf offenlässt: Innenabstände, 12 bis zur
+  Liste in 1b und 1c, Abstand zwischen Karte und Name in 4c, Größe der Zeichen im Knopf und das Notensymbol als „♪“. Fehlt
+  der Titel, steht „(Ohne Titel)“ da (wie bei den Kalender-Listen); fehlt der Interpret, nur die App. Die Karte erscheint
+  und verschwindet ohne Animation; die Liste darunter rückt entsprechend.
+- **Startmenü:** Ohne Benachrichtigungs-Zugriff steht nach „Layout des App-Menüs“ der Eintrag „Benachrichtigungen
+  freigeben“; mit Zugriff fehlt er.
 - Schrift: Systemschrift. Für die Hiragana-Uhr (Schritt 05) die japanische Systemschrift.
 - Symbole: aus dem Icon-Pack Whicons, unverändert; ohne Whicons-Symbol weiß (einfarbige Ebene der App,
   sonst ihre Silhouette). Während ein Symbol lädt, bleibt die Fläche leer. Das Kürzel aus zwei Zeichen

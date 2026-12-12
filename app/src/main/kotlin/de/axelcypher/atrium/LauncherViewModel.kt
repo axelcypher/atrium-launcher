@@ -26,18 +26,24 @@ import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.AppIcons
 import de.axelcypher.atrium.icons.IconPacks
 import de.axelcypher.atrium.icons.IconSource
+import de.axelcypher.atrium.media.CoverCache
+import de.axelcypher.atrium.media.NowPlaying
+import de.axelcypher.atrium.notifications.NotificationAccess
+import de.axelcypher.atrium.notifications.NotificationHub
 import de.axelcypher.atrium.settings.HomeStore
 import de.axelcypher.atrium.settings.MenuLayoutStore
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +85,10 @@ import kotlinx.coroutines.withContext
  *
  * Die Termine der Kalender-Listen ([agenda]) liest [refreshCalendar] im Hintergrund; sie liegen nur hier im Speicher,
  * nie in Dateien oder Logs (docs/architecture.md, „Kalender“).
+ *
+ * Punkte ([dots]) und Musik-Karte ([nowPlaying]) gibt es nur mit Benachrichtigungs-Zugriff ([notificationAccess], in
+ * jedem `onStart` neu über [refreshNotificationAccess]); auch sie liegen nur im Speicher (docs/architecture.md,
+ * „Benachrichtigungen und Musik“).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -221,6 +231,36 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, AgendaLists.empty())
 
+    private val _notificationAccess = MutableStateFlow(NotificationAccess.granted(application))
+    /**
+     * Der Nutzer hat den Benachrichtigungs-Zugriff freigeschaltet; sonst keine Punkte, keine Musik-Karte und im Startmenü
+     * „Benachrichtigungen freigeben“. Neu über [refreshNotificationAccess].
+     */
+    val notificationAccess: StateFlow<Boolean> = _notificationAccess.asStateFlow()
+
+    /** Benachrichtigungspunkte je Paket und Profil aus dem [NotificationHub]; ohne Zugriff keine. */
+    val dots: StateFlow<NotificationDots> =
+        combine(NotificationHub.dots, _notificationAccess) { dots, access -> if (access) dots else NotificationDots.EMPTY }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, NotificationDots.EMPTY)
+
+    // Zuletzt gemeldete Sitzung der MediaSource, mit dem Cover wie geliefert; nur im Speicher.
+    private val media = MutableStateFlow<NowPlaying?>(null)
+
+    // Nur innerhalb von mapLatest in nowPlaying benutzt, also nacheinander.
+    private val covers = CoverCache()
+
+    /** Musik-Karte des App-Menüs mit verkleinertem Cover; `null` ohne Sitzung oder ohne Zugriff. */
+    val nowPlaying: StateFlow<NowPlaying?> =
+        combine(media, _notificationAccess) { media, access -> media.takeIf { access } }
+            .mapLatest { current ->
+                val sizePx = (NowPlaying.COVER_SIZE_DP * getApplication<Application>().resources.displayMetrics.density).roundToInt()
+                // Auch ohne Karte fragen: Dann vergisst der Speicher das letzte Cover.
+                val cover = covers.scaled(current?.cover, sizePx)
+                current?.copy(cover = cover)
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     private val stopWatching = installed.watch { reloads.trySend(Unit) }
 
     // Zuletzt an den Speicher gegebene Fassung, null bis die Datei gelesen ist; nur auf dem Main-Thread.
@@ -328,6 +368,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun forgetCalendar() {
         _calendarAllowed.value = false
         events.value = emptyList()
+    }
+
+    /**
+     * Bestimmt den Benachrichtigungs-Zugriff neu (in jedem `onStart`); ohne Zugriff verschwinden Punkte und Musik-Karte.
+     */
+    fun refreshNotificationAccess() {
+        _notificationAccess.value = NotificationAccess.granted(getApplication())
+    }
+
+    /** Neue Sitzung der Musik-Karte aus der [de.axelcypher.atrium.media.MediaSource]; `null`: keine Karte. */
+    fun setNowPlaying(value: NowPlaying?) {
+        media.value = value
     }
 
     /** Lädt neu, falls die Gerätesprache nicht die der geladenen Liste ist. */
