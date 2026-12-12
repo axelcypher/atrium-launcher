@@ -29,11 +29,13 @@ public class MenuBackdrop(blurDp: Int = DEFAULT_BLUR_DP, dimPercent: Int = DEFAU
     /**
      * Radius der Unschärfe in Pixeln bei der Dichte [density] (Pixel je dp), während die Ebene zu [progress] eingeblendet
      * ist (0 geschlossen, 1 offen; außerhalb wird gezogen, NaN gilt als geschlossen). Geschlossen ist der Radius immer 0,
-     * offen der volle Wert; dazwischen anteilig, auf ganze Pixel gerundet.
+     * offen der volle Wert, höchstens [MAX_BLUR_PX]; dazwischen anteilig vom gekappten Wert, auf ganze Pixel gerundet.
+     * So läuft die Unschärfe auch bei hoher Dichte über die ganze Animation und steht nicht vorher an der Grenze.
      */
     public fun blurRadiusPx(density: Float, progress: Float): Int {
         if (progress.isNaN() || !(density > 0f)) return 0
-        return (blurDp * density * progress.coerceIn(0f, 1f)).roundToInt()
+        val full = (blurDp * density).coerceAtMost(MAX_BLUR_PX.toFloat())
+        return (full * progress.coerceIn(0f, 1f)).roundToInt()
     }
 
     override fun equals(other: Any?): Boolean =
@@ -49,6 +51,13 @@ public class MenuBackdrop(blurDp: Int = DEFAULT_BLUR_DP, dimPercent: Int = DEFAU
 
         /** Stärkste Unschärfe in dp. */
         public const val MAX_BLUR_DP: Int = 64
+
+        /**
+         * Größter Radius der Unschärfe in Pixeln, unabhängig von der Dichte: Die Android-Doku („Window blurs“) rät von
+         * mehr ab, weil die Last der Grafik danach deutlich steigt. Bei hoher Dichte erreichen große Werte in dp ihn
+         * schon vor dem Höchstwert (bei 3.5 Pixeln je dp ab 44 dp).
+         */
+        public const val MAX_BLUR_PX: Int = 150
 
         /** Schritt der Unschärfe in dp („−“ und „+“). */
         public const val BLUR_STEP_DP: Int = 4

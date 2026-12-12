@@ -7,7 +7,7 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Element | Wert |
 | --- | --- |
 | Text | `#F2F2F2`, gedämpft `#A6A6A6` |
-| Abdunklung im App-Menü | Fläche `#383838`, Deckkraft einstellbar 0–90 % (Standard 55 %); darunter das Hintergrundbild verwischt, 0–64 dp (Standard 48 dp, 0 = aus). Standard wie das Benachrichtigungsfeld von One UI (gemessen; Schritt 15, vorher Schwarz 55 % ohne Unschärfe). Ebenso unter „Versteckte Apps“, Einstellungen und „App wählen …“ |
+| Abdunklung im App-Menü | Fläche `#383838`, Deckkraft einstellbar 0–90 % (Standard 55 %); darunter Hintergrundbild und Startseite verwischt, 0–64 dp (Standard 48 dp, 0 = aus; höchstens 150 px), beide gleich stark und mit derselben Animation. Standard wie das Benachrichtigungsfeld von One UI (gemessen; Schritt 15, vorher Schwarz 55 % ohne Unschärfe), das ebenso alles darunter verwischt. Ebenso unter „Versteckte Apps“, Einstellungen und „App wählen …“ |
 | Symbol im App-Menü | 40 dp, ohne Kachel-Hintergrund; weiße Symbole füllen mittig 80 % der Fläche |
 | Kachel (Kürzel, nur Rückfall) | Weiß 10 %, Rand Weiß 16 %, Ecken 12 dp, 40 dp groß |
 | Suchfeld | Weiß 8 %, Rand Weiß 14 %, Ecken 14 dp, 48 dp hoch |
@@ -25,7 +25,7 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Bereich in den Einstellungen | Zeile fest 56 hoch, 20 Einzug; Kachel wie in der Kopfzeile von 1b (34 × 34, Symbol 20 oder Kürzel), 12 Abstand, Name 16 sp (bei „Geschäftlich“ darunter „Arbeitsprofil“ 13 sp gedämpft); rechts der Griff: drei Linien 18 × 12 (1.6 dick, gedämpft) in einer Fläche 48 × 48, 8 zum Rand |
 | Gezogener Bereich | liegt über den anderen, folgt dem Finger; Fläche Weiß 16 %, Ecken 14, 8 seitlich (wie der gewählte Knopf der Leiste) |
 | Symbol-Auswahl | wie die Einstellungen (Abdunklung, Titel 20 sp „Symbol für „Name““); Reiter „Whicons“ und „Apps“ je halbe Breite, 40 hoch, 16 seitlich, 8 Abstand, Ecken 14, gewählt Weiß 16 % mit Text weiß und fett (14 sp), sonst gedämpft; Suchfeld wie im App-Menü (16 seitlich, 12 oben und unten); Raster mit Zellen ab 72 breit, 12 seitlich, 4 zwischen den Zeilen: Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile), 8 innen oben und unten; das aktuelle Symbol Weiß 16 %, Ecken 14 |
-| Hinweis unter „Unschärfe“ | „Am Gerät gerade ausgeschaltet (Energiesparmodus oder Bedienungshilfen)“ direkt unter der Zeile: 13 sp gedämpft, 20 seitlich, 8 unten; nur solange das Gerät keine Unschärfe zeigt |
+| Hinweis unter „Unschärfe“ | „Für das Hintergrundbild am Gerät gerade nicht verfügbar“ direkt unter der Zeile: 13 sp gedämpft, 20 seitlich, 8 unten; nur solange das Gerät keine Unschärfe zwischen Fenstern zeigt (ausgeschaltet oder nicht unterstützt; die Startseite wird dann weiter verwischt) |
 | „Standard“ (Unschärfe und Abdunklung) | Zeile wie „Kalender freigeben“ (16 sp, mindestens 56 hoch); beim Standard ohne Wirkung und `#6F6F6F` |
 | Status- und Navigationsleiste | durchsichtig, helle Symbole |
 

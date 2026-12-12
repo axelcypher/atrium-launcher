@@ -233,11 +233,14 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     val anyOpen = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen ||
         state.slotMenu != null || state.pickerSlot != null
     BackHandler(enabled = anyOpen) { actions.goHome() }
-    // Unschärfe des Hintergrundbilds unter den Ebenen mit Abdunklung (Schritt 15); nicht unter Startmenü und Platz-Menü.
-    WindowBlur(
+    // Unschärfe unter den Ebenen mit Abdunklung (Schritt 15), nicht unter Startmenü und Platz-Menü: Hintergrundbild
+    // (Fenster) und Startseite (eigene Ebene) mit demselben Radius und derselben Feder.
+    val menuBlur = rememberMenuBlur(
         covered = state.menuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null,
         backdrop = state.menuBackdrop,
     )
+    WindowBlur(menuBlur)
+    val homeBlur = remember(menuBlur) { Modifier.menuBlur(menuBlur) }
 
     // Ziehen auf der Startseite (Schritt 12): Fläche und Startseite bekommen die Aktionen nur über HomeDragActions, die
     // nichts annehmen, solange ein Symbol angehoben ist; nach dem Loslassen zeigen die Plätze die Verschiebung sofort.
@@ -245,7 +248,11 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     val home by rememberUpdatedState(state.home)
     val homeActions = remember(actions, slotDrag) { HomeDragActions(actions, slotDrag) { home } }
     Box(Modifier.fillMaxSize()) {
-        HomeSurface(onOpenMenu = homeActions::openMenu, onHomeMenu = homeActions::openHomeMenu) { openApps ->
+        HomeSurface(
+            onOpenMenu = homeActions::openMenu,
+            onHomeMenu = homeActions::openHomeMenu,
+            modifier = homeBlur,
+        ) { openApps ->
             HomeScreen(
                 now = state.now,
                 use24Hour = state.use24Hour,
@@ -388,12 +395,14 @@ private fun Modifier.blockTouchesBelow(): Modifier = pointerInput(Unit) {
  * Fläche der Startseite: Wischen nach oben öffnet das App-Menü, überall, auch über Dock und Schnellzugriffen (die Plätze
  * geben das Ziehen weiter, solange kein Symbol angehoben ist). Langes Drücken öffnet das Startmenü, wo kein Platz es
  * selbst nimmt. [content] bekommt die Aktion „Apps öffnen“ für Bedienungshilfen und hängt sie an seine Elemente: Eine
- * Fläche ohne eigenen Text erreichen Bedienungshilfen nicht.
+ * Fläche ohne eigenen Text erreichen Bedienungshilfen nicht. [modifier] liegt außen (hier die Unschärfe unter den
+ * Ebenen).
  */
 @Composable
 private fun HomeSurface(
     onOpenMenu: () -> Unit,
     onHomeMenu: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable BoxScope.(openApps: CustomAccessibilityAction) -> Unit,
 ) {
     val open by rememberUpdatedState(onOpenMenu)
@@ -407,7 +416,7 @@ private fun HomeSurface(
         }
     }
     Box(
-        Modifier
+        modifier
             .fillMaxSize()
             .pointerInput(threshold) {
                 var dragged = 0f

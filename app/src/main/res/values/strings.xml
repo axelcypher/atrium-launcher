@@ -52,7 +52,7 @@
     <string name="settings_blur_less">Unschärfe weniger</string>
     <string name="settings_blur_more">Unschärfe mehr</string>
     <string name="settings_blur_value">Unschärfe: %1$d dp</string>
-    <string name="settings_blur_off">Am Gerät gerade ausgeschaltet (Energiesparmodus oder Bedienungshilfen)</string>
+    <string name="settings_blur_off">Für das Hintergrundbild am Gerät gerade nicht verfügbar</string>
     <string name="settings_dim">Abdunklung</string>
     <string name="settings_dim_less">Abdunklung weniger</string>
     <string name="settings_dim_more">Abdunklung mehr</string>

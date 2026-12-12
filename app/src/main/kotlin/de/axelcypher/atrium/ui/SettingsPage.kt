@@ -254,9 +254,10 @@ private fun NoteRow(text: String) {
 
 /**
  * Hintergrund der Ebenen über der Startseite (Schritt 15, unter den Layouts): „Unschärfe“ (dp) und „Abdunklung“ (%) mit
- * „−“ und „+“ in den Schritten von [MenuBackdrop], darunter „Standard“ für beide Werte (ohne Wirkung gedämpft). Ist
- * Unschärfe am Gerät gerade aus, steht unter „Unschärfe“ ein Hinweis; der Wert bleibt einstellbar und gilt wieder, sobald
- * das Gerät Unschärfe zeigt. Jede Änderung gilt sofort, auch für den Hintergrund dieser Seite.
+ * „−“ und „+“ in den Schritten von [MenuBackdrop], darunter „Standard“ für beide Werte (ohne Wirkung gedämpft). Zeigt
+ * das Gerät gerade keine Unschärfe zwischen Fenstern (ausgeschaltet oder nicht unterstützt), steht unter „Unschärfe“
+ * ein Hinweis: Der Wert verwischt dann nur die Startseite, das Hintergrundbild erst wieder, sobald das Gerät
+ * Unschärfe zeigt. Jede Änderung gilt sofort, auch für den Hintergrund dieser Seite.
  */
 @Composable
 private fun BackdropRows(backdrop: MenuBackdrop, onChange: (MenuBackdrop) -> Unit) {

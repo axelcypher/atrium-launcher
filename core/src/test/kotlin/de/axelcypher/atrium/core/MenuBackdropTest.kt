@@ -112,4 +112,43 @@ class MenuBackdropTest {
         assertEquals(0, MenuBackdrop.DEFAULT.blurRadiusPx(density = -1f, progress = 1f))
         assertEquals(0, MenuBackdrop.DEFAULT.blurRadiusPx(density = Float.NaN, progress = 1f))
     }
+
+    @Test
+    fun `Radius hoechstens 150 px wie von der Android-Doku empfohlen`() {
+        assertEquals(150, MenuBackdrop.MAX_BLUR_PX)
+        // 48 dp bei 3.5 Pixeln je dp wären 168 px, 64 dp 224 px.
+        assertEquals(150, MenuBackdrop.DEFAULT.blurRadiusPx(density = 3.5f, progress = 1f))
+        assertEquals(150, MenuBackdrop(blurDp = 64).blurRadiusPx(density = 3.5f, progress = 1f))
+        assertEquals(150, MenuBackdrop(blurDp = 64).blurRadiusPx(density = 4f, progress = 1.02f))
+        // Knapp darunter bleibt der Wert, wie er ist.
+        assertEquals(140, MenuBackdrop(blurDp = 40).blurRadiusPx(density = 3.5f, progress = 1f))
+        assertEquals(144, MenuBackdrop.DEFAULT.blurRadiusPx(density = 3f, progress = 1f))
+    }
+
+    @Test
+    fun `gekappter Radius laeuft ueber die ganze Animation`() {
+        val max = MenuBackdrop(blurDp = 64)
+        // Anteilig vom gekappten Wert, nicht vom vollen (224 px): bei der Hälfte 75 px statt schon 112 px.
+        assertEquals(75, max.blurRadiusPx(density = 3.5f, progress = 0.5f))
+        assertEquals(15, max.blurRadiusPx(density = 3.5f, progress = 0.1f))
+        assertEquals(0, max.blurRadiusPx(density = 3.5f, progress = 0f))
+        var last = 0
+        for (i in 0..1000) {
+            val px = max.blurRadiusPx(density = 3.5f, progress = i / 1000f)
+            assertTrue("$px < $last bei ${i / 1000f}", px >= last)
+            last = px
+        }
+        assertEquals(150, last)
+    }
+
+    @Test
+    fun `kein Wert und keine Dichte ueberschreitet die Grenze`() {
+        val densities = listOf(0.75f, 1f, 2f, 2.625f, 2.8125f, 3f, 3.5f, 4f, 10f)
+        for (blur in MenuBackdrop.BLUR_STEPS) {
+            for (density in densities) {
+                val px = MenuBackdrop(blurDp = blur).blurRadiusPx(density, 1f)
+                assertTrue("$blur dp bei $density: $px px", px in 0..MenuBackdrop.MAX_BLUR_PX)
+            }
+        }
+    }
 }

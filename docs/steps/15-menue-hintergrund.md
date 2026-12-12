@@ -1,6 +1,6 @@
 # 15 – Hintergrund des App-Menüs
 
-Status: Review
+Status: Nachbesserung 1
 Abhängig von: 04 (Layouts), 08 (Einstellungen)
 Komplexität: komplex
 

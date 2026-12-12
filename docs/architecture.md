@@ -551,23 +551,43 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
 ## Hintergrund des App-Menüs
 
 Schritt 15: Unter den Ebenen über der Startseite (App-Menü, „Versteckte Apps“, Einstellungsseite, Auswahl-Liste „App
-wählen …“) liegt das Hintergrundbild verwischt und darüber eine Fläche. Das Startmenü (Blatt) und das Menü eines Platzes
-bleiben, wie sie sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben in docs/design.md.
+wählen …“) liegen das Hintergrundbild und die Startseite verwischt und darüber eine Fläche, wie beim heruntergezogenen
+Benachrichtigungsfeld, das alles darunter verwischt. Das Startmenü (Blatt) und das Menü eines Platzes bleiben, wie sie
+sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben in docs/design.md.
 
 - **Werte** (`MenuBackdrop` in `core`, dort getestet): Unschärfe 0–64 dp in Schritten von 4 (0 = aus), Deckkraft der
   Fläche 0–90 % in Schritten von 5, Farbe `#383838` (`DIM_RGB`). Standard wie das heruntergezogene Benachrichtigungsfeld
   von One UI (gemessen): 48 dp und 55 %. Werte außerhalb der Grenzen werden gezogen, Werte zwischen zwei Schritten auf
   den nächsten gerundet (genau in der Mitte nach oben). `blurRadiusPx(dichte, anteil)` rechnet den Radius beim Ein- und
   Ausblenden: geschlossen 0, offen der volle Wert, dazwischen anteilig; über 1 oder unter 0 (Federn) wird gezogen.
+  **Obergrenze 150 px** (`MAX_BLUR_PX`): Die Android-Doku („Window blurs“) rät von größeren Radien ab, weil die Last der
+  Grafik danach deutlich steigt. Bei hoher Dichte erreichen große Werte sie vor dem Höchstwert (bei 3.5 Pixeln je dp ab
+  44 dp; der Standard 48 dp wäre dort 168 px, 64 dp 224 px), darüber verwischt „+“ nicht stärker. Gekappt wird der volle
+  Wert, der Anteil beim Ein- und Ausblenden gilt vom gekappten: Die Unschärfe läuft so über die ganze Animation.
 - **Abdunklung:** `ui.Backdrop` stellt die Farbe als `LocalMenuScrim` bereit (gesetzt in `AtriumTheme` aus dem Wert des
   ViewModels); die vier Ebenen zeichnen sie als ihren Hintergrund und blenden sie mit sich ein und aus.
-- **Unschärfe** (`ui.Backdrop.WindowBlur`, aufgerufen in `LauncherScreen`): `Window.setBackgroundBlurRadius` am Fenster
-  von Atrium, solange eine der vier Ebenen offen ist. Der Radius läuft mit einer eigenen Feder von 0 zum vollen Wert und
-  zurück; sie ist dieselbe wie bei `fadeIn`/`fadeOut` ohne Angabe (Standard von Compose), so folgt die Unschärfe der
-  Fläche. Gesetzt wird bei jeder Änderung in ganzen Pixeln, also in jedem Frame der Animation: Das ist billig, der Radius
-  geht ohne Aufruf beim Fenster-Manager mit dem nächsten Frame an die Darstellung (anders als `blurBehindRadius`, siehe
-  unten). Geschlossen ist er 0: keine Unschärfe, die Startseite ist scharf.
-  Eine Änderung in den Einstellungen gilt ohne Animation sofort, auch für den Hintergrund der offenen Einstellungsseite.
+- **Radius** (`ui.Backdrop.rememberMenuBlur`, aufgerufen in `LauncherScreen`): solange eine der vier Ebenen offen ist,
+  läuft er mit einer eigenen Feder von 0 zum vollen Wert und zurück; sie ist dieselbe wie bei `fadeIn`/`fadeOut` ohne
+  Angabe (Standard von Compose), so folgt die Unschärfe der Fläche. Geliefert wird eine Funktion, die Animation und
+  Einstellung erst beim Aufruf liest; Hintergrundbild und Startseite lesen sie beide, verwischen also gleich stark und
+  gleichzeitig. Eine Änderung in den Einstellungen gilt ohne Animation sofort, auch für den Hintergrund der offenen
+  Einstellungsseite.
+- **Hintergrundbild** (`ui.Backdrop.WindowBlur`): `Window.setBackgroundBlurRadius` am Fenster von Atrium. Gesetzt wird bei
+  jeder Änderung in ganzen Pixeln (`snapshotFlow`), also in jedem Frame der Animation: Das ist billig, der Radius geht
+  ohne Aufruf beim Fenster-Manager mit dem nächsten Frame an die Darstellung (anders als `blurBehindRadius`, siehe
+  unten). Geschlossen ist er 0: keine Unschärfe.
+- **Startseite** (`ui.Backdrop.menuBlur` an `HomeSurface`, Befund R1 aus dem Review): Uhr, Datum, Kalender-Listen,
+  Schnellzugriffe und Dock zeichnet Atrium im eigenen Fenster; die Unschärfe des Fensters erreicht sie nicht, scharf
+  schienen sie durch die Fläche direkt hinter App-Namen und Symbolen durch. Deshalb bekommt die Startseite eine eigene
+  Ebene (`graphicsLayer`) mit `RenderEffect` (Unschärfe ab API 31, `BlurEffect`, Rand fortgesetzt wie bei
+  `Modifier.blur`), mit demselben Radius in Pixeln und derselben Feder. Der Radius wird nur im Block der Ebene gelesen:
+  Ändert er sich, bekommt nur die Ebene einen neuen Effekt, ohne Neuaufbau und ohne neues Layout der Startseite; gleiche
+  ganze Pixel ergeben einen gleichen Effekt, die Ebene ändert sich dann nicht. Bei Radius 0 (geschlossen oder Unschärfe
+  0) hat die Ebene keinen Effekt (`menuBlurEffect` liefert `null`), die Startseite ist ganz scharf und kostet nichts
+  extra. Ausblenden statt Verwischen (Vorschlag im Review) ist verworfen: Das Benachrichtigungsfeld lässt den Inhalt
+  darunter verwischt erkennen. Die Startseite wird auch dann verwischt, wenn Unschärfe zwischen Fenstern am Gerät aus
+  ist: Das ist Zeichnen in Atrium, nicht im Fenster-Manager. Annahme: Ruht die Startseite, rechnet die Darstellung die
+  Unschärfe nicht in jedem Frame neu (Prüfpunkt 7).
 - **Warum dieser Weg** (Android-Doku „Window blurs“, https://source.android.com/docs/core/display/window-blurs): Es gibt
   zwei Arten. Die Unschärfe des Fensterhintergrunds (`setBackgroundBlurRadius`) verwischt, was unter dem Fenster liegt,
   in den Grenzen des Fensters; bei einem Vollbild-Fenster ist das der ganze Bildschirm, hier das Hintergrundbild, das das
@@ -587,12 +607,19 @@ bleiben, wie sie sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe).
   Hintergrundbild (Annahme, Prüfpunkt 6). Weitere Theme-Attribute braucht es nicht:
   Hintergrund durchsichtig und Hintergrundbild sichtbar waren schon gesetzt. Atrium setzt keine Ausrichtung, das bekannte
   Problem durchscheinender Activities mit fester Ausrichtung (Android 8.0) betrifft es nicht.
-- **Unschärfe am Gerät aus** (`WindowManager.isCrossWindowBlurEnabled` false, z. B. Energiesparmodus, „Transparenz und
-  Unschärfe reduzieren“ oder eine Entwickleroption): Dann setzt das System den Radius selbst auf 0 und schaltet ihn bei
-  einem Wechsel wieder ein; es gilt nur die Fläche mit der eingestellten Deckkraft. Sie wird bewusst nicht verstärkt (die
-  Doku schlägt das vor), weil die Vorgabe nur die Abdunklung vorsieht. Die Einstellungsseite fragt den Zustand mit
-  `rememberCrossWindowBlur` ab (`addCrossWindowBlurEnabledListener`, angemeldet nur, solange die Zeilen gezeigt werden)
-  und zeigt unter „Unschärfe“ den Hinweis „Am Gerät gerade ausgeschaltet (Energiesparmodus oder Bedienungshilfen)“.
+- **Unschärfe zwischen Fenstern nicht verfügbar** (`WindowManager.isCrossWindowBlurEnabled` false). Zwei Fälle:
+  *ausgeschaltet* (Energiesparmodus, „Transparenz und Unschärfe reduzieren“, eine Entwickleroption, Multimedia-Tunneling
+  oder „minimal post processing“), dann meldet der Listener das Wiedereinschalten; oder *nicht unterstützt* (Gerät bzw.
+  GPU ohne Unschärfe zwischen Fenstern), dann bleibt der Wert dauerhaft false. In beiden Fällen setzt das System den
+  Radius des Fensters selbst auf 0: Das Hintergrundbild bleibt scharf, die Startseite wird weiter verwischt (siehe oben),
+  darüber liegt die Fläche mit der eingestellten Deckkraft. Sie wird bewusst nicht verstärkt (die Doku schlägt das vor),
+  weil die Vorgabe nur die Abdunklung vorsieht. Auf einem Gerät ohne Unterstützung ist der Hintergrund damit heller als
+  vor Schritt 15 (`#383838` statt Schwarz bei 55 %, Hintergrundbild scharf); dann hilft mehr Abdunklung (Prüfpunkt 0).
+  Die Einstellungsseite fragt den Zustand mit `rememberCrossWindowBlur` ab (`addCrossWindowBlurEnabledListener`,
+  angemeldet nur, solange die Zeilen gezeigt werden) und zeigt unter „Unschärfe“ den Hinweis „Für das Hintergrundbild am
+  Gerät gerade nicht verfügbar“. Er stimmt für beide Fälle und sagt, dass die Startseite weiter verwischt wird (Befund R3
+  aus dem Review; die Schritt-Datei nannte „Am Gerät gerade ausgeschaltet (Energiesparmodus oder Bedienungshilfen)“, was
+  ohne Unterstützung nicht stimmt).
 - **Einstellungen:** im Abschnitt „App-Menü“ unter den Layouts „Unschärfe“ und „Abdunklung“ mit „−“ und „+“ (wie die
   Kalender-Zahlen, ein Knopf ändert um einen Schritt), dann „Standard“, das beide Werte zurücksetzt (schon beim Standard
   ohne Wirkung und gedämpft). `LauncherViewModel.setMenuBackdrop` gilt sofort.
@@ -606,16 +633,24 @@ bleiben, wie sie sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe).
   Knöpfe heißen „Unschärfe weniger“, „Unschärfe mehr“, „Abdunklung weniger“ und „Abdunklung mehr“. „Standard“ ist ein
   Knopf mit der Aktion „Unschärfe und Abdunklung zurücksetzen“, beim Standard deaktiviert. Der Hinweis ist Text ohne
   Bedienung.
-- **Nur am Gerät prüfbar** (kein Gerät im Schritt): (1) Mit Standardwerten ist das Hintergrundbild hinter dem offenen
-  App-Menü stark verwischt und mit `#383838` 55 % überdeckt; ebenso hinter „Versteckte Apps“, Einstellungen und „App
-  wählen …“, nicht hinter dem Startmenü. (2) Beim Schließen verschwindet die Unschärfe mit der Animation, die Startseite
-  ist danach scharf (auch nach dem Start einer App aus dem Menü und der Rückkehr). (3) Im Energiesparmodus nur die
-  Fläche, mit Hinweis in den Einstellungen; nach dem Ausschalten wieder Unschärfe, auch bei offenem Menü. (4) Nach Home
-  aus einer App scheint keine App durch die Startseite, die App dahinter wird gestoppt. (5) Animationen beim Start einer
-  App und beim Zurückkehren zum Startbildschirm (Taste und Geste) wie vor Schritt 15. (6) Kaltstart: Atrium beenden
-  (`adb shell am force-stop`), dann Home; kein Aufblitzen einer Fläche, keine spürbare Verzögerung. (7) Flüssige
-  Animation beim Öffnen und Schließen (keine Ruckler durch das Setzen des Radius je Frame). Schlägt (4), (5) oder (6) fehl,
-  ist der Rückweg „Blur behind“ ohne `windowIsTranslucent` mit wenigen Stufen.
+- **Nur am Gerät prüfbar** (kein Gerät im Schritt): (0) Ohne Energiesparmodus und ohne „Transparenz und Unschärfe
+  reduzieren“ steht in den Einstellungen kein Hinweis unter „Unschärfe“, das Gerät unterstützt also Unschärfe zwischen
+  Fenstern (`isCrossWindowBlurEnabled` true); steht er dort trotzdem, ist sie nicht unterstützt, und nur Startseite und
+  Fläche wirken. (1) Mit Standardwerten ist das Hintergrundbild hinter dem offenen App-Menü stark verwischt und mit
+  `#383838` 55 % überdeckt; ebenso hinter „Versteckte Apps“, Einstellungen und „App wählen …“, nicht hinter dem
+  Startmenü. Die Startseite darunter ist nicht scharf: Uhr, Datum, Kalender-Listen, Schnellzugriffe und Dock sind so
+  verwischt wie das Hintergrundbild, kein Text ist hinter den App-Namen lesbar. (2) Beim Schließen verschwindet die
+  Unschärfe von Hintergrundbild und Startseite gemeinsam mit der Animation, die Startseite ist danach ganz scharf (auch
+  nach dem Start einer App aus dem Menü und der Rückkehr, nach Zurück und nach der Home-Taste); mit Unschärfe 0 bleibt
+  sie auch bei offenem Menü scharf. (3) Im Energiesparmodus bleibt das Hintergrundbild scharf, die Startseite ist
+  verwischt, darüber die Fläche, mit Hinweis in den Einstellungen; nach dem Ausschalten wieder Unschärfe des
+  Hintergrundbilds, auch bei offenem Menü. (4) Nach Home aus einer App scheint keine App durch die Startseite, die App
+  dahinter wird gestoppt. (5) Animationen beim Start einer App und beim Zurückkehren zum Startbildschirm (Taste und
+  Geste) wie vor Schritt 15. (6) Kaltstart: Atrium beenden (`adb shell am force-stop`), dann Home; kein Aufblitzen einer
+  Fläche, keine spürbare Verzögerung. (7) Flüssige Animation beim Öffnen und Schließen und flüssiges Scrollen im offenen
+  App-Menü, ausdrücklich auch mit dem Höchstwert 64 dp (bei hoher Dichte gekappt auf 150 px), z. B. mit
+  „Profil-GPU-Rendering“ in den Entwickleroptionen. Schlägt (4), (5) oder (6) fehl, ist der Rückweg „Blur behind“ ohne
+  `windowIsTranslucent` mit wenigen Stufen; ruckelt (7) wegen der Startseite, wird sie stattdessen ausgeblendet.
 
 ## Symbole
 
