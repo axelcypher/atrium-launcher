@@ -3,7 +3,7 @@ package de.axelcypher.atrium.ui
 import android.graphics.Rect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -25,18 +25,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +55,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +72,7 @@ import de.axelcypher.atrium.core.Monogram
 import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.RailSelection
+import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconSource
 import kotlinx.coroutines.launch
 
@@ -86,13 +90,16 @@ private const val CONTENT_ROW = "row"
 /**
  * 1b Akkordeon (docs/architecture.md, „App-Menü“): je Bereich eine Kopfzeile, Tippen klappt auf und zu; aufgeklappt
  * ein Raster mit fünf Spalten. Welche offen sind, steht in [openAreas] (ohne Eingriff der erste Bereich). Apps mit
- * Benachrichtigungen ([dots]) tragen einen Punkt.
+ * Benachrichtigungen ([dots]) tragen einen Punkt. Langes Drücken auf eine Kopfzeile öffnet das Menü des Bereichs
+ * ([areaMenu]); Bereiche mit Symbol ([areaIcons]) zeigen es statt des Kürzels.
  */
 @Composable
 internal fun AccordionLayout(
     sections: List<AreaSection<InstalledApp>>,
     openAreas: OpenAreas,
     icons: IconSource,
+    areaIcons: Map<String, AreaIconTarget>,
+    areaMenu: AreaMenu,
     dots: NotificationDots,
     onToggle: (String) -> Unit,
     onLaunch: (InstalledApp, Rect?) -> Unit,
@@ -104,7 +111,15 @@ internal fun AccordionLayout(
         sections.forEachIndexed { position, section ->
             val expanded = section.key in open
             item(key = section.key, contentType = CONTENT_HEADER) {
-                AccordionHeader(section, expanded, divider = position > 0, onToggle = { onToggle(section.key) })
+                AccordionHeader(
+                    section,
+                    expanded,
+                    divider = position > 0,
+                    glyph = areaIcons[section.area.id],
+                    icons = icons,
+                    menu = areaMenu,
+                    onToggle = { onToggle(section.key) },
+                )
             }
             if (expanded) {
                 val rows = section.apps.chunked(GRID_COLUMNS)
@@ -139,13 +154,24 @@ internal fun AccordionLayout(
 }
 
 /**
- * Kopfzeile eines Bereichs im Akkordeon, 52 dp hoch: Kachel mit dem Kürzel, Name, Zahl der Apps (bei „Geschäftlich“
- * „Arbeitsprofil“) und ein Pfeil. Für Bedienungshilfen eine Überschrift mit dem Zustand „aufgeklappt“ oder „zugeklappt“.
+ * Kopfzeile eines Bereichs im Akkordeon, 52 dp hoch: Kachel mit dem Symbol ([glyph], 20 dp) oder dem Kürzel, Name, Zahl
+ * der Apps (bei „Geschäftlich“ „Arbeitsprofil“) und ein Pfeil. Langes Drücken öffnet das Menü des Bereichs ([menu]). Für
+ * Bedienungshilfen eine Überschrift mit dem Zustand „aufgeklappt“ oder „zugeklappt“ und der Aktion „Bereich bearbeiten“.
  */
 @Composable
-private fun AccordionHeader(section: AreaSection<InstalledApp>, expanded: Boolean, divider: Boolean, onToggle: () -> Unit) {
+private fun AccordionHeader(
+    section: AreaSection<InstalledApp>,
+    expanded: Boolean,
+    divider: Boolean,
+    glyph: AreaIconTarget?,
+    icons: IconSource,
+    menu: AreaMenu,
+    onToggle: () -> Unit,
+) {
     val state = stringResource(if (expanded) R.string.area_expanded else R.string.area_collapsed)
     val clickLabel = stringResource(if (expanded) R.string.area_collapse else R.string.area_expand)
+    val editLabel = stringResource(R.string.area_edit)
+    var menuOpen by remember { mutableStateOf(false) }
     val count = section.apps.size
     val countText = if (section.isWork) stringResource(R.string.work_profile) else count.toString()
     val countDescription =
@@ -154,49 +180,76 @@ private fun AccordionHeader(section: AreaSection<InstalledApp>, expanded: Boolea
         if (divider) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(AtriumColors.AreaDivider))
         }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onToggle)
-                .semantics {
-                    heading()
-                    stateDescription = state
-                }
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
+        Box {
+            Row(
                 Modifier
-                    .size(34.dp)
-                    .background(AtriumColors.AreaTile, RoundedCornerShape(10.dp))
-                    .clearAndSetSemantics {},
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .combinedClickable(
+                        onClickLabel = clickLabel,
+                        role = Role.Button,
+                        onLongClickLabel = editLabel,
+                        onLongClick = { menuOpen = true },
+                        onClick = onToggle,
+                    )
+                    .semantics {
+                        heading()
+                        stateDescription = state
+                    }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(Monogram.of(section.title), color = AtriumColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                AreaTile(section.title, glyph, icons)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    section.title,
+                    color = AtriumColors.Text,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    countText,
+                    color = AtriumColors.TextDim,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = countDescription },
+                )
+                Spacer(Modifier.width(8.dp))
+                Chevron(up = expanded, color = if (expanded) AtriumColors.ChevronOpen else AtriumColors.ChevronClosed)
             }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                section.title,
-                color = AtriumColors.Text,
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                countText,
-                color = AtriumColors.TextDim,
-                fontSize = 12.sp,
-                maxLines = 1,
-                modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = countDescription },
-            )
-            Spacer(Modifier.width(8.dp))
-            Chevron(up = expanded, color = if (expanded) AtriumColors.ChevronOpen else AtriumColors.ChevronClosed)
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                menu(section.area) { menuOpen = false }
+            }
         }
     }
 }
+
+/**
+ * Kachel eines Bereichs, 34 × 34 (Ecken 10, Weiß 8 %): das Symbol ([glyph], 20 dp, weiß) oder das Kürzel des Namens
+ * (13 sp, halbfett). Kopfzeile im Akkordeon und Zeilen der Einstellungen; für Bedienungshilfen stumm (der Name steht
+ * daneben).
+ */
+@Composable
+internal fun AreaTile(title: String, glyph: AreaIconTarget?, icons: IconSource) {
+    Box(
+        Modifier
+            .size(34.dp)
+            .background(AtriumColors.AreaTile, RoundedCornerShape(10.dp))
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        AreaGlyph(glyph, icons, AREA_TILE_GLYPH) {
+            Text(Monogram.of(title), color = AtriumColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** Größe eines Bereichssymbols in der Kachel (34 dp) und im Knopf der Leiste (docs/design.md). */
+private val AREA_TILE_GLYPH = 20.dp
+private val AREA_RAIL_GLYPH = 24.dp
 
 /** Pfeil der Kopfzeile: offen nach oben, zu nach unten. */
 @Composable
@@ -362,7 +415,8 @@ private fun LetterColumn(letters: Set<Char>, onJump: (Char) -> Unit) {
  * daneben die Apps des gewählten Bereichs ([selection], ohne Wahl der erste). Nur die Leiste wechselt die Seite; Liste
  * und Überschrift bleiben linksbündig mit dem Symbol links (Auftraggeber 12.12.2026). Apps mit Benachrichtigungen ([dots])
  * tragen einen Punkt, die Knöpfe der Leiste nicht. Die Musik-Karte ([music]) steht oben über dem Namen des Bereichs,
- * nur wenn der erste Bereich gewählt ist.
+ * nur wenn der erste Bereich gewählt ist. Langes Drücken auf einen Knopf öffnet das Menü des Bereichs ([areaMenu]);
+ * Bereiche mit Symbol ([areaIcons]) zeigen es statt des Kürzels.
  */
 @Composable
 internal fun RailLayout(
@@ -370,6 +424,8 @@ internal fun RailLayout(
     selection: RailSelection,
     railOnRight: Boolean,
     icons: IconSource,
+    areaIcons: Map<String, AreaIconTarget>,
+    areaMenu: AreaMenu,
     dots: NotificationDots,
     music: MusicSlot?,
     onSelect: (String) -> Unit,
@@ -401,7 +457,14 @@ internal fun RailLayout(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(sections, key = { it.key }, contentType = { CONTENT_HEADER }) { section ->
-                    RailButton(section, section.key == selected.key, onClick = { onSelect(section.key) })
+                    RailButton(
+                        section,
+                        section.key == selected.key,
+                        glyph = areaIcons[section.area.id],
+                        icons = icons,
+                        menu = areaMenu,
+                        onClick = { onSelect(section.key) },
+                    )
                 }
             }
         }
@@ -430,31 +493,44 @@ internal fun RailLayout(
 }
 
 /**
- * Knopf eines Bereichs in der Leiste, 72 dp breit: Kürzel über dem Namen; gewählt mit heller Fläche, weiß und fett.
- * Für Bedienungshilfen ein Reiter mit dem Namen des Bereichs.
+ * Knopf eines Bereichs in der Leiste, 72 dp breit: Symbol ([glyph], 24 dp, weiß) oder Kürzel über dem Namen; gewählt
+ * mit heller Fläche, weiß und fett. Langes Drücken öffnet das Menü des Bereichs ([menu]). Für Bedienungshilfen ein
+ * Reiter mit dem Namen des Bereichs und der Aktion „Bereich bearbeiten“.
  */
 @Composable
-private fun RailButton(section: AreaSection<InstalledApp>, selected: Boolean, onClick: () -> Unit) {
+private fun RailButton(
+    section: AreaSection<InstalledApp>,
+    selected: Boolean,
+    glyph: AreaIconTarget?,
+    icons: IconSource,
+    menu: AreaMenu,
+    onClick: () -> Unit,
+) {
     val color = if (selected) AtriumColors.Text else AtriumColors.TextDim
     val weight = if (selected) FontWeight.Bold else FontWeight.Normal
+    val editLabel = stringResource(R.string.area_edit)
+    var menuOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
             Modifier
                 .width(72.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(if (selected) AtriumColors.RailSelected else Color.Transparent)
-                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .combinedClickable(
+                    role = Role.Tab,
+                    onLongClickLabel = editLabel,
+                    onLongClick = { menuOpen = true },
+                    onClick = onClick,
+                )
+                .semantics { this.selected = selected }
                 .padding(horizontal = 4.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                Monogram.of(section.title),
-                color = color,
-                fontSize = 20.sp,
-                fontWeight = weight,
-                maxLines = 1,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
+            Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                AreaGlyph(glyph, icons, AREA_RAIL_GLYPH) {
+                    Text(Monogram.of(section.title), color = color, fontSize = 20.sp, fontWeight = weight, maxLines = 1)
+                }
+            }
             Text(
                 section.title,
                 color = color,
@@ -465,6 +541,9 @@ private fun RailButton(section: AreaSection<InstalledApp>, selected: Boolean, on
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            menu(section.area) { menuOpen = false }
         }
     }
 }

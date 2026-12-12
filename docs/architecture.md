@@ -311,24 +311,39 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
 `core` (`Areas`, `AreasJson`, `MenuContent`), Speicherung in `app` (`areas.AreaStore`).
 
 - **Modell** (`Areas`, unveränderlich, jede Änderung liefert einen neuen Wert): Liste der Bereiche
-  (`Area`: Kennung und Name) in fester Reihenfolge, Zuordnung `AppKey` → Kennung, Menge versteckter
-  `AppKey`s. Die Kennung ist stabil und unabhängig vom Namen (neu angelegt: zufällige UUID; gelesen:
-  1–64 Zeichen aus Buchstaben, Ziffern, `-`, `_`).
+  (`Area`: Kennung, Name und optional ein Symbol, `AreaIcon`) in fester Reihenfolge, mit „Apps“ und „Geschäftlich“,
+  Zuordnung `AppKey` → Kennung, Menge versteckter `AppKey`s. Die Kennung ist stabil und unabhängig vom Namen (neu
+  angelegt: zufällige UUID; gelesen: 1–64 Zeichen aus Buchstaben, Ziffern, `-`, `_`).
 - **„Apps“** (Kennung `apps`) ist der Standardbereich: Jede App ohne Zuordnung steht dort, eine Zuordnung
   zu „Apps“ wird als „keine Zuordnung“ gespeichert. Er lässt sich umbenennen und verschieben, aber nicht
   löschen; fehlt er in der Datei, steht er vorn.
-- **„Geschäftlich“** ergibt sich aus dem Arbeitsprofil (alle Apps mit `ProfileKind.WORK`), wird nicht
-  gespeichert und steht immer zuletzt; ohne Arbeitsprofil fehlt er. Apps lassen sich weder hinein- noch
-  herausschieben (im Menü fehlt „Bereich …“, `LauncherViewModel.assignArea` ignoriert sie). Der Name ist
-  als Bereichsname vergeben.
+- **„Geschäftlich“** (Kennung `work`, `Areas.WORK_ID`) enthält genau die Apps des Arbeitsprofils (`ProfileKind.WORK`).
+  Seit Schritt 14 steht er wie die anderen in der Liste und in der Datei: Er lässt sich umbenennen, verschieben und mit
+  einem Symbol versehen, aber nicht löschen (`AreaError.WORK_AREA`). Ohne Eingriff steht er zuletzt (fehlt er in einer
+  alten Datei, hängt `Areas.of` ihn hinten an). Apps lassen sich weder hinein- noch herausschieben (Arbeits-Apps haben im Menü kein
+  „Bereich …“, anderen Apps bietet „Bereich …“ ihn nicht an (`Areas.assignable`), `assign` weist ihn ab,
+  `LauncherViewModel.assignArea` ignoriert Arbeits-Apps). Ohne Arbeitsprofil fehlt er im Menü (leer) und in den Einstellungen.
 - **Namen:** bereinigt (Unicode NFC, unsichtbare Formatzeichen außer ZWJ entfernt, Leerraum und
   Steuerzeichen als ein Leerzeichen, ohne Rand), 1–40 Zeichen (Codepunkte), eindeutig ohne Rücksicht
   auf Groß- und Kleinschreibung.
-- **Änderungen:** anlegen (hinten), umbenennen, löschen (die Apps fallen nach „Apps“), verschieben, App
-  zuordnen, verstecken, zeigen. Ungültiges (leerer, zu langer oder doppelter Name, unbekannte Kennung,
-  „Apps“ löschen, Position außerhalb) weisen sie mit `AreaError` ab, der Zustand bleibt gleich
-  (`AreaEdit`). Im App-Menü gibt es bisher nur zuordnen, anlegen (mit Zuordnung), verstecken und zeigen;
-  umbenennen, löschen und sortieren kommen in die Einstellungen (Schritt 08).
+- **Änderungen:** anlegen (hinten, aber vor „Geschäftlich“, solange das zuletzt steht; so bleibt es ohne Eingriff
+  zuletzt), umbenennen (auch „Apps“ und „Geschäftlich“; Kennung und Symbol bleiben), löschen (die Apps fallen nach
+  „Apps“), verschieben (`move` auf eine Stelle der Liste; `moveAmong` um Schritte unter den gezeigten Bereichen, siehe
+  unten), Symbol setzen oder entfernen (`setIcon`), App zuordnen, verstecken, zeigen. Ungültiges (leerer, zu langer
+  oder doppelter Name, unbekannte Kennung, „Apps“ oder „Geschäftlich“ löschen, „Geschäftlich“ zuordnen, Position
+  außerhalb) weisen sie mit `AreaError` ab, der Zustand bleibt gleich (`AreaEdit`). Verwaltet werden die Bereiche
+  (Schritt 14) in den Einstellungen (Abschnitt „Einstellungen“, „Bereiche“) und per langem Drücken im App-Menü
+  (Abschnitt „App-Menü“); dort gibt es außerdem zuordnen, anlegen (mit Zuordnung), verstecken und zeigen.
+- **Verschieben unter gezeigten Bereichen** (`Areas.moveAmong(id, shown, steps)`): `shown` sind die Kennungen, die die
+  Oberfläche gerade zeigt (Abschnitte des Menüs ohne leere Bereiche, Zeilen der Einstellungen ohne „Geschäftlich“ ohne
+  Arbeitsprofil). Der Bereich landet direkt vor bzw. hinter dem, der dort an der Zielstelle steht; nicht gezeigte
+  behalten ihre Lage zu den übrigen. So bewirkt jedes „Nach vorn“ eine sichtbare Änderung, auch wenn leere Bereiche
+  dazwischen liegen. Ziehen über mehrere Zeilen ist ein Aufruf mit mehreren Schritten.
+- **Symbol** (`AreaIcon`, Schritt 14): nur ein Verweis, nie eine Bitmap: `AreaIcon.Pack(pack, drawable)` (Paket des
+  Icon-Packs und Name der Zeichnung; nur Buchstaben, Ziffern und `_`, höchstens 255 Zeichen, sonst wirft der
+  Konstruktor) oder `AreaIcon.App(appKey)`. Gezeichnet wird es wie die anderen Symbole (Abschnitt „Symbole“); fehlt das
+  Ziel, zeigt der Bereich wieder sein Kürzel, und der Verweis bleibt (kommt die App oder das Pack zurück, ist das Symbol
+  wieder da).
 - **Versteckte Apps** behalten ihren Bereich (beim Wiederzeigen stehen sie wieder dort), fehlen im Menü
   und in der Suche und stehen in „Versteckte Apps“ (Eintrag im Startmenü). Auch Apps aus „Geschäftlich“
   lassen sich verstecken.
@@ -336,7 +351,8 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   erhalten (die App kann zurückkommen) und stören nicht.
 - **Menü** (`MenuContent.of`, Layouts im Abschnitt „App-Menü“): ohne Suche Abschnitte (`Areas.group`): die Bereiche in ihrer Reihenfolge,
   darin die Apps alphabetisch (die App-Liste ist schon sortiert), versteckte Apps und leere Bereiche
-  weggelassen, „Geschäftlich“ zuletzt. Mit Suche keine Abschnitte, sondern die Treffer nach Güte
+  weggelassen, „Geschäftlich“ an seiner Stelle (`AreaSection.area` ist nie `null`, `isWork` erkennt ihn, sein
+  Schlüssel bleibt `work`). Mit Suche keine Abschnitte, sondern die Treffer nach Güte
   (`MenuContent.results`, auch für Enter), ohne versteckte Apps.
 - **Speicherform** (`AreasJson`): JSON mit Versionsfeld, Zuordnungen und versteckte Apps sortiert, Apps in
   der Textform von `AppKey`. Beispiel (erfundene Pakete):
@@ -346,7 +362,9 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
     "version": 1,
     "areas": [
       { "id": "apps", "name": "Apps" },
-      { "id": "6f1c2a9e-0d1b-4c55-9a43-2f8f5b7d1e20", "name": "Medien" }
+      { "id": "6f1c2a9e-0d1b-4c55-9a43-2f8f5b7d1e20", "name": "Medien",
+        "icon": { "pack": "org.example.icons", "drawable": "music_note" } },
+      { "id": "work", "name": "Geschäftlich", "icon": { "app": "org.example.mail/org.example.mail.MainActivity#10" } }
     ],
     "assignments": {
       "org.example.mail/org.example.mail.MainActivity#0": "6f1c2a9e-0d1b-4c55-9a43-2f8f5b7d1e20"
@@ -355,10 +373,19 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   }
   ```
 
+  `icon` fehlt ohne Symbol. Die Fassung bleibt 1 (Schritt 14): Die Erweiterung ist rein additiv. Alte Dateien (ohne
+  `icon`, ohne „Geschäftlich“) lesen sich unverändert, „Geschäftlich“ kommt dann hinten dazu und belegt seinen Namen
+  zuerst (ein Standardbereich namens „Geschäftlich“ heißt wie bisher „Apps“). Eine ältere Version von Atrium liest eine
+  neue Datei weiter: Sie übergeht `icon`, verwirft „Geschäftlich“ (Name vergeben) bzw. zeigt es umbenannt als leeren
+  Bereich; eine neue Nummer hätte dort alle Bereiche verworfen.
+
   Lesen wirft nie: Unbekannte Felder zählen nicht, kaputte Einträge (falscher Typ, fehlendes Feld,
   ungültige Kennung oder ungültiger Name, doppelte Kennung oder doppelter Name, Zuordnung zu unbekanntem
-  Bereich, kaputter `AppKey`) fallen einzeln weg (`Areas.of`). Eine kaputte Datei, eine fehlende oder
-  andere `version` ergibt `null` (`AreasJson.decode`); `AreaStore` geht dann leer weiter (nur „Apps“),
+  Bereich, zu „Apps“ oder zu „Geschäftlich“, kaputter `AppKey`) fallen einzeln weg (`Areas.of`); ein kaputtes Symbol
+  (falscher Typ, ungültiges Paket oder ungültiger Name, kaputter `AppKey`) nur mit sich selbst, der Bereich bleibt.
+  „Apps“ und „Geschäftlich“ belegen ihre Namen vor allen anderen; heißen beide gleich, behält „Geschäftlich“ den Namen
+  und der Standardbereich weicht auf „Apps“ (bzw. „Geschäftlich“) aus. Eine kaputte Datei, eine fehlende oder
+  andere `version` ergibt `null` (`AreasJson.decode`); `AreaStore` geht dann leer weiter (nur „Apps“ und „Geschäftlich“),
   legt aber vorher eine Kopie `areas.json.broken-<Zeit>` daneben, damit die nächste Änderung die Datei
   nicht unbesehen ersetzt (z. B. nach dem Zurückgehen auf eine ältere Version). Gleiche Kopien entstehen
   nicht doppelt, es bleiben höchstens drei. Scheitert die Kopie, speichert er in diesem Prozess nichts. Eine neue Fassung bekommt eine neue Nummer.
@@ -373,7 +400,9 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   neueste), eine nach der anderen; so überschreibt nie eine ältere Fassung eine neuere. Ein begonnenes
   Schreiben läuft beim Schließen zu Ende (`NonCancellable`); eine Änderung, die der Sammler nicht mehr
   abgeholt hat, schreibt `onCleared` über `AreaStore.writeDetached` nach. Die Abschnitte
-  rechnen im Hintergrund (`Dispatchers.Default`), wie die Suche.
+  rechnen im Hintergrund (`Dispatchers.Default`), wie die Suche. Die Verwaltung (`addArea`, `renameArea`, `deleteArea`,
+  `moveArea`, `clearAreaIcon`, `chooseAreaIcon`) ändert erst, nachdem die Datei gelesen ist (`editAreas`); vorher
+  weist sie ab, sonst überschriebe das Lesen die Änderung.
 
 ## App-Menü
 
@@ -391,8 +420,17 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
 - **Gemeinsam:** Mit Suchtext zeigt jedes Layout dieselbe Trefferliste (`Results`, ohne Überschriften, Enter startet
   den besten Treffer). Starten, langes Drücken („App-Info“, „Bereich …“, „Verstecken“), Pull-to-close, versteckte Apps,
   Hinweise „Arbeit“ und „Klon“, gedämpfte Apps eines pausierten Profils und Benachrichtigungspunkte gelten in jedem
-  Layout; „Geschäftlich“ steht überall zuletzt. Die Musik-Karte steht je nach Layout unter dem Suchfeld oder über dem
+  Layout; die Bereiche (auch „Geschäftlich“, ohne Eingriff zuletzt) stehen überall in ihrer Reihenfolge, eine Änderung
+  gilt sofort in allen Layouts. Die Musik-Karte steht je nach Layout unter dem Suchfeld oder über dem
   ersten Bereich (Abschnitt „Benachrichtigungen und Musik“).
+- **Bereiche bearbeiten** (Schritt 14): Langes Drücken auf die Kopfzeile eines Bereichs (Akkordeon) bzw. seinen Knopf
+  (Leiste) öffnet dort ein Menü (`ui.AreaMenuItems`, dasselbe wie in den Einstellungen): „Umbenennen …“ (Dialog wie
+  „Neuer Bereich“, Name vorbelegt, `ui.AreaNameDialog`), „Symbol …“ (Symbol-Auswahl, Abschnitt „Symbole“), „Symbol
+  entfernen“ (nur mit Symbol), „Nach vorn“ und „Nach hinten“ (`Areas.moveAmong` unter den gezeigten Abschnitten; am
+  Anfang bzw. Ende fehlt der Eintrag) und „Löschen“ (nicht bei „Apps“ und „Geschäftlich“; Rückfrage „„Name“ löschen?“,
+  die Apps gehen nach „Apps“). Die Dialoge hängen am App-Menü (`ui.AreaEditor`), nicht an der Kopfzeile. In A–Z gibt
+  es keine Kopfzeilen und damit kein Menü eines Bereichs. Wo sonst das Kürzel steht (Kachel der Kopfzeile, Knopf der
+  Leiste), steht das Symbol des Bereichs (`ui.AreaGlyph`); fehlt es oder lässt es sich nicht zeichnen, das Kürzel.
 - **Layout im Inhalt:** `MenuContent` trägt das Layout, für das er gerechnet ist (`layout`); die Oberfläche zeichnet
   danach, nicht nach der neuesten Wahl. So passen Suchfeld und Inhalt auch zusammen, solange der neue Inhalt im
   Hintergrund noch rechnet.
@@ -425,7 +463,8 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
   wenn er nicht sichtbar ist.
 - **Bedienungshilfen:** Kopfzeilen des Akkordeons sind Überschriften mit dem Zustand „aufgeklappt“ oder
   „zugeklappt“ und der Aktion „Aufklappen“ bzw. „Zuklappen“, die Zahl heißt „N Apps“; Leistenknöpfe sind Reiter mit
-  dem Namen des Bereichs (das Kürzel wird nicht vorgelesen); Buchstaben der Leiste sind Knöpfe („Springen“), ohne Apps
+  dem Namen des Bereichs (Kürzel und Symbol werden nicht vorgelesen); beide tragen die Aktion „Bereich bearbeiten“
+  (langes Drücken); Buchstaben der Leiste sind Knöpfe („Springen“), ohne Apps
   „keine Apps“ und deaktiviert; „#“ heißt „Ziffern und andere Zeichen“. Im Raster des Akkordeons steht der Hinweis
   „Arbeit“ oder „Klon“ nur für Bedienungshilfen im Namen.
 
@@ -439,6 +478,16 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   sie ebenso. Solange sie offen ist, öffnen sich weder Startmenü noch das Menü eines Platzes, und die Startseite ist für
   Bedienungshilfen ausgeblendet (`covered`).
 - **App-Menü:** die vier Layouts (Abschnitt „App-Menü“, „Wahl und Speicherung“).
+- **Bereiche** (Schritt 14, `ui.areaSettings` in `ui/AreaSettings.kt`, direkt nach „App-Menü“): alle Bereiche in ihrer
+  Reihenfolge, „Geschäftlich“ nur mit Arbeitsprofil (`LauncherViewModel.workProfile`: es gibt Apps mit
+  `ProfileKind.WORK`), je Zeile Kachel mit Symbol oder Kürzel (`ui.AreaTile`), Name (bei „Geschäftlich“ darunter
+  „Arbeitsprofil“) und rechts ein Griff. Langes Drücken auf den Griff hebt die Zeile an (Haptik), Ziehen ordnet um: Die
+  Zeile folgt dem Finger und tauscht den Platz, sobald sie eine halbe Zeile über die Nachbarin hinaus ist (Zeilen fest
+  56 dp hoch; Rechnung in `RowDrag` in `core`, dort mit `Areas.moveAmong` zusammen getestet). Beim Loslassen wird einmal verschoben (`moveArea` mit den Schritten unter den gezeigten Zeilen); die
+  eigene Reihenfolge der Liste gilt, bis die geänderten Bereiche ankommen, damit nichts zurückspringt. Tippen auf eine
+  Zeile öffnet das Menü des Bereichs (wie im App-Menü, ohne „Nach vorn“/„Nach hinten“). Darunter „Neuer Bereich …“
+  (derselbe Dialog wie im App-Menü, ohne App). Dialoge außerhalb der Liste (`ui.AreaDialogs`), damit sie beim Scrollen
+  bleiben. Jede Änderung gilt sofort in allen Layouts und wird wie jede andere Änderung der Bereiche gespeichert.
 - **Kalender:** zuerst die Zahlen „Tage voraus“ (1–31, Standard 7), „Ganztägig höchstens“ und „Mit Uhrzeit höchstens“
   (0–10, Standard 3 und 5) mit „−“ und „+“, dann die Auswahl der Kalender. Grenzen, Standardwerte und das Ziehen auf die
   Grenzen stehen in `AgendaOptions` (`core`, dort getestet); die Oberfläche schaltet „−“ bzw. „+“ an der Grenze aus. Ohne
@@ -478,7 +527,9 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   `selectableGroup`), „Wie in der Kalender-App“ und die Kalender Kontrollkästchen (`Role.Checkbox`, Konto mit
   vorgelesen). Bei den Zahlen liest der Name den Wert mit („Tage voraus: 7“, `liveRegion`, also auch nach jeder
   Änderung); „−“ und „+“ heißen „Tage weniger“, „Tage mehr“, „Ganztägige weniger“, „Ganztägige mehr“, „Mit Uhrzeit
-  weniger“ und „Mit Uhrzeit mehr“ und sind an der Grenze deaktiviert. Der Haken „✓“ selbst wird nicht vorgelesen.
+  weniger“ und „Mit Uhrzeit mehr“ und sind an der Grenze deaktiviert. Der Haken „✓“ selbst wird nicht vorgelesen. Zeilen
+  der Bereiche sind Knöpfe („Bereich bearbeiten“) mit den Aktionen „Nach oben verschieben“ und „Nach unten verschieben“
+  statt des Ziehens (am Anfang bzw. Ende ohne); Griff, Kachel und Symbol sind stumm.
 
 ## Symbole
 
@@ -540,8 +591,27 @@ Profil-Abzeichen.
   Startseite lädt sein Symbol über `iconLook` (`produceState` mit den Schlüsseln `AppKey`, Größe und `IconSource`). Was schon im Speicher
   liegt, steht sofort da; sonst bleibt die Fläche leer, bis das Symbol fertig ist. Eine neue `IconSource`
   (neuer Ladestand oder Tag) lädt neu, das alte Symbol bleibt bis dahin stehen.
+- **Symbole der Bereiche** (Schritt 14): `LauncherViewModel.areaIcons` löst die Verweise der Bereiche gegen die App-Liste
+  auf (`icons.AreaIconTarget`: Zeichnung des Packs oder installierte App; eine fehlende App fehlt in der Tabelle).
+  App-Symbole laden wie jedes andere über `iconLook` (dieselbe Stufenfolge, also Whicons oder weiß). Zeichnungen lädt
+  `AppIcons.loadDrawable` aus dem geladenen Pack, unverändert wie Stufe 1 (Whicons-Zeichnungen sind weiß); gehört der
+  Verweis zu einem anderen Paket als dem geladenen Pack, ist das Pack weg oder fehlt die Zeichnung, ergibt das `null`
+  und die Oberfläche zeigt das Kürzel. Sie haben einen eigenen Zwischenspeicher (ein Sechzehntel des Heaps, Schlüssel
+  Pack, Name, Größe), damit das Durchblättern der Auswahl die App-Symbole nicht verdrängt; Laden, Teilen und Abbrechen
+  laufen über denselben Weg wie bei den Apps (`loadShared`), `reload` leert beide.
+- **Symbol-Auswahl** (`ui.IconPicker`, Ebene über App-Menü und Einstellungen, `LauncherViewModel.openIconPicker`): zwei
+  Quellen als Reiter, „Whicons“ und „Apps“; ohne Pack (oder mit leerer Liste) nur die Apps, ohne Reiter. Die Zeichnungen
+  liest `IconPack.drawableNames` beim Öffnen im Hintergrund: die Liste, die das Pack selbst anbietet
+  (`res/xml/drawable.xml`, sonst `assets/drawable.xml`, je `<item drawable="…"/>`, über `IconChoice.Builder`: nur gültige
+  Namen, ohne Doppel, höchstens 20 000), sonst die festen Ziele aus `appfilter.xml` (`IconPackFilter.drawables`, durch dieselbe Prüfung). Sie
+  liegen nur im Speicher, solange die Auswahl offen ist. Die Apps sind die nicht versteckten wie in „App wählen …“.
+  Suche: ein Feld für beide Reiter; Zeichnungen nach ihrem Namen (`IconChoice.filter`: Anfang, Wortanfang, enthalten, in
+  der Vergleichsform der App-Suche, `_` als Leerzeichen), Apps wie die App-Suche. Raster mit Zellen ab 72 dp: Symbol
+  40 dp über dem Namen (Zeichnungen mit `_` als Leerzeichen, `IconChoice.label`); das aktuelle Symbol ist hell
+  hinterlegt. Tippen speichert den Verweis (`Areas.setIcon`) und schließt die Auswahl; Zurück, Home-Taste und Ziehen am
+  Rasteranfang schließen ohne Änderung. Ist das aktuelle Symbol eine App, beginnt die Auswahl bei „Apps“.
 - **Paket-Sichtbarkeit:** `<queries>` im Manifest enthält zusätzlich die beiden Pack-Aktionen; keine neue
-  Berechtigung.
+  Berechtigung. Darüber liest Atrium auch `drawable.xml` des Packs (`getResourcesForApplication`).
 - **Annahmen:** Das Pack liegt im Hauptprofil; Symbole im Pack sind Ressourcen vom Typ `drawable`.
 
 ## Suche

@@ -86,6 +86,7 @@ import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.RailSelection
+import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconSource
 import de.axelcypher.atrium.media.NowPlaying
 
@@ -129,7 +130,9 @@ internal typealias MusicSlot = @Composable (Modifier) -> Unit
  * Akkordeon und 1c A–Z mit dem Suchfeld oben, 4c Leiste links oder rechts mit dem Suchfeld unten. Mit Suchtext zeigen
  * alle Layouts dieselbe Trefferliste nach Güte, ohne Überschriften.
  *
- * Langes Drücken auf eine App: „App-Info“, „Bereich …“ (nicht für Apps aus „Geschäftlich“) und „Verstecken“.
+ * Langes Drücken auf eine App: „App-Info“, „Bereich …“ (nicht für Apps aus „Geschäftlich“) und „Verstecken“. Langes
+ * Drücken auf die Kopfzeile eines Bereichs (Akkordeon) oder seinen Knopf (Leiste) öffnet das Menü des Bereichs
+ * ([AreaMenuItems], Schritt 14); wo sonst das Kürzel steht, zeigen Bereiche ihr Symbol ([areaIcons]).
  * Schließen: Zurück, Home-Taste oder am Listenanfang nach unten ziehen.
  *
  * Apps mit Benachrichtigungen ([dots]) tragen einen Punkt, in jedem Layout und in den Treffern (Schritt 07). Die
@@ -140,6 +143,7 @@ internal typealias MusicSlot = @Composable (Modifier) -> Unit
 fun AppMenu(
     content: MenuContent<InstalledApp>,
     areas: Areas,
+    areaIcons: Map<String, AreaIconTarget>,
     icons: IconSource,
     query: String,
     openAreas: OpenAreas,
@@ -157,6 +161,12 @@ fun AppMenu(
     var newAreaFor by remember { mutableStateOf<InstalledApp?>(null) }
     val appMenu: AppMenuItems = { app, dismiss ->
         AppActions(app, areas, actions, onNewArea = { newAreaFor = it }, dismiss = dismiss)
+    }
+    // Menü eines Bereichs; verschoben wird unter den Abschnitten, die das Menü gerade zeigt.
+    val areaEditor = rememberAreaEditor()
+    val shownAreas = (content as? MenuContent.Sections)?.sections?.map { it.area.id }
+    val areaMenu: AreaMenu = { area, dismiss ->
+        AreaMenuItems(area, areas, areaEditor, actions, shown = shownAreas, dismiss = dismiss)
     }
     val searchAtBottom = content.layout.isRail
     val search = @Composable { padding: PaddingValues ->
@@ -230,6 +240,8 @@ fun AppMenu(
                         selection = railSelection,
                         railOnRight = content.layout == MenuLayout.RAIL_RIGHT,
                         icons = icons,
+                        areaIcons = areaIcons,
+                        areaMenu = areaMenu,
                         dots = dots,
                         music = music,
                         onSelect = actions::selectArea,
@@ -242,6 +254,8 @@ fun AppMenu(
                         sections = content.sections,
                         openAreas = openAreas,
                         icons = icons,
+                        areaIcons = areaIcons,
+                        areaMenu = areaMenu,
                         dots = dots,
                         onToggle = { key -> actions.toggleArea(key, content.sections) },
                         onLaunch = actions::launch,
@@ -255,11 +269,15 @@ fun AppMenu(
     }
 
     newAreaFor?.let { app ->
-        NewAreaDialog(
-            onCreate = { name -> actions.createArea(app, name) },
+        AreaNameDialog(
+            title = stringResource(R.string.area_new_title),
+            confirm = stringResource(R.string.area_create),
+            initial = "",
+            onConfirm = { name -> actions.createArea(app, name) },
             onDismiss = { newAreaFor = null },
         )
     }
+    AreaDialogs(areaEditor, areas, actions)
 }
 
 /**
@@ -379,7 +397,8 @@ private fun AppActions(
     } else {
         val currentId = areas.areaOf(app.entry.key).id
         val currentLabel = stringResource(R.string.area_current)
-        areas.list.forEach { area ->
+        // „Geschäftlich“ fehlt: Ihm lassen sich keine Apps zuordnen (es ist das Arbeitsprofil).
+        areas.assignable.forEach { area ->
             DropdownMenuItem(
                 text = { Text(area.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 trailingIcon = if (area.id == currentId) {
@@ -404,15 +423,22 @@ private fun AppActions(
 }
 
 /**
- * Dialog „Neuer Bereich“: Name eingeben, „Anlegen“ legt den Bereich an und ordnet die App ihm zu. Ein ungültiger
- * Name (leer, zu lang, doppelt) bleibt im Dialog stehen, mit dem Grund darunter.
+ * Dialog für den Namen eines Bereichs: „Neuer Bereich“ („Anlegen“ legt ihn an, aus dem Menü einer App ordnet es sie ihm
+ * zu) und „Bereich umbenennen“ (Schritt 14, mit [initial] vorbelegt). Ein ungültiger Name (leer, zu lang, doppelt) bleibt
+ * im Dialog stehen, mit dem Grund darunter.
  */
 @Composable
-private fun NewAreaDialog(onCreate: (String) -> AreaError?, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
+internal fun AreaNameDialog(
+    title: String,
+    confirm: String,
+    initial: String,
+    onConfirm: (String) -> AreaError?,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(initial) }
     var error by remember { mutableStateOf<AreaError?>(null) }
     val create = {
-        val result = onCreate(name)
+        val result = onConfirm(name)
         error = result
         if (result == null) onDismiss()
     }
@@ -422,7 +448,7 @@ private fun NewAreaDialog(onCreate: (String) -> AreaError?, onDismiss: () -> Uni
         titleContentColor = AtriumColors.Text,
         textContentColor = AtriumColors.Text,
         shape = RoundedCornerShape(24.dp),
-        title = { Text(stringResource(R.string.area_new_title)) },
+        title = { Text(title) },
         text = {
             val focus = remember { FocusRequester() }
             Column {
@@ -457,7 +483,7 @@ private fun NewAreaDialog(onCreate: (String) -> AreaError?, onDismiss: () -> Uni
                 }
             }
         },
-        confirmButton = { TextButton(onClick = create) { Text(stringResource(R.string.area_create)) } },
+        confirmButton = { TextButton(onClick = create) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.area_cancel)) } },
     )
 }
@@ -468,8 +494,10 @@ private fun areaErrorText(error: AreaError): String = when (error) {
     AreaError.NAME_TOO_LONG ->
         pluralStringResource(R.plurals.area_error_too_long, Areas.MAX_NAME_LENGTH, Areas.MAX_NAME_LENGTH)
     AreaError.DUPLICATE_NAME -> stringResource(R.string.area_error_duplicate)
-    // Beim Anlegen nicht möglich; nur der Vollständigkeit halber.
-    AreaError.UNKNOWN_AREA, AreaError.DEFAULT_AREA, AreaError.INVALID_POSITION -> stringResource(R.string.area_error_other)
+    // Beim Umbenennen, wenn der Bereich inzwischen gelöscht ist.
+    AreaError.UNKNOWN_AREA -> stringResource(R.string.area_error_gone)
+    // Beim Anlegen und Umbenennen nicht möglich; nur der Vollständigkeit halber.
+    AreaError.DEFAULT_AREA, AreaError.INVALID_POSITION, AreaError.WORK_AREA -> stringResource(R.string.area_error_other)
 }
 
 /**

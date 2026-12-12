@@ -17,6 +17,7 @@ import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.core.AppKey
+import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.GlyphFit
 import de.axelcypher.atrium.core.IconPackSymbol
 import kotlinx.coroutines.CancellationException
@@ -42,18 +43,34 @@ data class IconSource(private val icons: AppIcons, val day: Int, val generation:
 
     /** Symbol von [app] mit [sizePx] Pixeln Kantenlänge; `null`, wenn sich keins zeichnen lässt. */
     suspend fun load(app: InstalledApp, sizePx: Int): Bitmap? = icons.load(app, sizePx, day)
+
+    /** Fertige Zeichnung [icon] aus dem Zwischenspeicher, ohne zu laden (Symbol eines Bereichs, Symbol-Auswahl). */
+    fun cachedDrawable(icon: AreaIcon.Pack, sizePx: Int): Bitmap? = icons.cachedDrawable(icon, sizePx)
+
+    /** Zeichnung [icon] aus dem Icon-Pack; `null`, wenn das Pack nicht geladen ist oder sie fehlt (dann das Kürzel). */
+    suspend fun loadDrawable(icon: AreaIcon.Pack, sizePx: Int): Bitmap? = icons.loadDrawable(icon, sizePx)
 }
 
 /**
- * Lädt App-Symbole als Bitmap (docs/architecture.md, Abschnitt „Symbole“), in dieser Reihenfolge:
+ * Zeichnungen des geladenen Icon-Packs für die Symbol-Auswahl der Bereiche.
+ *
+ * @property pack Paket des Packs; `null` ohne Pack (dann bietet die Auswahl nur App-Symbole)
+ * @property names Namen der Zeichnungen ([IconPack.drawableNames]); `null`, solange sie noch gelesen werden
+ */
+data class PackDrawables(val pack: String?, val names: List<String>?)
+
+/**
+ * Lädt App-Symbole und Zeichnungen des Icon-Packs (Symbole der Bereiche, Schritt 14) als Bitmap (docs/architecture.md,
+ * Abschnitt „Symbole“). App-Symbole in dieser Reihenfolge:
  * 1. das Symbol aus dem Icon-Pack, falls dessen Filter eins nennt und das Drawable existiert;
  * 2. sonst die einfarbige Ebene des App-Symbols in Weiß;
  * 3. sonst eine weiße Silhouette: bei adaptiven Symbolen die des Vordergrunds, sonst die des ganzen Symbols.
  * Jeder Fehler (Pack entfernt, Ressource kaputt) führt zur nächsten Stufe; `null` erst, wenn alle scheitern.
  *
- * Gezeichnet wird im Hintergrund in [scope], nie im Hauptthread. Gleichzeitige Anfragen derselben App teilen
+ * Gezeichnet wird im Hintergrund in [scope], nie im Hauptthread. Gleichzeitige Anfragen desselben Symbols teilen
  * sich einen Ladevorgang; wartet niemand mehr darauf (Zeile weggescrollt), wird er abgebrochen, solange er
- * noch nicht läuft. Fertige Symbole liegen in einem [LruCache], bis [reload] ihn leert.
+ * noch nicht läuft. Fertige Symbole liegen in einem [LruCache], bis [reload] ihn leert; Zeichnungen des Packs in einem
+ * eigenen, kleineren, damit das Durchblättern der Symbol-Auswahl die App-Symbole nicht verdrängt.
  */
 class AppIcons(context: Context, private val scope: CoroutineScope) {
     private val context: Context = context.applicationContext
@@ -63,14 +80,13 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
     /** Bei jedem Zeichnen neu gelesen: Eine geänderte Anzeigegröße gilt ab dem nächsten Symbol. */
     private val density: Int get() = context.resources.displayMetrics.densityDpi
 
-    /** Schützt [pack], [generation], [running] und den Zugriff auf [cache] samt Schlüssel. */
+    /** Schützt [pack], [generation], [running] und den Zugriff auf [cache] und [drawableCache] samt Schlüssel. */
     private val lock = Any()
     private var pack: IconPack? = null
     private var generation = 0
-    private val running = HashMap<IconKey, Running>()
-    private val cache = object : LruCache<IconKey, Bitmap>(CACHE_BYTES) {
-        override fun sizeOf(key: IconKey, value: Bitmap) = value.allocationByteCount
-    }
+    private val running = HashMap<Any, Running>()
+    private val cache = bitmapCache(CACHE_BYTES)
+    private val drawableCache = bitmapCache(DRAWABLE_CACHE_BYTES)
 
     /**
      * Ein Ladevorgang, wie viele Zeilen auf ihn warten und ob er schon zeichnet (alles nur unter [lock] ändern).
@@ -85,6 +101,9 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
 
     /** Schlüssel im Zwischenspeicher; [day] nur bei Kalendersymbolen, sonst 0. */
     private data class IconKey(val app: AppKey, val sizePx: Int, val day: Int)
+
+    /** Schlüssel einer Zeichnung des Packs im eigenen Zwischenspeicher. */
+    private data class DrawableKey(val pack: String, val drawable: String, val sizePx: Int)
 
     /**
      * Liest das Icon-Pack [packageName] neu und leert den Zwischenspeicher; nur im Hintergrund aufrufen.
@@ -106,21 +125,65 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
             running.values.forEach { if (!it.started) it.task.cancel() }
             running.clear()
             cache.evictAll()
+            drawableCache.evictAll()
             return generation
         }
+    }
+
+    /** Paket des geladenen Icon-Packs; `null` ohne Pack. */
+    fun packName(): String? = synchronized(lock) { pack?.packageName }
+
+    /** Zeichnungen des geladenen Packs zur Auswahl ([IconPack.drawableNames]); nur im Hintergrund aufrufen. */
+    fun drawables(): PackDrawables {
+        val current = synchronized(lock) { pack } ?: return PackDrawables(null, emptyList())
+        val names = try {
+            current.drawableNames()
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Zeichnungen des Icon-Packs nicht lesbar", e)
+            emptyList()
+        }
+        return PackDrawables(current.packageName, names)
     }
 
     /** Siehe [IconSource.cached]. */
     fun cached(app: InstalledApp, sizePx: Int, day: Int): Bitmap? = synchronized(lock) { cache.get(keyOf(app, sizePx, day)) }
 
+    /** Siehe [IconSource.cachedDrawable]. */
+    fun cachedDrawable(icon: AreaIcon.Pack, sizePx: Int): Bitmap? =
+        synchronized(lock) { drawableCache.get(DrawableKey(icon.pack, icon.drawable, sizePx)) }
+
     /** Siehe [IconSource.load]. */
-    suspend fun load(app: InstalledApp, sizePx: Int, day: Int): Bitmap? {
-        val key: IconKey
+    suspend fun load(app: InstalledApp, sizePx: Int, day: Int): Bitmap? = loadShared(cache, app.component.packageName) {
+        val key = keyOf(app, sizePx, day)
+        key to { pack: IconPack? -> render(app, pack, sizePx, key.day) }
+    }
+
+    /**
+     * Siehe [IconSource.loadDrawable]. Gezeichnet wird nur aus dem geladenen Pack; ein Verweis auf ein anderes (oder ohne
+     * Pack) ergibt `null`.
+     */
+    suspend fun loadDrawable(icon: AreaIcon.Pack, sizePx: Int): Bitmap? = loadShared(drawableCache, icon.drawable) {
+        DrawableKey(icon.pack, icon.drawable, sizePx) to { pack: IconPack? ->
+            pack?.takeIf { it.packageName == icon.pack }?.let { drawableIcon(it, icon.drawable, sizePx) }
+        }
+    }
+
+    /**
+     * Gemeinsamer Ladevorgang für App-Symbole und Zeichnungen. [prepare] läuft unter [lock] und nennt den Schlüssel in
+     * [target] und das Zeichnen mit dem dann geladenen Pack; [label] steht nur im Log, wenn das Zeichnen scheitert.
+     */
+    private suspend fun loadShared(
+        target: LruCache<Any, Bitmap>,
+        label: String,
+        prepare: () -> Pair<Any, (IconPack?) -> Bitmap?>,
+    ): Bitmap? {
+        val key: Any
         val entry: Running
         synchronized(lock) {
-            key = keyOf(app, sizePx, day)
-            cache.get(key)?.let { return it }
-            entry = running.getOrPut(key) { start(key, app, pack, generation) }
+            val (k, render) = prepare()
+            key = k
+            target.get(key)?.let { return it }
+            entry = running.getOrPut(key) { start(key, target, label, pack, generation, render) }
             entry.waiters++
         }
         try {
@@ -147,9 +210,16 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
 
     /**
      * Nur unter [lock]. Der Ladevorgang gehört [scope], nicht dem Aufrufer; abgebrochen wird er nur über [load]
-     * oder [reload], und nur solange er noch nicht zeichnet.
+     * oder [reload], und nur solange er noch nicht zeichnet. Das Ergebnis landet in [target].
      */
-    private fun start(key: IconKey, app: InstalledApp, pack: IconPack?, startedIn: Int): Running {
+    private fun start(
+        key: Any,
+        target: LruCache<Any, Bitmap>,
+        label: String,
+        pack: IconPack?,
+        startedIn: Int,
+        render: (IconPack?) -> Bitmap?,
+    ): Running {
         val entry = Running()
         // Der Block wartet zuerst auf [lock], den der Aufrufer hält; task ist also gesetzt, bevor er sie braucht.
         entry.task = scope.async(RENDER) {
@@ -160,13 +230,13 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
             var bitmap: Bitmap? = null
             try {
                 bitmap = try {
-                    render(app, pack, key.sizePx, key.day)
+                    render(pack)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
                     // Fremde Ressourcen (riesiges Drawable, kaputte Datei, z. B. OutOfMemoryError oder
                     // StackOverflowError): diese eine App ohne Symbol, kein Absturz in der wartenden Zeile.
-                    Log.w(TAG, "Symbol nicht zeichenbar: ${app.component.packageName}", e)
+                    Log.w(TAG, "Symbol nicht zeichenbar: $label", e)
                     null
                 }
                 bitmap
@@ -175,7 +245,7 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
                     // Nach reload gehört der Schlüssel schon einem neuen Ladevorgang; dann nichts anfassen.
                     if (generation == startedIn) {
                         if (running[key] === entry) running.remove(key)
-                        bitmap?.let { cache.put(key, it) }
+                        bitmap?.let { target.put(key, it) }
                     }
                 }
             }
@@ -201,8 +271,13 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
     /** Stufe 1: Symbol aus dem Pack, unverändert; `null`, wenn das Pack keins vorsieht oder es leer ist. */
     private fun packIcon(app: InstalledApp, pack: IconPack, sizePx: Int, day: Int): Bitmap? {
         val symbol = pack.filter.find(app.component.packageName, app.component.className) ?: return null
+        return drawableIcon(pack, symbol.drawableName(day), sizePx)
+    }
+
+    /** Zeichnung [name] aus dem Pack, unverändert, mittig und unverzerrt; `null`, wenn sie fehlt oder leer ist. */
+    private fun drawableIcon(pack: IconPack, name: String, sizePx: Int): Bitmap? {
         // mutate: Dasselbe Drawable kann gleichzeitig für zwei Apps gezeichnet werden; nichts teilen.
-        val drawable = pack.drawable(symbol.drawableName(day), density)?.mutate() ?: return null
+        val drawable = pack.drawable(name, density)?.mutate() ?: return null
         val bitmap = paint(sizePx) { canvas, size ->
             drawable.fitInto(size)
             drawable.draw(canvas)
@@ -279,6 +354,13 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
          * 256 MB Heap und 420 dpi (126 px, 62 KB je Symbol) sind das rund 520, bei 640 dpi (192 px, 144 KB) rund 220.
          */
         val CACHE_BYTES = (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+        /** Zeichnungen des Packs (Symbol-Auswahl, Symbole der Bereiche): ein Sechzehntel des Heaps, rund 260 bei 420 dpi. */
+        val DRAWABLE_CACHE_BYTES = (Runtime.getRuntime().maxMemory() / 16).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+        fun bitmapCache(bytes: Int) = object : LruCache<Any, Bitmap>(bytes) {
+            override fun sizeOf(key: Any, value: Bitmap) = value.allocationByteCount
+        }
 
         /** Zwei Threads: genug für flüssiges Scrollen, Suche und Oberfläche behalten Luft. */
         val RENDER = Dispatchers.Default.limitedParallelism(2)

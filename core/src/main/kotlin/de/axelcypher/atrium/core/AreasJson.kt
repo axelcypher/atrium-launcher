@@ -7,18 +7,27 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
 
 /**
  * Speicherform von [Areas] als JSON (docs/architecture.md, „Bereiche“), Fassung [VERSION]:
  *
  * ```json
- * {"version":1,"areas":[{"id":"apps","name":"Apps"},…],"assignments":{"paket/klasse#0":"kennung",…},"hidden":[…]}
+ * {"version":1,"areas":[{"id":"apps","name":"Apps"},…,{"id":"work","name":"Geschäftlich"}],
+ *  "assignments":{"paket/klasse#0":"kennung",…},"hidden":[…]}
  * ```
  *
+ * Ein Bereich mit Symbol (Schritt 14) trägt zusätzlich `"icon":{"pack":"paket","drawable":"name"}` oder
+ * `"icon":{"app":"paket/klasse#0"}`; ohne Symbol fehlt das Feld. Die Fassung bleibt 1: Ältere Versionen lesen eine neue
+ * Datei weiter (sie übergehen `icon` und lassen „Geschäftlich“ weg oder zeigen es leer), und alte Dateien ohne `icon` und
+ * ohne „Geschäftlich“ lesen sich wie bisher ([Areas.of] hängt es hinten an).
+ *
  * Lesen ist nachsichtig und wirft nie: Unbekannte Felder zählen nicht, kaputte Einträge fallen einzeln weg (dazu
- * die Regeln von [Areas.of]). Eine kaputte Datei oder eine andere Fassung ergibt `null`, damit der Aufrufer sie nicht
- * unbesehen mit einem leeren Zustand überschreibt.
+ * die Regeln von [Areas.of]), ein kaputtes Symbol nur mit sich selbst (der Bereich bleibt, mit dem Kürzel). Eine
+ * kaputte Datei oder eine andere Fassung ergibt `null`, damit der Aufrufer sie nicht unbesehen mit einem leeren Zustand
+ * überschreibt.
  */
 public object AreasJson {
     /** Fassung der Speicherform; eine andere liest diese Version nicht. */
@@ -34,7 +43,7 @@ public object AreasJson {
         FileForm.serializer(),
         FileForm(
             version = VERSION,
-            areas = areas.list.map { AreaForm(it.id, it.name) },
+            areas = areas.list.map(::encodeArea),
             assignments = areas.assignments.entries.associate { (app, id) -> app.toString() to id }.toSortedMap(),
             hidden = areas.hidden.map(AppKey::toString).sorted(),
         ),
@@ -64,20 +73,51 @@ public object AreasJson {
         return Areas.of(areas, assignments, hidden)
     }
 
+    private fun encodeArea(area: Area): JsonObject = buildJsonObject {
+        put("id", area.id)
+        put("name", area.name)
+        when (val icon = area.icon) {
+            is AreaIcon.Pack -> put(
+                "icon",
+                buildJsonObject {
+                    put(PACK, icon.pack)
+                    put(DRAWABLE, icon.drawable)
+                },
+            )
+            is AreaIcon.App -> put("icon", buildJsonObject { put(APP, icon.app.toString()) })
+            null -> Unit
+        }
+    }
+
     private fun decodeArea(element: JsonElement): Area? = try {
-        json.decodeFromJsonElement(AreaForm.serializer(), element).let { Area(it.id, it.name) }
+        json.decodeFromJsonElement(AreaForm.serializer(), element).let { Area(it.id, it.name, decodeIcon(element)) }
     } catch (_: IllegalArgumentException) {
         // SerializationException ist eine IllegalArgumentException: falscher Typ, fehlendes Feld, null.
         null
     }
 
+    /** Symbol eines Bereichs; `null`, wenn es fehlt oder nicht passt (dann zeigt der Bereich sein Kürzel). */
+    private fun decodeIcon(area: JsonElement): AreaIcon? {
+        val icon = (area as? JsonObject)?.get("icon") as? JsonObject ?: return null
+        val app = icon[APP]?.let(::string)
+        if (app != null) return AppKey.parse(app)?.let(AreaIcon::App)
+        val pack = icon[PACK]?.let(::string) ?: return null
+        val drawable = icon[DRAWABLE]?.let(::string) ?: return null
+        // Paket und Namen prüft der Konstruktor; was nicht passt, fällt weg.
+        return AreaIcon.Pack.of(pack, drawable)
+    }
+
     private fun string(element: JsonElement): String? = (element as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    private const val PACK = "pack"
+    private const val DRAWABLE = "drawable"
+    private const val APP = "app"
 }
 
 @Serializable
 private class FileForm(
     val version: Int,
-    val areas: List<AreaForm>,
+    val areas: List<JsonObject>,
     val assignments: Map<String, String>,
     val hidden: List<String>,
 )

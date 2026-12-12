@@ -19,7 +19,9 @@ import de.axelcypher.atrium.core.Agenda
 import de.axelcypher.atrium.core.AgendaLists
 import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AppSearch
+import de.axelcypher.atrium.core.AreaEdit
 import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.CalendarChoice
@@ -27,6 +29,7 @@ import de.axelcypher.atrium.core.DeviceCalendar
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
+import de.axelcypher.atrium.core.IconChoice
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.NotificationDots
@@ -34,8 +37,10 @@ import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.AppIcons
+import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconPacks
 import de.axelcypher.atrium.icons.IconSource
+import de.axelcypher.atrium.icons.PackDrawables
 import de.axelcypher.atrium.media.CoverCache
 import de.axelcypher.atrium.media.NowPlaying
 import de.axelcypher.atrium.notifications.NotificationAccess
@@ -53,6 +58,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -65,6 +71,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -134,7 +141,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val settingsOpen: StateFlow<Boolean> = _settingsOpen.asStateFlow()
 
     private val _areas = MutableStateFlow(Areas.EMPTY)
-    /** Bereiche, Zuordnungen und versteckte Apps; ändern nur über [assignArea], [createArea], [hide], [unhide]. */
+    /**
+     * Bereiche, Zuordnungen und versteckte Apps; ändern nur über [assignArea], [createArea], [hide], [unhide] und die
+     * Verwaltung der Bereiche ([addArea], [renameArea], [deleteArea], [moveArea], [clearAreaIcon], [chooseAreaIcon]).
+     */
     val areas: StateFlow<Areas> = _areas.asStateFlow()
 
     // null, bis das gespeicherte Layout gelesen ist: Das Menü rechnet erst danach, damit es nach einem Kaltstart nicht
@@ -300,6 +310,50 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    // Schritt 14: Bereiche verwalten und Symbol-Auswahl (docs/architecture.md, „Bereiche“ und „Symbole“).
+
+    /** Es gibt Apps im Arbeitsprofil: Nur dann steht „Geschäftlich“ in den Einstellungen (im Menü ohnehin nur dann). */
+    val workProfile: StateFlow<Boolean> =
+        loaded.map { state -> state.apps.any { it.entry.profile == ProfileKind.WORK } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Symbole der Bereiche, aufgelöst gegen die App-Liste; ohne Eintrag zeigt ein Bereich sein Kürzel. */
+    val areaIcons: StateFlow<Map<String, AreaIconTarget>> =
+        combine(loaded, _areas) { state, areas -> AreaIconTarget.resolve(areas, state.apps) }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    private val _iconPicker = MutableStateFlow<String?>(null)
+    /** Kennung des Bereichs, für den die Symbol-Auswahl offen ist; `null`, wenn sie zu ist. */
+    val iconPicker: StateFlow<String?> = _iconPicker.asStateFlow()
+
+    // Zeichnungen des Packs für die offene Auswahl, nur im Speicher und nur solange sie offen ist.
+    private val packDrawables = MutableStateFlow<PackDrawables?>(null)
+    private var packDrawablesRead: Job? = null
+
+    /** Suchtext der Symbol-Auswahl; die Oberfläche setzt ihn direkt (wie [query]). */
+    var iconQuery: String by mutableStateOf("")
+
+    /**
+     * Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps (ohne versteckte), beide nach [iconQuery] gefiltert
+     * ([IconChoice.filter], [MenuContent.results]); [IconChoices.CLOSED], solange sie zu ist.
+     */
+    val iconChoices: StateFlow<IconChoices> =
+        combine(packDrawables, loaded, _areas, snapshotFlow { iconQuery }) { source, state, areas, query ->
+            if (source == null) {
+                IconChoices.CLOSED
+            } else {
+                IconChoices(
+                    pack = source.pack,
+                    packOffered = source.pack != null && source.names?.isEmpty() != true,
+                    drawables = source.names?.let { IconChoice.filter(it, query) },
+                    apps = MenuContent.results(state.apps, areas, state.search, query) { it.entry },
+                )
+            }
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, IconChoices.CLOSED)
 
     private val stopWatching = installed.watch { reloads.trySend(Unit) }
 
@@ -486,6 +540,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openMenu() {
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
+        closeIconPicker()
         closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
@@ -533,6 +588,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _menuOpen.value = false
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
+        closeIconPicker()
         closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
@@ -689,6 +745,77 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Zeigt [app] wieder im App-Menü, in seinem bisherigen Bereich. */
     fun unhide(app: InstalledApp) = _areas.update { it.show(app.entry.key) }
 
+    /** Legt den Bereich [name] an (Einstellungen, ohne App); bei ungültigem Namen der Grund, dann ändert sich nichts. */
+    fun addArea(name: String): AreaError? = editAreas { it.create(name) }
+
+    /** Benennt den Bereich [id] um (auch „Apps“ und „Geschäftlich“); bei ungültigem Namen der Grund. */
+    fun renameArea(id: String, name: String): AreaError? = editAreas { it.rename(id, name) }
+
+    /** Löscht den Bereich [id]; seine Apps stehen danach im Standardbereich. „Apps“ und „Geschäftlich“ bleiben. */
+    fun deleteArea(id: String) {
+        editAreas { it.delete(id) }
+    }
+
+    /**
+     * Verschiebt den Bereich [id] um [steps] Plätze unter den gezeigten Bereichen [shown] ([Areas.moveAmong]): Ziehen in
+     * den Einstellungen, „Nach vorn“/„Nach hinten“ im App-Menü, Aktionen der Bedienungshilfen. `false`, wenn es nicht ging.
+     */
+    fun moveArea(id: String, shown: List<String>, steps: Int): Boolean = editAreas { it.moveAmong(id, shown, steps) } == null
+
+    /** „Symbol entfernen“: Der Bereich [id] zeigt wieder sein Kürzel. */
+    fun clearAreaIcon(id: String) {
+        editAreas { it.setIcon(id, null) }
+    }
+
+    /**
+     * „Symbol …“: öffnet die Symbol-Auswahl für den Bereich [id] und liest dafür im Hintergrund die Zeichnungen des Packs
+     * (nur im Speicher, beim Schließen vergessen). Ohne Pack bietet sie nur App-Symbole.
+     */
+    fun openIconPicker(id: String) {
+        if (_areas.value.find(id) == null) return
+        iconQuery = ""
+        _iconPicker.value = id
+        val pack = icons.packName()
+        packDrawables.value = PackDrawables(pack, if (pack == null) emptyList() else null)
+        packDrawablesRead?.cancel()
+        if (pack == null) return
+        packDrawablesRead = viewModelScope.launch {
+            val read = withContext(Dispatchers.IO) { icons.drawables() }
+            // Inzwischen geschlossen: nichts behalten.
+            if (_iconPicker.value != null) packDrawables.value = read
+        }
+    }
+
+    /** Schließt die Symbol-Auswahl ohne Änderung und vergisst die Zeichnungen des Packs. */
+    fun closeIconPicker() {
+        _iconPicker.value = null
+        packDrawablesRead?.cancel()
+        packDrawablesRead = null
+        packDrawables.value = null
+    }
+
+    /** Setzt [icon] als Symbol des Bereichs der offenen Auswahl (nur ein Verweis) und schließt sie. */
+    fun chooseAreaIcon(icon: AreaIcon) {
+        val id = _iconPicker.value ?: return
+        editAreas { it.setIcon(id, icon) }
+        closeIconPicker()
+    }
+
+    /**
+     * Ändert die Bereiche, erst nachdem sie gelesen sind (vorher überschriebe das Lesen die Änderung); Rückgabe: der Grund,
+     * wenn [change] abgewiesen hat, sonst `null`.
+     */
+    private fun editAreas(change: (Areas) -> AreaEdit): AreaError? {
+        if (handedOver == null) return AreaError.UNKNOWN_AREA
+        var error: AreaError? = null
+        _areas.update { current ->
+            val edit = change(current)
+            error = edit.error
+            edit.areas
+        }
+        return error
+    }
+
     override fun onCleared() {
         // Eine Änderung kurz vor dem Schließen, die der Sammler nicht mehr abgeholt hat, noch schreiben; die Sperre im
         // Speicher reiht sie hinter ein laufendes Schreiben.
@@ -706,5 +833,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
         /** Jetzt in [zone], auf die Minute: Uhrzeit jedes Mal neu vom System, nichts zwischengespeichert. */
         fun currentMinute(zone: ZoneId): ZonedDateTime = ZonedDateTime.now(zone).truncatedTo(ChronoUnit.MINUTES)
+    }
+}
+
+/**
+ * Inhalt der Symbol-Auswahl eines Bereichs (Schritt 14).
+ *
+ * @property pack Paket des Icon-Packs, aus dem [drawables] stammen; `null` ohne Pack
+ * @property packOffered die Auswahl bietet Zeichnungen des Packs an (Pack geladen, Liste nicht leer oder noch nicht gelesen)
+ * @property drawables Zeichnungen des Packs, gefiltert; `null`, solange sie gelesen werden
+ * @property apps Apps (ohne versteckte), alphabetisch oder nach Güte der Suche
+ */
+data class IconChoices(
+    val pack: String?,
+    val packOffered: Boolean,
+    val drawables: List<String>?,
+    val apps: List<InstalledApp>,
+) {
+    companion object {
+        /** Auswahl zu: nichts. */
+        val CLOSED = IconChoices(pack = null, packOffered = false, drawables = emptyList(), apps = emptyList())
     }
 }

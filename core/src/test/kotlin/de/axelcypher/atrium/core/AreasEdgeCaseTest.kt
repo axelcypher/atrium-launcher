@@ -35,14 +35,14 @@ class AreasEdgeCaseTest {
     @Test
     fun `Geschaeftlich als Name des Standardbereichs in der Datei wird Apps`() {
         val areas = checkNotNull(AreasJson.decode("""{"version":1,"areas":[{"id":"apps","name":"GESCHÄFTLICH"}]}"""))
-        assertEquals(listOf("Apps"), areas.list.map { it.name })
+        assertEquals(listOf("Apps", "Geschäftlich"), areas.list.map { it.name })
     }
 
     @Test
     fun `Standardbereich doppelt in der Datei steht einmal an erster Stelle seines Vorkommens`() {
         val text = """{"version":1,"areas":[{"id":"b1","name":"Medien"},{"id":"apps","name":"Alle"},{"id":"apps","name":"Zwei"}]}"""
         val areas = checkNotNull(AreasJson.decode(text))
-        assertEquals(listOf("b1" to "Medien", "apps" to "Alle"), areas.list.map { it.id to it.name })
+        assertEquals(listOf("b1" to "Medien", "apps" to "Alle", "work" to "Geschäftlich"), areas.list.map { it.id to it.name })
     }
 
     @Test
@@ -90,12 +90,12 @@ class AreasEdgeCaseTest {
         val b1 = a.create("Eins").also { a = it.areas }.created!!
         val b2 = a.create("Zwei").also { a = it.areas }.created!!
         a = a.move(b2.id, 0).areas
-        assertEquals(listOf(b2.id, "apps", b1.id), a.list.map { it.id })
+        assertEquals(listOf(b2.id, "apps", b1.id, "work"), a.list.map { it.id })
         a = a.move("apps", 2).areas
-        assertEquals(listOf(b2.id, b1.id, "apps"), a.list.map { it.id })
-        assertEquals(AreaError.INVALID_POSITION, a.move(b1.id, 3).error)
+        assertEquals(listOf(b2.id, b1.id, "apps", "work"), a.list.map { it.id })
+        assertEquals(AreaError.INVALID_POSITION, a.move(b1.id, 4).error)
         assertEquals(AreaError.INVALID_POSITION, a.move(b1.id, -1).error)
         a = a.delete(b2.id).areas
-        assertEquals(listOf(b1.id, "apps"), a.list.map { it.id })
+        assertEquals(listOf(b1.id, "apps", "work"), a.list.map { it.id })
     }
 }

@@ -8,8 +8,44 @@ import java.util.UUID
  *
  * @property id stabile Kennung, unabhängig vom Namen: 1–64 Zeichen aus Buchstaben, Ziffern, `-` und `_`
  * @property name angezeigter Name, schon bereinigt ([Areas.cleanName])
+ * @property icon eigenes Symbol statt des Kürzels; `null`: das Kürzel des Namens
  */
-public data class Area(val id: String, val name: String)
+public data class Area(val id: String, val name: String, val icon: AreaIcon? = null)
+
+/**
+ * Symbol eines Bereichs (Schritt 14, docs/architecture.md, „Bereiche“): nur ein Verweis, nie eine Bitmap. Fehlt das Ziel
+ * (Pack deinstalliert, Zeichnung oder App weg), zeigt die Oberfläche wieder das Kürzel. Ungültige Werte lassen sich nicht
+ * bauen (der Konstruktor wirft); [AreasJson] lässt sie beim Lesen einzeln weg.
+ */
+public sealed interface AreaIcon {
+    /**
+     * Zeichnung [drawable] aus dem Icon-Pack [pack] (Paketname). Nur Buchstaben, Ziffern und `_` im Namen, damit er beim
+     * Nachschlagen nie auf einen anderen Typ oder ein anderes Paket zeigt (wie bei [IconPackFilter]).
+     */
+    public data class Pack(val pack: String, val drawable: String) : AreaIcon {
+        init {
+            require(pack.length <= MAX_REFERENCE && PACKAGE_NAME.matches(pack)) { "Ungültiges Paket: '$pack'" }
+            require(drawable.length <= MAX_REFERENCE && DRAWABLE_NAME.matches(drawable)) { "Ungültige Zeichnung: '$drawable'" }
+        }
+
+        public companion object {
+            /** Verweis aus ungeprüften Werten (Datei, Liste des Packs); `null`, wenn Paket oder Name nicht passen. */
+            public fun of(pack: String, drawable: String): Pack? = try {
+                Pack(pack, drawable)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+    }
+
+    /** Symbol der App [app], so wie Atrium es im App-Menü zeichnet (Whicons, sonst weiß). */
+    public data class App(val app: AppKey) : AreaIcon
+}
+
+/** Höchstlänge von Paket- und Zeichnungsnamen eines [AreaIcon.Pack]. */
+private const val MAX_REFERENCE = 255
+private val PACKAGE_NAME = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*")
+private val DRAWABLE_NAME = Regex("[A-Za-z0-9_]+")
 
 /** Warum eine Änderung an [Areas] abgewiesen wurde. */
 public enum class AreaError {
@@ -19,7 +55,7 @@ public enum class AreaError {
     /** Der Name ist länger als [Areas.MAX_NAME_LENGTH] Zeichen. */
     NAME_TOO_LONG,
 
-    /** Den Namen gibt es schon (ohne Rücksicht auf Groß- und Kleinschreibung), auch [Areas.WORK_NAME]. */
+    /** Den Namen gibt es schon (ohne Rücksicht auf Groß- und Kleinschreibung), auch als Name von „Geschäftlich“. */
     DUPLICATE_NAME,
 
     /** Keinen Bereich mit dieser Kennung. */
@@ -30,6 +66,9 @@ public enum class AreaError {
 
     /** Die Zielposition liegt außerhalb der Liste. */
     INVALID_POSITION,
+
+    /** „Geschäftlich“ lässt sich nicht löschen, und Apps lassen sich ihm nicht zuordnen (es ist das Arbeitsprofil). */
+    WORK_AREA,
 }
 
 /**
@@ -40,34 +79,35 @@ public enum class AreaError {
 public data class AreaEdit(val areas: Areas, val error: AreaError? = null, val created: Area? = null)
 
 /**
- * Ein Abschnitt des App-Menüs: ein Bereich mit seinen Apps oder, bei [area] `null`, „Geschäftlich“ (das
- * Arbeitsprofil, wird nicht gespeichert).
+ * Ein Abschnitt des App-Menüs: ein Bereich mit seinen Apps; bei [Areas.WORK_ID] „Geschäftlich“ mit allen Apps des
+ * Arbeitsprofils.
  */
-public data class AreaSection<T>(val area: Area?, val apps: List<T>) {
-    /** Überschrift: Name des Bereichs oder [Areas.WORK_NAME]. */
-    val title: String get() = area?.name ?: Areas.WORK_NAME
+public data class AreaSection<T>(val area: Area, val apps: List<T>) {
+    /** Überschrift: Name des Bereichs (auch „Geschäftlich“ lässt sich umbenennen). */
+    val title: String get() = area.name
 
     /** „Geschäftlich“ (das Arbeitsprofil): zeigt in den Layouts „Arbeitsprofil“ statt der Zahl der Apps. */
-    val isWork: Boolean get() = area == null
+    val isWork: Boolean get() = area.id == Areas.WORK_ID
 
     /** Eindeutig unter allen Abschnitten, für Listen-Schlüssel; passt nie zur Textform eines [AppKey]. */
-    val key: String get() = area?.let { "area:${it.id}" } ?: "work"
+    val key: String get() = if (isWork) "work" else "area:${area.id}"
 }
 
 /**
  * Bereiche des App-Menüs, Zuordnung App → Bereich und versteckte Apps (docs/architecture.md, „Bereiche“).
  *
  * Unveränderlich: Jede Änderung liefert einen neuen Wert. Ungültige Eingaben (leerer, zu langer oder doppelter
- * Name, unbekannte Kennung, Löschen des Standardbereichs) werden mit einem [AreaError] abgewiesen, der Zustand
- * bleibt dann gleich.
+ * Name, unbekannte Kennung, Löschen des Standardbereichs oder von „Geschäftlich“) werden mit einem [AreaError]
+ * abgewiesen, der Zustand bleibt dann gleich.
  *
- * Es gilt immer: [list] enthält den Standardbereich ([DEFAULT_ID]) genau einmal, Kennungen und Namen sind
- * eindeutig; [assignments] zeigen nur auf Bereiche aus [list], nie auf den Standardbereich (eine App ohne
- * Zuordnung steht dort). Zuordnungen und versteckte Apps dürfen Apps nennen, die es gerade nicht gibt: Sie bleiben
- * erhalten (die App kann zurückkommen) und stören nicht.
+ * Es gilt immer: [list] enthält den Standardbereich ([DEFAULT_ID]) und „Geschäftlich“ ([WORK_ID]) je genau einmal,
+ * Kennungen und Namen sind eindeutig; [assignments] zeigen nur auf Bereiche aus [list], nie auf den Standardbereich
+ * (eine App ohne Zuordnung steht dort) und nie auf „Geschäftlich“ (dort stehen genau die Apps des Arbeitsprofils).
+ * Zuordnungen und versteckte Apps dürfen Apps nennen, die es gerade nicht gibt: Sie bleiben erhalten (die App kann
+ * zurückkommen) und stören nicht.
  */
 public class Areas private constructor(
-    /** Alle Bereiche in ihrer Reihenfolge, mit dem Standardbereich; ohne „Geschäftlich“. */
+    /** Alle Bereiche in ihrer Reihenfolge, mit dem Standardbereich und „Geschäftlich“ (Schritt 14, vorher fest zuletzt). */
     public val list: List<Area>,
     /** Zuordnung App → Kennung des Bereichs. */
     public val assignments: Map<AppKey, String>,
@@ -77,6 +117,15 @@ public class Areas private constructor(
     /** Der Standardbereich „Apps“ (vielleicht umbenannt). */
     public val default: Area = list.first { it.id == DEFAULT_ID }
 
+    /** „Geschäftlich“, der Bereich des Arbeitsprofils (vielleicht umbenannt); im Menü nur, wenn es Arbeits-Apps gibt. */
+    public val work: Area = list.first { it.id == WORK_ID }
+
+    /** Bereiche, denen sich Apps zuordnen lassen („Bereich …“): alle außer „Geschäftlich“, in ihrer Reihenfolge. */
+    public val assignable: List<Area> get() = list.filter { it.id != WORK_ID }
+
+    /** Ob sich der Bereich [id] löschen lässt: nicht der Standardbereich, nicht „Geschäftlich“, nicht unbekannt. */
+    public fun canDelete(id: String): Boolean = id != DEFAULT_ID && id != WORK_ID && find(id) != null
+
     /** Bereich mit der Kennung [id], sonst `null`. */
     public fun find(id: String): Area? = list.firstOrNull { it.id == id }
 
@@ -85,10 +134,13 @@ public class Areas private constructor(
 
     public fun isHidden(app: AppKey): Boolean = app in hidden
 
-    /** Name des Bereichs, in dem [app] im Menü steht: für Apps aus dem Arbeitsprofil [WORK_NAME], sonst [areaOf]. */
-    public fun titleOf(app: AppEntry): String = if (app.profile == ProfileKind.WORK) WORK_NAME else areaOf(app.key).name
+    /** Name des Bereichs, in dem [app] im Menü steht: für Apps aus dem Arbeitsprofil der von [work], sonst [areaOf]. */
+    public fun titleOf(app: AppEntry): String = if (app.profile == ProfileKind.WORK) work.name else areaOf(app.key).name
 
-    /** Legt einen Bereich mit dem Namen [name] am Ende an; die Kennung ist neu und zufällig. */
+    /**
+     * Legt einen Bereich mit dem Namen [name] am Ende an, aber vor „Geschäftlich“, solange das zuletzt steht (so bleibt es
+     * ohne Eingriff zuletzt); die Kennung ist neu und zufällig.
+     */
     public fun create(name: String): AreaEdit {
         val clean = cleanName(name)
         nameError(clean, list, exceptId = null)?.let { return reject(it) }
@@ -97,10 +149,11 @@ public class Areas private constructor(
             id = UUID.randomUUID().toString()
         } while (find(id) != null)
         val area = Area(id, clean)
-        return AreaEdit(Areas(list + area, assignments, hidden), created = area)
+        val next = if (list.last().id == WORK_ID) list.dropLast(1) + area + list.last() else list + area
+        return AreaEdit(Areas(next, assignments, hidden), created = area)
     }
 
-    /** Benennt den Bereich [id] um (auch den Standardbereich); die Kennung bleibt. */
+    /** Benennt den Bereich [id] um (auch den Standardbereich und „Geschäftlich“); Kennung und Symbol bleiben. */
     public fun rename(id: String, name: String): AreaEdit {
         if (find(id) == null) return reject(AreaError.UNKNOWN_AREA)
         val clean = cleanName(name)
@@ -111,6 +164,7 @@ public class Areas private constructor(
     /** Löscht den Bereich [id]; seine Apps stehen danach im Standardbereich. */
     public fun delete(id: String): AreaEdit {
         if (id == DEFAULT_ID) return reject(AreaError.DEFAULT_AREA)
+        if (id == WORK_ID) return reject(AreaError.WORK_AREA)
         if (find(id) == null) return reject(AreaError.UNKNOWN_AREA)
         return accept(Areas(list.filterNot { it.id == id }, assignments.filterValues { it != id }, hidden))
     }
@@ -125,10 +179,34 @@ public class Areas private constructor(
     }
 
     /**
+     * Verschiebt den Bereich [id] um [steps] Plätze unter den gezeigten Bereichen [shown] (Kennungen in ihrer Reihenfolge:
+     * die Abschnitte des Menüs oder die Zeilen der Einstellungen; negativ nach vorn). Er landet direkt vor bzw. hinter dem
+     * Bereich, der dort an der Zielstelle steht; Bereiche, die gerade nicht gezeigt werden (leer, ohne Arbeitsprofil),
+     * behalten ihre Lage zu den übrigen. So bewirkt jeder Schritt eine sichtbare Änderung.
+     */
+    public fun moveAmong(id: String, shown: List<String>, steps: Int): AreaEdit {
+        val from = shown.indexOf(id)
+        if (from < 0 || find(id) == null) return reject(AreaError.UNKNOWN_AREA)
+        val target = shown.getOrNull(from + steps)?.takeIf { steps != 0 } ?: return reject(AreaError.INVALID_POSITION)
+        val to = list.indexOfFirst { it.id == target }
+        if (to < 0) return reject(AreaError.UNKNOWN_AREA)
+        // [move] nimmt [id] heraus und setzt es an die Stelle des Ziels: Lag das Ziel dahinter, steht [id] danach hinter
+        // ihm, sonst davor.
+        return move(id, to)
+    }
+
+    /** Setzt das Symbol des Bereichs [id] auf [icon] oder nimmt es mit `null` weg (auch beim Standardbereich und „Geschäftlich“). */
+    public fun setIcon(id: String, icon: AreaIcon?): AreaEdit {
+        if (find(id) == null) return reject(AreaError.UNKNOWN_AREA)
+        return accept(Areas(list.map { if (it.id == id) it.copy(icon = icon) else it }, assignments, hidden))
+    }
+
+    /**
      * Ordnet [app] dem Bereich [areaId] zu; jede App steht in genau einem Bereich. Apps aus dem Arbeitsprofil stehen
      * immer in „Geschäftlich“, eine Zuordnung bleibt für sie wirkungslos.
      */
     public fun assign(app: AppKey, areaId: String): AreaEdit {
+        if (areaId == WORK_ID) return reject(AreaError.WORK_AREA)
         if (find(areaId) == null) return reject(AreaError.UNKNOWN_AREA)
         val next = if (areaId == DEFAULT_ID) assignments - app else assignments + (app to areaId)
         return accept(Areas(list, next, hidden))
@@ -142,23 +220,21 @@ public class Areas private constructor(
 
     /**
      * Abschnitte für das App-Menü: die Bereiche in ihrer Reihenfolge, darin die Apps in der Reihenfolge von [apps]
-     * (also schon alphabetisch sortiert übergeben, [AppSearch.sorted]); „Geschäftlich“ (alle Apps mit
-     * [ProfileKind.WORK]) zuletzt. Versteckte Apps und leere Bereiche fehlen.
+     * (also schon alphabetisch sortiert übergeben, [AppSearch.sorted]); „Geschäftlich“ mit allen Apps mit
+     * [ProfileKind.WORK] an seiner Stelle (ohne Eingriff zuletzt). Versteckte Apps und leere Bereiche fehlen.
      */
     public fun <T> group(apps: List<T>, entry: (T) -> AppEntry): List<AreaSection<T>> {
         val byArea = HashMap<String, MutableList<T>>()
-        val work = ArrayList<T>()
         for (app in apps) {
             val e = entry(app)
-            when {
-                e.key in hidden -> Unit
-                e.profile == ProfileKind.WORK -> work += app
-                else -> byArea.getOrPut(assignments[e.key] ?: DEFAULT_ID, ::ArrayList) += app
+            val areaId = when {
+                e.key in hidden -> continue
+                e.profile == ProfileKind.WORK -> WORK_ID
+                else -> assignments[e.key] ?: DEFAULT_ID
             }
+            byArea.getOrPut(areaId, ::ArrayList) += app
         }
-        val sections = list.mapNotNullTo(ArrayList()) { area -> byArea[area.id]?.let { AreaSection(area, it) } }
-        if (work.isNotEmpty()) sections += AreaSection(null, work)
-        return sections
+        return list.mapNotNull { area -> byArea[area.id]?.let { AreaSection(area, it) } }
     }
 
     /** [apps] ohne die versteckten, Reihenfolge bleibt. */
@@ -185,7 +261,13 @@ public class Areas private constructor(
         /** Name des Standardbereichs, solange er nicht umbenannt ist. */
         public const val DEFAULT_NAME: String = "Apps"
 
-        /** Überschrift des Arbeitsprofils; als Name eines Bereichs vergeben. */
+        /**
+         * Kennung von „Geschäftlich“, dem Bereich des Arbeitsprofils: Er lässt sich umbenennen, verschieben und mit einem
+         * Symbol versehen, aber nicht löschen, und Apps lassen sich ihm nicht zuordnen.
+         */
+        public const val WORK_ID: String = "work"
+
+        /** Name von „Geschäftlich“, solange er nicht umbenannt ist. */
         public const val WORK_NAME: String = "Geschäftlich"
 
         /** Höchstlänge eines Namens in Zeichen (Unicode-Codepunkten). */
@@ -197,8 +279,9 @@ public class Areas private constructor(
         // Richtungssteuerung, BOM. ZWJ, ZWNJ und die Tag-Zeichen von Flaggen bleiben, sie gehören zur Schreibung.
         private val INVISIBLE = Regex("[\\u00AD\\u061C\\u200B\\u200E\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF]+")
 
-        /** Nur der Standardbereich, nichts zugeordnet, nichts versteckt. */
-        public val EMPTY: Areas = Areas(listOf(Area(DEFAULT_ID, DEFAULT_NAME)), emptyMap(), emptySet())
+        /** Nur der Standardbereich und „Geschäftlich“ (zuletzt), nichts zugeordnet, nichts versteckt. */
+        public val EMPTY: Areas =
+            Areas(listOf(Area(DEFAULT_ID, DEFAULT_NAME), Area(WORK_ID, WORK_NAME)), emptyMap(), emptySet())
 
         /**
          * Bereinigter Name: Unicode NFC, unsichtbare Zeichen ohne Aufgabe in der Schrift (z. B. Null-Breite-Leerzeichen,
@@ -208,31 +291,46 @@ public class Areas private constructor(
             Normalizer.normalize(name, Normalizer.Form.NFC).replace(INVISIBLE, "").replace(SPACES, " ").trim()
 
         /**
-         * Zustand aus gelesenen Daten (Datei, später die Sicherung aus Schritt 08); was nicht passt, fällt einzeln weg:
+         * Zustand aus gelesenen Daten (Datei, später die Sicherung aus Schritt 13); was nicht passt, fällt einzeln weg:
          * Bereiche mit ungültiger Kennung oder ungültigem Namen, spätere Doppel (Kennung oder Name), Zuordnungen zum
-         * Standardbereich oder zu unbekannten Bereichen. Der Standardbereich steht dort, wo er in [areas] zuerst
-         * vorkommt, sonst vorn; ist sein Name ungültig, heißt er [DEFAULT_NAME].
+         * Standardbereich, zu „Geschäftlich“ oder zu unbekannten Bereichen. Symbole bleiben, wie sie sind.
+         *
+         * Der Standardbereich steht dort, wo er in [areas] zuerst vorkommt, sonst vorn; „Geschäftlich“ ebenso, sonst
+         * zuletzt (Dateien vor Schritt 14 kennen es nicht). Beide belegen ihre Namen zuerst: „Geschäftlich“ heißt wie
+         * gelesen, sonst [WORK_NAME]; der Standardbereich wie gelesen, sonst [DEFAULT_NAME], und weicht bei gleichem Namen
+         * aus (eine alte Datei mit dem Standardbereich „Geschäftlich“ liest sich also wie bisher als „Apps“).
          */
         public fun of(areas: List<Area>, assignments: Map<AppKey, String>, hidden: Set<AppKey>): Areas {
-            val givenName = areas.firstOrNull { it.id == DEFAULT_ID }?.name?.let(::cleanName)
-            val default = Area(DEFAULT_ID, givenName?.takeIf { nameError(it, emptyList(), null) == null } ?: DEFAULT_NAME)
-            // Der Standardbereich belegt seinen Namen von Anfang an, auch wenn er weiter hinten steht.
-            val taken = mutableListOf(default)
+            fun given(id: String) = areas.firstOrNull { it.id == id }?.name?.let(::cleanName)
+            fun valid(name: String?) = name != null && nameError(name, emptyList(), null) == null
+            val workName = given(WORK_ID).takeIf(::valid) ?: WORK_NAME
+            // Höchstens einer der beiden Ersatznamen kann wie „Geschäftlich“ heißen; es bleibt also immer einer.
+            val defaultName = listOfNotNull(given(DEFAULT_ID), DEFAULT_NAME, WORK_NAME)
+                .first { valid(it) && !it.equals(workName, ignoreCase = true) }
+            val fixed = listOf(
+                Area(DEFAULT_ID, defaultName, areas.firstOrNull { it.id == DEFAULT_ID }?.icon),
+                Area(WORK_ID, workName, areas.firstOrNull { it.id == WORK_ID }?.icon),
+            )
+            // Beide festen Bereiche belegen ihre Namen von Anfang an, auch wenn sie weiter hinten stehen.
+            val taken = fixed.toMutableList()
             val result = ArrayList<Area>()
             for (area in areas) {
-                if (area.id == DEFAULT_ID) {
-                    if (default !in result) result += default
+                val known = fixed.firstOrNull { it.id == area.id }
+                if (known != null) {
+                    if (known !in result) result += known
                     continue
                 }
                 val name = cleanName(area.name)
                 if (!ID.matches(area.id) || taken.any { it.id == area.id } || nameError(name, taken, null) != null) continue
-                val kept = Area(area.id, name)
+                val kept = Area(area.id, name, area.icon)
                 result += kept
                 taken += kept
             }
-            if (default !in result) result.add(0, default)
+            if (fixed[0] !in result) result.add(0, fixed[0])
+            if (fixed[1] !in result) result += fixed[1]
             val ids = result.mapTo(HashSet()) { it.id }
-            return Areas(result, assignments.filterValues { it != DEFAULT_ID && it in ids }, hidden.toSet())
+            val kept = assignments.filterValues { it != DEFAULT_ID && it != WORK_ID && it in ids }
+            return Areas(result, kept, hidden.toSet())
         }
 
         // Sichtbar ist alles außer Formatzeichen (ZWJ, Tag-Zeichen), Zeichen, die sich nur an andere hängen
@@ -247,7 +345,6 @@ public class Areas private constructor(
         private fun nameError(clean: String, existing: List<Area>, exceptId: String?): AreaError? = when {
             clean.codePoints().noneMatch(::isVisible) -> AreaError.EMPTY_NAME
             clean.codePointCount(0, clean.length) > MAX_NAME_LENGTH -> AreaError.NAME_TOO_LONG
-            clean.equals(WORK_NAME, ignoreCase = true) -> AreaError.DUPLICATE_NAME
             existing.any { it.id != exceptId && it.name.equals(clean, ignoreCase = true) } -> AreaError.DUPLICATE_NAME
             else -> null
         }

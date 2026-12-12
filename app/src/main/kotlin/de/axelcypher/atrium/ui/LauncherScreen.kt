@@ -39,12 +39,14 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.axelcypher.atrium.IconChoices
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.core.AgendaLists
 import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.DeviceCalendar
@@ -57,6 +59,7 @@ import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.core.UpdateStatus
 import de.axelcypher.atrium.core.actionableVersion
+import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconSource
 import de.axelcypher.atrium.media.NowPlaying
 import de.axelcypher.atrium.settings.CalendarSettings
@@ -118,6 +121,15 @@ data class LauncherState(
     val nowPlaying: NowPlaying?,
     /** Auto-Update (Schritt 11); ist etwas zu tippen, steht im Startmenü „Update auf … installieren“. */
     val update: UpdateStatus,
+    /** Symbole der Bereiche, aufgelöst (Schritt 14); ohne Eintrag zeigt ein Bereich sein Kürzel. */
+    val areaIcons: Map<String, AreaIconTarget>,
+    /** Es gibt ein Arbeitsprofil: Nur dann steht „Geschäftlich“ in den Einstellungen. */
+    val workProfile: Boolean,
+    /** Kennung des Bereichs, für den die Symbol-Auswahl offen ist. */
+    val iconPicker: String?,
+    /** Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps, nach [iconQuery] gefiltert. */
+    val iconChoices: IconChoices,
+    val iconQuery: String,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -183,6 +195,23 @@ interface LauncherActions {
     fun openNowPlaying(shown: NowPlaying)
     /** „Update auf … installieren“: installiert, öffnet die Freigabe oder den Bestätigungsdialog von Android. */
     fun installUpdate()
+    /** „Neuer Bereich …“ in den Einstellungen: legt den Bereich [name] an; bei ungültigem Namen der Grund. */
+    fun addArea(name: String): AreaError?
+    /** Benennt den Bereich [id] um; bei ungültigem Namen der Grund, dann ändert sich nichts. */
+    fun renameArea(id: String, name: String): AreaError?
+    /** Löscht den Bereich [id]; seine Apps stehen danach in „Apps“. */
+    fun deleteArea(id: String)
+    /** Verschiebt den Bereich [id] um [steps] Plätze unter den gezeigten [shown]; `false`, wenn es nicht ging. */
+    fun moveArea(id: String, shown: List<String>, steps: Int): Boolean
+    /** „Symbol entfernen“: Der Bereich [id] zeigt wieder sein Kürzel. */
+    fun clearAreaIcon(id: String)
+    /** „Symbol …“: öffnet die Symbol-Auswahl für den Bereich [id]. */
+    fun openIconPicker(id: String)
+    /** Schließt die Symbol-Auswahl ohne Änderung. */
+    fun closeIconPicker()
+    fun setIconQuery(value: String)
+    /** Wählt [icon] für den Bereich der offenen Symbol-Auswahl und schließt sie. */
+    fun chooseAreaIcon(icon: AreaIcon)
 }
 
 /**
@@ -229,6 +258,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             AppMenu(
                 content = state.menu,
                 areas = state.areas,
+                areaIcons = state.areaIcons,
                 icons = state.icons,
                 query = state.query,
                 openAreas = state.openAreas,
@@ -261,6 +291,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 calendars = keptWhileClosing(state.calendars, open = state.settingsOpen),
                 calendarsUnreadable = state.calendarsUnreadable,
                 calendarAllowed = state.calendarAllowed,
+                areaSettings = AreaSettings(state.areas, state.workProfile, state.areaIcons, state.icons),
                 actions = actions,
                 modifier = Modifier.blockTouchesBelow(),
             )
@@ -275,6 +306,26 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 apps = state.pickerApps,
                 query = state.pickerQuery,
                 icons = state.icons,
+                actions = actions,
+                modifier = Modifier.blockTouchesBelow(),
+            )
+        }
+
+        // Symbol-Auswahl eines Bereichs (Schritt 14), über App-Menü und Einstellungsseite.
+        AnimatedVisibility(
+            visible = state.iconPicker != null,
+            enter = fadeIn() + slideInVertically { it / 8 },
+            exit = fadeOut() + slideOutVertically { it / 8 },
+        ) {
+            // Beim Ausblenden bleiben Bereich und Raster stehen, statt mitten in der Animation zu verschwinden.
+            val open = state.iconPicker != null
+            val areaId = keptWhileClosing(state.iconPicker, open)
+            IconPicker(
+                area = areaId?.let(state.areas::find),
+                choices = keptWhileClosing(state.iconChoices, open),
+                query = state.iconQuery,
+                icons = state.icons,
+                open = open,
                 actions = actions,
                 modifier = Modifier.blockTouchesBelow(),
             )

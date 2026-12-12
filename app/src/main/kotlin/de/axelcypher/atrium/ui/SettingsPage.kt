@@ -52,7 +52,8 @@ import de.axelcypher.atrium.settings.CalendarSettings
  * Einstellungsseite (Eintrag „Einstellungen“ im Startmenü, docs/architecture.md, „Einstellungen“), im Stil der versteckten
  * Apps: Abschnitt „App-Menü“ mit den vier Layouts, Abschnitt „Kalender“ mit Zeitraum, Höchstzahlen und der Auswahl der
  * Kalender ([calendars], ohne Berechtigung stattdessen „Kalender freigeben“; ließen sie sich nicht lesen,
- * [calendarsUnreadable], ein Hinweis). Kalender ohne Anzeigenamen heißen „(Ohne Namen)“. Jede Änderung gilt sofort.
+ * [calendarsUnreadable], ein Hinweis). Kalender ohne Anzeigenamen heißen „(Ohne Namen)“. Nach „App-Menü“ steht der
+ * Abschnitt „Bereiche“ ([areaSettings], Schritt 14). Jede Änderung gilt sofort.
  * Schließen: Zurück, Home-Taste oder am Listenanfang nach unten ziehen.
  */
 @Composable
@@ -62,10 +63,12 @@ fun SettingsPage(
     calendars: List<DeviceCalendar>?,
     calendarsUnreadable: Boolean,
     calendarAllowed: Boolean,
+    areaSettings: AreaSettings,
     actions: LauncherActions,
     modifier: Modifier = Modifier,
 ) {
     val pullToClose = rememberPullToClose(actions::goHome)
+    val areaEditor = rememberAreaEditor()
     val options = calendarSettings.options
     val selection = calendarSettings.calendars
     Column(
@@ -95,6 +98,7 @@ fun SettingsPage(
                     }
                 }
             }
+            areaSettings(areaSettings, areaEditor, actions)
             item(key = "calendar") { SectionHeading(stringResource(R.string.settings_calendar)) }
             // Zahlen vor der Liste der Kalender: Die Liste kann lang werden, so bleiben sie ohne Scrollen erreichbar.
             item(key = "days") {
@@ -147,11 +151,12 @@ fun SettingsPage(
             }
         }
     }
+    AreaDialogs(areaEditor, areaSettings.areas, actions)
 }
 
 /** Überschrift eines Abschnitts, für Bedienungshilfen eine Überschrift. */
 @Composable
-private fun SectionHeading(text: String) {
+internal fun SectionHeading(text: String) {
     Text(
         text,
         color = AtriumColors.TextDim,
@@ -208,9 +213,9 @@ private fun CheckMark(shown: Boolean) {
     }
 }
 
-/** Eine Zeile, die etwas auslöst („Kalender freigeben“); für Bedienungshilfen ein Knopf. */
+/** Eine Zeile, die etwas auslöst („Kalender freigeben“, „Neuer Bereich …“); für Bedienungshilfen ein Knopf. */
 @Composable
-private fun ActionRow(text: String, onClick: () -> Unit) {
+internal fun ActionRow(text: String, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()

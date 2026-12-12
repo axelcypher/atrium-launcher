@@ -33,7 +33,10 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 - Das Musik-Feld im App-Menü (heute Spotify-Widget in Nova) bleibt als eingebaute Karte.
 - Der Bereich „Geschäftlich“ ist das Arbeitsprofil von Android.
 - Standard-Layout des App-Menüs ohne gespeicherte Wahl: 1b Akkordeon (erstes der Vorgabe).
-- Bereiche haben keine eigenen Symbole; Akkordeon und Leiste zeigen das Kürzel des Namens.
+- Bereiche haben ein Symbol nach Wahl (Schritt 14, Rückmeldung vom 12.12.2026): eine Zeichnung aus Whicons oder das
+  Symbol einer App, gespeichert nur als Verweis; ohne Symbol oder wenn es fehlt, zeigen Akkordeon und Leiste das Kürzel
+  des Namens. „Geschäftlich“ wird wie die anderen Bereiche gespeichert und lässt sich verschieben (Standard zuletzt);
+  was die Vorgabe offenlässt, steht in [design.md](design.md) („Bereiche verwalten“, „Symbol-Auswahl“).
 - Was die Entwürfe für die Layouts offenlassen, steht in [design.md](design.md) („Layouts des App-Menüs“): kleine
   Symbole 28 dp, Fläche der festen Überschrift in A–Z, Hinweis „Arbeit“/„Klon“ im Raster nur für Bedienungshilfen,
   Namen der Layouts in der Auswahl ohne Nummern der Entwürfe.
@@ -85,7 +88,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 11 | [Auto-Update](steps/11-auto-update.md) | Update aus den Releases des eigenen Repos (Standard aller Latinum-Apps, Vorgabe vom 12.12.2026): `releases/latest`, Prüfung von Größe, SHA-256, Paket, Versionscode und Signatur, Installation über `PackageInstaller`, Eintrag im Startmenü; einzige Nutzung des Internets | 01, 09 | bestanden (9.0) |
 | 12 | [Startseite nachbessern](steps/12-startseite-nachbessern.md) | Rückmeldung vom 12.12.2026: Kalender-Listen unten über dem Dock, Dock-Symbole 44 dp, Symbole per Ziehen verschieben, Tippen auf die Uhr öffnet die Uhr-App | 05, 06 | bestanden (9.0) |
 | 13 | Sicherung | Sichern und Wiederherstellen der Einstellungen als Datei (aus 08 ausgelagert) | 08 | offen |
-| 14 | [Bereiche verwalten](steps/14-bereiche-verwalten.md) | Reihenfolge (auch „Geschäftlich“), umbenennen, löschen, Symbol je Bereich aus Whicons oder einer App; in den Einstellungen und per langem Drücken im App-Menü | 03, 04, 08 | in Arbeit |
+| 14 | [Bereiche verwalten](steps/14-bereiche-verwalten.md) | Reihenfolge (auch „Geschäftlich“), umbenennen, löschen, Symbol je Bereich aus Whicons oder einer App; in den Einstellungen und per langem Drücken im App-Menü | 03, 04, 08 | Review |
 | 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | in Arbeit |
 | 16 | Langes Drücken auf Apps | Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, Umbenennen, eigenes Symbol, auf die Startseite legen | 14 | offen |
 | 17 | Angeheftete Verknüpfungen | Verknüpfungen, die andere Apps anheften (`ACTION_CONFIRM_PIN_SHORTCUT`), auf Plätze der Startseite | 16 | offen |

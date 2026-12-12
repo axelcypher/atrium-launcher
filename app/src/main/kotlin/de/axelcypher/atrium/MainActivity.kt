@@ -31,6 +31,7 @@ import de.axelcypher.atrium.calendar.CalendarSource
 import de.axelcypher.atrium.clock.ClockSource
 import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuLayout
@@ -102,6 +103,17 @@ class MainActivity : ComponentActivity() {
         override fun toggleCalendar(id: Long) = model.toggleCalendar(id)
         override fun followCalendarApp() = model.followCalendarApp()
         override fun selectArea(key: String) = model.selectArea(key)
+        override fun addArea(name: String): AreaError? = model.addArea(name)
+        override fun renameArea(id: String, name: String): AreaError? = model.renameArea(id, name)
+        override fun deleteArea(id: String) = model.deleteArea(id)
+        override fun moveArea(id: String, shown: List<String>, steps: Int): Boolean = model.moveArea(id, shown, steps)
+        override fun clearAreaIcon(id: String) = model.clearAreaIcon(id)
+        override fun openIconPicker(id: String) = model.openIconPicker(id)
+        override fun closeIconPicker() = model.closeIconPicker()
+        override fun setIconQuery(value: String) {
+            model.iconQuery = value
+        }
+        override fun chooseAreaIcon(icon: AreaIcon) = model.chooseAreaIcon(icon)
         override fun openSlotMenu(slot: HomeSlot) = model.openSlotMenu(slot)
         override fun closeSlotMenu() = model.closeSlotMenu()
         override fun openPicker(slot: HomeSlot) = model.openPicker(slot)
@@ -234,6 +246,10 @@ class MainActivity : ComponentActivity() {
             val dots by model.dots.collectAsStateWithLifecycle()
             val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
             val update by AtriumUpdates.status.collectAsStateWithLifecycle()
+            val areaIcons by model.areaIcons.collectAsStateWithLifecycle()
+            val workProfile by model.workProfile.collectAsStateWithLifecycle()
+            val iconPicker by model.iconPicker.collectAsStateWithLifecycle()
+            val iconChoices by model.iconChoices.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
@@ -266,6 +282,11 @@ class MainActivity : ComponentActivity() {
                         dots = dots,
                         nowPlaying = nowPlaying,
                         update = update,
+                        areaIcons = areaIcons,
+                        workProfile = workProfile,
+                        iconPicker = iconPicker,
+                        iconChoices = iconChoices,
+                        iconQuery = model.iconQuery,
                     ),
                     actions,
                 )

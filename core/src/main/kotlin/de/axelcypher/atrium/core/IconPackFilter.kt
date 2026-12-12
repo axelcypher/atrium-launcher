@@ -31,6 +31,11 @@ public sealed interface IconPackSymbol {
 public class IconPackFilter private constructor(
     private val exact: Map<Component, IconPackSymbol>,
     private val byPackage: Map<String, IconPackSymbol>,
+    /**
+     * Namen der festen Zeichnungen (`<item>`) in Reihenfolge der Datei, ohne Doppel; Rückfall für die Symbol-Auswahl der
+     * Bereiche, wenn das Pack keine eigene Liste (`drawable.xml`) hat. Kalendersymbole zählen nicht (je Tag eine eigene).
+     */
+    public val drawables: List<String>,
 ) {
     /** Anzahl der Activities mit eigenem Eintrag. */
     public val size: Int get() = exact.size
@@ -47,16 +52,21 @@ public class IconPackFilter private constructor(
     public class Builder {
         private val exact = HashMap<Component, IconPackSymbol>()
         private val byPackage = HashMap<String, IconPackSymbol>()
+        private val drawables = LinkedHashSet<String>()
 
         /** Eintrag `<item component="…" drawable="…">`; `false`, wenn er kaputt ist und übersprungen wurde. */
-        public fun item(component: String?, drawable: String?): Boolean =
-            add(component, resourceName(drawable)?.let(IconPackSymbol::Fixed))
+        public fun item(component: String?, drawable: String?): Boolean {
+            val symbol = resourceName(drawable)?.let(IconPackSymbol::Fixed)
+            val added = add(component, symbol)
+            if (added && symbol != null) drawables += symbol.drawable
+            return added
+        }
 
         /** Eintrag `<calendar component="…" prefix="…">`; `false`, wenn er kaputt ist und übersprungen wurde. */
         public fun calendar(component: String?, prefix: String?): Boolean =
             add(component, resourceName(prefix)?.let(IconPackSymbol::Calendar))
 
-        public fun build(): IconPackFilter = IconPackFilter(HashMap(exact), HashMap(byPackage))
+        public fun build(): IconPackFilter = IconPackFilter(HashMap(exact), HashMap(byPackage), drawables.toList())
 
         private fun add(component: String?, symbol: IconPackSymbol?): Boolean {
             val parsed = component?.let(::parseComponent) ?: return false

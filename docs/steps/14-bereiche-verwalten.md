@@ -1,6 +1,6 @@
 # 14 – Bereiche verwalten
 
-Status: in Arbeit
+Status: Review
 Abhängig von: 03 (Bereiche), 04 (Layouts), 08 (Einstellungen)
 Komplexität: komplex
 
