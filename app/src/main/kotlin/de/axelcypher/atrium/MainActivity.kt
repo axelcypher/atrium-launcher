@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import de.axelcypher.atrium.apps.AppShortcut
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarSource
@@ -127,6 +128,26 @@ class MainActivity : ComponentActivity() {
         override fun pickBestMatch() = model.pickBestMatch()
         override fun clearSlot(slot: HomeSlot) = model.clearSlot(slot)
         override fun moveSlot(from: HomeSlot, to: HomeSlot) = model.moveSlot(from, to)
+        override fun openAppPopup(app: InstalledApp, anchor: androidx.compose.ui.geometry.Rect) = model.openAppPopup(app, anchor)
+        override fun closeAppPopup() = model.closeAppPopup()
+        override fun startPlacing(app: InstalledApp) = model.startPlacing(app)
+        override fun placeApp(app: InstalledApp, slot: HomeSlot) = model.placeApp(app, slot)
+
+        override fun startShortcut(shortcut: AppShortcut, bounds: Rect?) {
+            if (!model.startShortcut(shortcut, bounds)) toast(getString(R.string.shortcut_failed))
+        }
+
+        /**
+         * „Deinstallieren“ (Schritt 16): der Dialog des Systems für das Paket im Profil der App (`EXTRA_USER`, auch im
+         * Arbeitsprofil), wie in Launcher3 in eigener Aufgabe. Bestätigt der Nutzer, lädt die Liste über die Meldung von
+         * `LauncherApps` neu.
+         */
+        override fun uninstall(app: InstalledApp) {
+            val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.component.packageName, null))
+                .putExtra(Intent.EXTRA_USER, app.user)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
+            startSafely(intent)
+        }
 
         /**
          * Fragt nach `READ_CALENDAR`. Hat Atrium schon einmal gefragt und erwartet das System keine Begründung, sind weitere
@@ -254,6 +275,9 @@ class MainActivity : ComponentActivity() {
             val iconPicker by model.iconPicker.collectAsStateWithLifecycle()
             val iconChoices by model.iconChoices.collectAsStateWithLifecycle()
             val menuBackdrop by model.menuBackdrop.collectAsStateWithLifecycle()
+            val appPopup by model.appPopup.collectAsStateWithLifecycle()
+            val popupShortcuts by model.popupShortcuts.collectAsStateWithLifecycle()
+            val placing by model.placing.collectAsStateWithLifecycle()
             AtriumTheme(menuBackdrop) {
                 LauncherScreen(
                     LauncherState(
@@ -293,6 +317,9 @@ class MainActivity : ComponentActivity() {
                         iconChoices = iconChoices,
                         iconQuery = model.iconQuery,
                         menuBackdrop = menuBackdrop,
+                        appPopup = appPopup,
+                        popupShortcuts = popupShortcuts,
+                        placing = placing,
                     ),
                     actions,
                 )

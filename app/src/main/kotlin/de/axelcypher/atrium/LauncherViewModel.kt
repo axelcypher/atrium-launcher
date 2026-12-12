@@ -8,10 +8,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.Rect as RootRect
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import de.axelcypher.atrium.apps.AppPopup
+import de.axelcypher.atrium.apps.AppShortcut
+import de.axelcypher.atrium.apps.AppShortcuts
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.apps.InstalledApps
+import de.axelcypher.atrium.apps.PopupShortcuts
 import de.axelcypher.atrium.areas.AreaStore
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarReader
@@ -64,11 +69,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -120,6 +127,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val backdropStore = MenuBackdropStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val calendar = CalendarReader(application)
+    private val appShortcuts = AppShortcuts(application)
     private val reloads = Channel<Unit>(Channel.CONFLATED)
     private val calendarReads = Channel<Unit>(Channel.CONFLATED)
     private val calendarListReads = Channel<Unit>(Channel.CONFLATED)
@@ -243,6 +251,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    // Schritt 16: Popup einer App, Verknüpfungen und „Auf die Startseite“ (docs/architecture.md, „App-Menü“).
+
+    private val _appPopup = MutableStateFlow<AppPopup?>(null)
+    /** Popup einer App im App-Menü (langes Drücken); das Popup eines Platzes ist [slotMenu]. */
+    val appPopup: StateFlow<AppPopup?> = _appPopup.asStateFlow()
+
+    private val _placing = MutableStateFlow<InstalledApp?>(null)
+    /** App, für die die Startseite gerade einen Platz wählen lässt („Auf die Startseite“); `null` sonst. */
+    val placing: StateFlow<InstalledApp?> = _placing.asStateFlow()
+
+    /**
+     * Verknüpfungen der App des offenen Popups (App-Menü oder belegter Platz), im Hintergrund gelesen, mit weißen
+     * Symbolen. Nur im Speicher und nur, solange das Popup offen ist; schließt es, ist die Liste leer.
+     */
+    val popupShortcuts: StateFlow<PopupShortcuts> =
+        combine(_appPopup, _slotMenu, home) { popup, slot, home -> popup?.app ?: slot?.let { home?.get(it) } }
+            .distinctUntilChanged()
+            .mapLatest { app -> if (app == null) PopupShortcuts.NONE else PopupShortcuts(app.entry.key, readShortcuts(app)) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, PopupShortcuts.NONE)
 
     private val _calendarAllowed = MutableStateFlow(calendar.hasPermission())
     /** Atrium darf den Kalender lesen; sonst zeigt die Startseite „Kalender freigeben“. Neu über [refreshCalendar]. */
@@ -451,6 +479,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return MenuContent.results(state.apps, _areas.value, state.search, query) { it.entry }.firstOrNull()
     }
 
+    /** Verknüpfungen von [app] mit ihren Symbolen (weiß wie die Stufen 2–3 aus „Symbole“), im Hintergrund. */
+    private suspend fun readShortcuts(app: InstalledApp): List<AppShortcut> = withContext(Dispatchers.IO) {
+        val metrics = getApplication<Application>().resources.displayMetrics
+        val sizePx = (AppShortcut.ICON_SIZE_DP * metrics.density).roundToInt()
+        appShortcuts.load(app).mapNotNull { info ->
+            ensureActive()
+            val label = appShortcuts.labelOf(info) ?: return@mapNotNull null
+            AppShortcut(info, label, appShortcuts.icon(info, metrics.densityDpi)?.let { icons.whiteIcon(it, sizePx) })
+        }
+    }
+
     /**
      * Liest die Termine im Hintergrund neu (in `onStart`, nach der Antwort auf die Frage nach der Berechtigung und bei
      * jeder Meldung der [de.axelcypher.atrium.calendar.CalendarSource]), bei offener Einstellungsseite auch die Kalender
@@ -564,13 +603,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
+        _appPopup.value = null
+        _placing.value = null
         _menuOpen.value = true
     }
 
     fun openHomeMenu() {
         // Ein Platz nimmt sein langes Drücken selbst (Menü des Platzes); dann nicht zusätzlich das Startmenü.
         if (_menuOpen.value || _hiddenOpen.value || _pickerSlot.value != null || _slotMenu.value != null) return
-        if (_settingsOpen.value) return
+        if (_settingsOpen.value || _appPopup.value != null || _placing.value != null) return
         _homeMenuOpen.value = true
     }
 
@@ -612,6 +653,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
+        _appPopup.value = null
+        _placing.value = null
     }
 
     fun closeHomeMenu() {
@@ -680,12 +723,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Öffnet das Menü des Platzes [slot] (langes Drücken). Erst wenn die Plätze gelesen sind und kein anderes Menü offen
-     * ist; sonst ändert sich nichts.
+     * Öffnet das Popup des Platzes [slot] (langes Drücken, Schritt 16). Erst wenn die Plätze gelesen sind und kein anderes
+     * Menü offen ist und solange kein Platz gewählt wird; sonst ändert sich nichts.
      */
     fun openSlotMenu(slot: HomeSlot) {
         if (_slots.value == null || _menuOpen.value || _hiddenOpen.value || _homeMenuOpen.value || _settingsOpen.value) return
-        if (_pickerSlot.value != null) return
+        if (_pickerSlot.value != null || _placing.value != null) return
         _slotMenu.value = slot
     }
 
@@ -716,7 +759,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         MenuContent.results(state.apps, _areas.value, state.search, pickerQuery) { it.entry }.firstOrNull()?.let(::pick)
     }
 
-    /** „Leeren“: [slot] wird leer, auch wenn seine App gerade fehlt. */
+    /** „Vom Platz entfernen“: [slot] wird leer, auch wenn seine App gerade fehlt. */
     fun clearSlot(slot: HomeSlot) {
         _slotMenu.value = null
         updateSlots(slot) { it.clear(slot) }
@@ -728,6 +771,46 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     fun moveSlot(from: HomeSlot, to: HomeSlot) {
         updateSlots(from, to) { it.move(from, to) }
+    }
+
+    /**
+     * Öffnet das Popup von [app] an [anchor] (langes Drücken im App-Menü, Schritt 16); nur bei offenem App-Menü ohne
+     * Symbol-Auswahl darüber.
+     */
+    fun openAppPopup(app: InstalledApp, anchor: RootRect) {
+        if (!_menuOpen.value || _iconPicker.value != null) return
+        _appPopup.value = AppPopup(app, anchor)
+    }
+
+    fun closeAppPopup() {
+        _appPopup.value = null
+    }
+
+    /**
+     * „Auf die Startseite“: schließt Popup und App-Menü, die Startseite lässt einen Platz für [app] wählen ([placeApp]);
+     * Zurück, die Home-Taste und Tippen daneben brechen ab ([goHome]). Erst wenn die Plätze gelesen sind.
+     */
+    fun startPlacing(app: InstalledApp) {
+        _appPopup.value = null
+        if (_slots.value == null) return
+        _menuOpen.value = false
+        _placing.value = app
+    }
+
+    /**
+     * Legt [app] auf [slot] (Tippen beim Platz-Wählen oder Ziehen aus dem App-Menü); ein belegter Platz wird ersetzt
+     * ([HomeSlots.set]). Beendet das Platz-Wählen.
+     */
+    fun placeApp(app: InstalledApp, slot: HomeSlot) {
+        _placing.value = null
+        updateSlots(slot) { it.set(slot, app.entry.key) }
+    }
+
+    /** Startet die Verknüpfung [shortcut] und schließt alles; `false`, wenn das System ablehnt. */
+    fun startShortcut(shortcut: AppShortcut, bounds: Rect?): Boolean {
+        val ok = appShortcuts.start(shortcut.info, bounds)
+        if (ok) goHome()
+        return ok
     }
 
     /** Ändert die Plätze und schreibt [slots]; erst nachdem die Plätze gelesen sind, sonst ändert sich nichts. */

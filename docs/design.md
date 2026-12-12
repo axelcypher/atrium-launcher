@@ -125,9 +125,21 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Symbol des Bereichs, wenn er eins hat. Kleine Symbole in A–Z und Leiste sind 28 dp groß (die Entwürfe sagen nur „klein“). Im Raster
   des Akkordeons ist kein Platz für den Hinweis „Arbeit“ oder „Klon“; er steht dort nur für Bedienungshilfen. Die
   Auswahl auf der Einstellungsseite nennt die Layouts „Akkordeon“, „A–Z“, „Leiste links“ und „Leiste rechts“.
-- **Langes Drücken** auf eine App öffnet ein kleines Menü: „App-Info“, „Bereich …“ (an derselben Stelle die
-  Bereiche, der aktuelle mit Haken, und „Neuer Bereich …“) und „Verstecken“; für Apps aus „Geschäftlich“
-  ohne „Bereich …“. In „Versteckte Apps“ bietet es nur „Wieder zeigen“.
+- **Langes Drücken** auf eine App (Schritt 16, wie in Nova bzw. Pixel Launcher) öffnet das Popup der App, mit
+  Haptik wie beim Ziehen: oben bis zu vier Verknüpfungen der App, eine Linie, dann „App-Info“, „Bereich …“ (an
+  derselben Stelle die Bereiche, der aktuelle mit Haken, und „Neuer Bereich …“), „Verstecken“, „Auf die Startseite“
+  und „Deinstallieren“; für Apps aus „Geschäftlich“ ohne „Bereich …“, für System-Apps ohne Update ohne
+  „Deinstallieren“. Ohne Verknüpfungen (oder wenn Atrium nicht Standard-Startbildschirm ist) fehlen Block und Linie.
+  Zieht der Finger danach weiter, schließt das Popup, das App-Menü blendet aus und die App hängt in Dock-Größe am
+  Finger über der Startseite; der Platz darunter ist hervorgehoben wie beim Ziehen auf der Startseite. In „Versteckte
+  Apps“ bleibt das kleine Menü mit nur „Wieder zeigen“.
+- **Popup einer App** (Schritt 16): Fläche `AtriumColors.Sheet` mit Ecken 20, 240 breit (schmaler nur, wenn der
+  Bildschirm es verlangt), 8 innen oben und unten. Es steht 8 über der App, passt es dort nicht, 8 darunter, und hält
+  8 Abstand zum Rand der sicheren Fläche; ist es auch so zu hoch, scrollt es. Waagerecht beginnt es links an der App,
+  liegt die App rechts der Mitte, endet es rechts an ihr. Verknüpfungen: Zeilen mindestens 48 hoch, 12 innen links und
+  rechts, Symbol 24 weiß (beim Laden leer), 12 Abstand, Name einzeilig mit „…“ in der Schrift der Einträge darunter
+  (`labelLarge`). Die Linie ist 1 hoch in Weiß 8 % mit 4 Abstand oben und unten. Die Einträge darunter sind die
+  Menüzeilen von Material 3 (48 hoch). Es blendet ein und aus (ohne Abdunklung dahinter); Tippen daneben schließt es.
 - **Dialog „Neuer Bereich“:** Titel, Namensfeld, „Abbrechen“ und „Anlegen“. Ein ungültiger Name lässt den
   Dialog offen und nennt den Grund unter dem Feld („Der Name fehlt“, „Höchstens 40 Zeichen“, „Diesen Namen
   gibt es schon“, für einen eigenen Bereich namens „Geschäftlich“ „Der Name ist dem Arbeitsprofil vorbehalten“); Tippen
@@ -159,15 +171,21 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   sähe wie ein Kasten aus); gibt es keine, kommt „Die Uhr lässt sich gerade nicht öffnen“. Das Datum reagiert nicht auf
   Tippen; für Bedienungshilfen trägt es die Aktion „Uhr öffnen“, weil die Uhrzeit selbst stumm ist (Schritt 12).
 - **Plätze:** Leere Plätze zeigen ein schwaches „+“, damit man sie zum Belegen findet; fehlt die App eines Platzes,
-  sieht er ebenso leer aus. Langes Drücken öffnet am Platz ein Menü wie im App-Menü: „App wählen …“, bei belegtem
-  Platz „App-Info“ und „Leeren“. Auf einem belegten Platz hebt langes Drücken das Symbol an (Haptik); das Menü öffnet
-  sich erst beim Loslassen und nur, wenn nicht gezogen wurde. Ziehen (Schritt 12) verschiebt die App auf einen anderen
+  sieht er ebenso leer aus. Langes Drücken öffnet am Platz das Popup wie im App-Menü (Schritt 16): auf einem belegten
+  Platz die Verknüpfungen, „App-Info“, „Vom Platz entfernen“ und „Deinstallieren“, auf einem leeren (oder dessen App
+  fehlt) „App wählen …“ und, wenn er belegt ist, „Vom Platz entfernen“ (bis Schritt 16 „Leeren“). Auf einem belegten
+  Platz hebt langes Drücken zugleich das Symbol an (Haptik); zieht der Finger weiter, schließt das Popup. Ziehen
+  (Schritt 12) verschiebt die App auf einen anderen
   Platz oder tauscht mit dessen App, auch zwischen Dock und Schnellzugriffen; Loslassen über dem eigenen Platz oder
   daneben ändert nichts, es gibt keine Animation. Leere Plätze und solche, deren App fehlt, lassen sich nicht ziehen.
   Für Bedienungshilfen heißt ein leerer Platz „Leerer Platz“, ein belegter wie seine App (mit „Arbeit“ oder „Klon“),
   das lange Drücken heißt dort „Platz ändern“ bzw. auf einem leeren Platz „App wählen …“; statt des Ziehens hat ein
   belegter Platz „Nach vorn verschieben“ und „Nach hinten verschieben“. Datum und Uhrzeit werden in der Gerätesprache
   vorgelesen. Die Aktion „Apps öffnen“ steht an Datum und Uhrzeit und an jedem Platz.
+- **Platz wählen** (Schritt 16, „Auf die Startseite“): Alle Plätze sind hervorgehoben wie der Platz unter dem Finger
+  beim Ziehen, in der Mitte steht „Platz wählen“ (15 sp auf `AtriumColors.Sheet`, Ecken wie die Hervorhebung, 20 innen
+  links und rechts, 12 oben und unten). Tippen auf einen Platz legt die App ab, für Bedienungshilfen „Hier ablegen“;
+  Zurück, Home, Wischen nach oben, Tippen auf Uhr oder Termine und langes Drücken neben die Plätze brechen ab.
 - **Kalender-Listen** (Schritt 06): Der Wochentag kommt in der Kurzform der Gerätesprache aus `java.time` („Mo.“, „Di.“
   …), Datum und Uhrzeit fest als `TT/MM` und `HH:mm` wie im Entwurf. Ganztägige Termine, die vor heute begannen, stehen
   mit ihrem Anfangsdatum da; ein leerer Titel heißt „(Ohne Titel)“. Eine leere Liste nimmt keinen Platz ein und zeigt

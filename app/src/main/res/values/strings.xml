@@ -20,6 +20,10 @@
     <string name="app_menu_area">Bereich …</string>
     <string name="app_menu_hide">Verstecken</string>
     <string name="app_menu_unhide">Wieder zeigen</string>
+    <string name="app_menu_home">Auf die Startseite</string>
+    <string name="app_menu_uninstall">Deinstallieren</string>
+    <string name="app_menu_open">Menü öffnen</string>
+    <string name="shortcut_failed">Die Verknüpfung lässt sich gerade nicht öffnen</string>
     <string name="area_current">Aktueller Bereich</string>
     <string name="area_new">Neuer Bereich …</string>
     <string name="area_new_title">Neuer Bereich</string>
@@ -72,11 +76,13 @@
     <string name="alphabet_jump">Springen</string>
     <string name="alphabet_empty">keine Apps</string>
     <string name="slot_choose">App wählen …</string>
-    <string name="slot_clear">Leeren</string>
+    <string name="slot_clear">Vom Platz entfernen</string>
     <string name="slot_edit">Platz ändern</string>
     <string name="slot_empty">Leerer Platz</string>
     <string name="slot_move_forward">Nach vorn verschieben</string>
     <string name="slot_move_back">Nach hinten verschieben</string>
+    <string name="slot_place_hint">Platz wählen</string>
+    <string name="slot_place_here">Hier ablegen</string>
     <string name="calendar_allow">Kalender freigeben</string>
     <string name="event_untitled">(Ohne Titel)</string>
     <string name="event_open">Termin öffnen</string>

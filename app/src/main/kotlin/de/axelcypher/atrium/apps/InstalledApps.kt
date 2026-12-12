@@ -16,6 +16,7 @@ import android.os.UserManager
 import androidx.core.content.ContextCompat
 import de.axelcypher.atrium.core.AppEntry
 import de.axelcypher.atrium.core.AppKey
+import de.axelcypher.atrium.core.AppRemoval
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.ProfileTypes
 
@@ -23,12 +24,15 @@ import de.axelcypher.atrium.core.ProfileTypes
  * Eine startbare Activity mit allem, was zum Starten nötig ist.
  *
  * @property paused das Profil der App ist pausiert (Arbeitsprofil ausgeschaltet); die App wird gedämpft gezeigt
+ * @property removable die App lässt sich deinstallieren ([AppRemoval]: keine System-App ohne Update); bestimmt bei jedem
+ *   Laden
  */
 data class InstalledApp(
     val entry: AppEntry,
     val component: ComponentName,
     val user: UserHandle,
     val paused: Boolean = false,
+    val removable: Boolean = false,
 )
 
 /**
@@ -90,6 +94,7 @@ class InstalledApps(context: Context) {
                     component = component,
                     user = user,
                     paused = paused,
+                    removable = AppRemoval.canUninstall(info.applicationInfo.flags),
                 )
             }
     }

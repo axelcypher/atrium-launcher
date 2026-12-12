@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -46,9 +44,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -124,11 +124,13 @@ private val JAPANESE = LocaleList(Locale.JAPANESE.toLanguageTag())
  * senkrecht in Hiragana, links oben drei Schnellzugriffe, unten das Dock mit zwei Reihen zu fünf Plätzen. Darunter links
  * die Kalender-Listen ([agenda], Schritt 06), ohne Berechtigung ([calendarAllowed]) „Kalender freigeben“.
  *
- * Tippen auf einen belegten Platz startet die App, langes Drücken hebt sein Symbol an: Ohne Ziehen öffnet Loslassen das
- * Menü des Platzes ([slotMenu]), mit Ziehen verschiebt es die App ([slotDrag], Schritt 12). Tippen auf die Uhr öffnet die
+ * Tippen auf einen belegten Platz startet die App, langes Drücken öffnet sein Popup (Schritt 16, gezeichnet in
+ * `LauncherScreen`) und hebt das Symbol an; Ziehen schließt das Popup und verschiebt die App ([slotDrag], Schritt 12).
+ * Wählt die Startseite einen Platz für eine App ([placing], „Auf die Startseite“), sind alle Plätze hervorgehoben,
+ * darüber steht „Platz wählen“, und Tippen auf einen Platz legt die App dort ab. Tippen auf die Uhr öffnet die
  * Uhr-App. Solange [home] `null` ist (Plätze oder App-Liste noch nicht geladen), zeigen die Plätze nichts. [openApps]
  * ist die Aktion „Apps öffnen“ für Bedienungshilfen; sie hängt an Datum und Uhrzeit und an jedem Platz. Liegt eine
- * Ebene darüber ([covered]: App-Menü, Startmenü, versteckte Apps, Auswahl-Liste), ist die Startseite für Bedienungshilfen
+ * Ebene darüber ([covered]: App-Menü, Startmenü, versteckte Apps, Auswahl-Liste, Popup), ist die Startseite für Bedienungshilfen
  * ausgeblendet, sonst führte das Weiterwischen aus der Ebene auf Plätze darunter. Apps mit Benachrichtigungen ([dots])
  * tragen auf ihrem Platz einen Punkt (Schritt 07).
  */
@@ -139,7 +141,7 @@ fun HomeScreen(
     covered: Boolean,
     home: HomeApps<InstalledApp>?,
     icons: IconSource,
-    slotMenu: HomeSlot?,
+    placing: InstalledApp?,
     agenda: AgendaLists<CalendarEvent>,
     calendarAllowed: Boolean,
     dots: NotificationDots,
@@ -157,7 +159,7 @@ fun HomeScreen(
             .onGloballyPositioned { slotDrag.placeHome(it) },
     ) {
         val slotButton = @Composable { slot: HomeSlot, button: Dp, icon: Dp ->
-            SlotButton(slot, home, button, icon, icons, dots, menuOpen = slotMenu == slot, slotDrag, actions, openApps)
+            SlotButton(slot, home, button, icon, icons, dots, placing, slotDrag, actions, openApps)
         }
         val time = remember(now) { HiraganaClock.of(now) }
         val spoken = spokenDateTime(now, use24Hour)
@@ -208,9 +210,28 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             measurePolicy = homeLayout,
         )
+        // „Auf die Startseite“ (Schritt 16): Hinweis in der Mitte, solange ein Platz gewählt wird.
+        if (placing != null) PlaceHint(Modifier.align(Alignment.Center))
         // Über allem: das angehobene Symbol, das dem Finger folgt.
         LiftedIcon(slotDrag, home, icons, dots)
     }
+}
+
+/**
+ * Hinweis „Platz wählen“, solange die Startseite einen Platz für eine App wählen lässt: Fläche wie das Blatt, Ecken 14,
+ * 15 sp. Bedienungshilfen lesen ihn beim Erscheinen vor.
+ */
+@Composable
+private fun PlaceHint(modifier: Modifier) {
+    Text(
+        stringResource(R.string.slot_place_hint),
+        color = AtriumColors.Text,
+        fontSize = 15.sp,
+        modifier = modifier
+            .background(AtriumColors.Sheet, SLOT_HIGHLIGHT)
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 /**
@@ -377,11 +398,12 @@ internal fun homeTextShadow(): Shadow {
 
 /**
  * Ein Platz der Startseite: belegt das Symbol der App, leer (oder App fehlt) ein schwaches „+“. Tippen startet die App
- * (mit den Grenzen des Knopfs für die Animation), auf einem leeren Platz tut es nichts. Langes Drücken auf einen belegten
- * Platz hebt das Symbol an ([slotDrag]): Ohne Ziehen öffnet Loslassen das Menü am Platz, mit Ziehen folgt das Symbol dem
- * Finger ([LiftedIcon]) und Loslassen über einem anderen Platz verschiebt bzw. tauscht. Ein leerer Platz öffnet sein
- * Menü schon beim langen Drücken. Das Menü: „App wählen …“, bei belegtem Platz „App-Info“ (nur wenn es die App gibt) und
- * „Leeren“. Hat das Paket der App im selben Profil Benachrichtigungen ([dots]), trägt das Symbol einen Punkt.
+ * (mit den Grenzen des Knopfs für die Animation), auf einem leeren Platz tut es nichts. Langes Drücken öffnet das Popup
+ * des Platzes (Schritt 16, `LauncherScreen`): mit App ihre Verknüpfungen und Aktionen, sonst „App wählen …“ und, wenn
+ * der Platz belegt ist, „Vom Platz entfernen“. Auf einem belegten Platz hebt es zugleich das Symbol an ([slotDrag]); mit
+ * Ziehen schließt das Popup, das Symbol folgt dem Finger ([LiftedIcon]) und Loslassen über einem anderen Platz
+ * verschiebt bzw. tauscht. Hat das Paket der App im selben Profil Benachrichtigungen ([dots]), trägt das Symbol einen
+ * Punkt. Beim Wählen eines Platzes ([placing]) ist jeder Platz hervorgehoben und Tippen legt die App ab („Hier ablegen“).
  *
  * Beim Ziehen ist der Platz unter dem Finger hervorgehoben; der eigene zeigt sein Symbol so lange nicht. Bedienungshilfen
  * bekommen an einem belegten Platz statt des Ziehens „Nach vorn verschieben“ und „Nach hinten verschieben“ (ein Platz in
@@ -395,7 +417,7 @@ private fun SlotButton(
     iconSize: Dp,
     icons: IconSource,
     dots: NotificationDots,
-    menuOpen: Boolean,
+    placing: InstalledApp?,
     slotDrag: SlotDragState,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
@@ -413,8 +435,9 @@ private fun SlotButton(
     val editLabel = stringResource(R.string.slot_edit)
     val forwardLabel = stringResource(R.string.slot_move_forward)
     val backLabel = stringResource(R.string.slot_move_back)
-    val a11yActions = remember(slot, app != null, openApps, forwardLabel, backLabel, actions) {
-        listOf(openApps) + if (app == null) {
+    val placeLabel = stringResource(R.string.slot_place_here)
+    val a11yActions = remember(slot, app != null, placing != null, openApps, forwardLabel, backLabel, actions) {
+        listOf(openApps) + if (app == null || placing != null) {
             emptyList()
         } else {
             listOfNotNull(
@@ -424,86 +447,66 @@ private fun SlotButton(
         }
     }
     val lifted = slotDrag.lifted == slot
-    val highlighted = slotDrag.target == slot
+    val highlighted = slotDrag.target == slot || placing != null
     val haptics = LocalHapticFeedback.current
-    Box {
-        Box(
-            Modifier
-                .size(size)
-                .onGloballyPositioned {
-                    position.coordinates = it
-                    slotDrag.place(slot, it)
-                }
-                .then(if (highlighted) Modifier.background(AtriumColors.RailSelected, SLOT_HIGHLIGHT) else Modifier)
-                .then(
-                    if (app != null) {
-                        // Tippen über clickable; langes Drücken und Ziehen über slotDrag, das dahinter steht und die
-                        // Berührung deshalb zuerst bekommt.
-                        Modifier
-                            .clickable(onClick = { actions.launch(app, position.screenBounds()) })
-                            .slotDrag(slot, slotDrag, position, haptics, actions)
-                            .semantics {
-                                onLongClick(label = editLabel) {
+    Box(
+        Modifier
+            .size(size)
+            .onGloballyPositioned {
+                position.coordinates = it
+                slotDrag.place(slot, it)
+            }
+            .then(if (highlighted) Modifier.background(AtriumColors.RailSelected, SLOT_HIGHLIGHT) else Modifier)
+            .then(
+                if (placing != null) {
+                    // „Auf die Startseite“: jeder Platz ist ein Ziel, ein belegter wird ersetzt.
+                    Modifier.clickable(onClickLabel = placeLabel) { actions.placeApp(placing, slot) }
+                } else if (app != null) {
+                    // Tippen über clickable; langes Drücken und Ziehen über slotDrag, das dahinter steht und die
+                    // Berührung deshalb zuerst bekommt.
+                    Modifier
+                        .clickable(onClick = { actions.launch(app, position.screenBounds()) })
+                        .slotDrag(slot, slotDrag, position, haptics, actions)
+                        .semantics {
+                            onLongClick(label = editLabel) {
+                                actions.openSlotMenu(slot)
+                                true
+                            }
+                        }
+                } else {
+                    // Leer: nur langes Drücken. Ohne Tipp-Aktion bieten Bedienungshilfen kein wirkungsloses
+                    // „Doppeltippen zum Aktivieren“ an, sondern das lange Drücken mit „App wählen …“.
+                    Modifier
+                        .pointerInput(slot) {
+                            detectTapGestures(
+                                onLongPress = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     actions.openSlotMenu(slot)
-                                    true
-                                }
+                                },
+                            )
+                        }
+                        .semantics {
+                            onLongClick(label = chooseLabel) {
+                                actions.openSlotMenu(slot)
+                                true
                             }
-                    } else {
-                        // Leer: nur langes Drücken. Ohne Tipp-Aktion bieten Bedienungshilfen kein wirkungsloses
-                        // „Doppeltippen zum Aktivieren“ an, sondern das lange Drücken mit „App wählen …“.
-                        Modifier
-                            .pointerInput(slot) {
-                                detectTapGestures(
-                                    onLongPress = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        actions.openSlotMenu(slot)
-                                    },
-                                )
-                            }
-                            .semantics {
-                                onLongClick(label = chooseLabel) {
-                                    actions.openSlotMenu(slot)
-                                    true
-                                }
-                            }
-                    },
-                )
-                .semantics {
-                    contentDescription = label
-                    if (state != null) stateDescription = state
-                    customActions = a11yActions
+                        }
                 },
-            contentAlignment = Alignment.Center,
-        ) {
-            // Nur der Platz spricht (Name oder „Leerer Platz“), nicht „+“ oder das Kürzel darin. Angehoben liegt das
-            // Symbol über der Startseite (LiftedIcon), hier bleibt der Platz so lange frei.
-            Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                when {
-                    lifted -> Unit
-                    app != null -> HomeIcon(app, icons, iconSize, dot)
-                    else -> EmptyMark()
-                }
-            }
-        }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = actions::closeSlotMenu) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.slot_choose)) },
-                onClick = { actions.openPicker(slot) },
             )
-            if (app != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.app_menu_info)) },
-                    onClick = {
-                        actions.closeSlotMenu()
-                        actions.showDetails(app)
-                    },
-                )
-            }
-            if (home.isAssigned(slot)) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.slot_clear)) },
-                    onClick = { actions.clearSlot(slot) },
-                )
+            .semantics {
+                contentDescription = label
+                if (state != null) stateDescription = state
+                customActions = a11yActions
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        // Nur der Platz spricht (Name oder „Leerer Platz“), nicht „+“ oder das Kürzel darin. Angehoben liegt das
+        // Symbol über der Startseite (LiftedIcon), hier bleibt der Platz so lange frei.
+        Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            when {
+                lifted -> Unit
+                app != null -> HomeIcon(app, icons, iconSize, dot)
+                else -> EmptyMark()
             }
         }
     }
@@ -555,9 +558,32 @@ private fun LiftedIcon(
     }
 }
 
+/**
+ * Die App, die aus dem App-Menü auf die Startseite gezogen wird ([SlotDragState.incomingApp], Schritt 16): so groß wie im
+ * Dock, mit Schatten und Punkt, mittig unter dem Finger. Liegt über allen Ebenen (`LauncherScreen`), für Bedienungshilfen
+ * stumm; die Lage liest erst das Setzen wie bei [LiftedIcon].
+ */
+@Composable
+internal fun IncomingIcon(slotDrag: SlotDragState, icons: IconSource, dots: NotificationDots) {
+    val app = slotDrag.incomingApp ?: return
+    Box(
+        Modifier
+            .offset {
+                val drag = slotDrag.incoming
+                val half = DOCK_BUTTON.toPx() / 2
+                if (drag == null) IntOffset.Zero else IntOffset((drag.x - half).roundToInt(), (drag.y - half).roundToInt())
+            }
+            .size(DOCK_BUTTON)
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        HomeIcon(app, icons, DOCK_ICON, dots.hasDot(app.entry.key))
+    }
+}
+
 /** Name einer App für Bedienungshilfen, mit dem Hinweis „Arbeit“ oder „Klon“. */
 @Composable
-private fun appLabel(app: InstalledApp): String = when (app.entry.profile) {
+internal fun appLabel(app: InstalledApp): String = when (app.entry.profile) {
     ProfileKind.MAIN -> app.entry.label
     ProfileKind.WORK -> "${app.entry.label}, ${stringResource(R.string.work_badge)}"
     ProfileKind.CLONE -> "${app.entry.label}, ${stringResource(R.string.clone_badge)}"

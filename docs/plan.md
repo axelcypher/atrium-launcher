@@ -79,6 +79,11 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 - Auto-Update (Schritt 11): Prüfung nur beim Start des Startbildschirms, höchstens alle 6 Stunden, kein
   Hintergrunddienst; kein Hinweis während Prüfung, Download und Installation, ein Eintrag im Startmenü nur, wenn der Nutzer
   etwas tun kann. 0.1.0 hat noch kein Auto-Update, das erste Update kommt mit dem ersten Release danach.
+- Langes Drücken auf Apps (Schritt 16): Was die Vorgabe offenlässt, steht in [design.md](design.md) („Popup einer App“,
+  „Plätze“, „Platz wählen“). Das Popup eines belegten Platzes zeigt wie im Schritt beschrieben kein „App wählen …“
+  mehr (eine andere App kommt über „Auf die Startseite“ oder „Vom Platz entfernen“ und „App wählen …“); „Leeren“ heißt
+  jetzt „Vom Platz entfernen“. Nach „Deinstallieren“ bleibt das App-Menü offen, nach dem Ziehen aus dem App-Menü ist
+  es zu, auch wenn die App auf keinem Platz landet.
 
 ## Schritte
 
@@ -99,7 +104,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 13 | Sicherung | Sichern und Wiederherstellen der Einstellungen als Datei (aus 08 ausgelagert) | 08 | offen |
 | 14 | [Bereiche verwalten](steps/14-bereiche-verwalten.md) | Reihenfolge (auch „Geschäftlich“), umbenennen, löschen, Symbol je Bereich aus Whicons oder einer App; in den Einstellungen und per langem Drücken im App-Menü | 03, 04, 08 | bestanden (9.0) |
 | 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | bestanden (9.0) |
-| 16 | [Langes Drücken auf Apps](steps/16-app-langdruck.md) | Menü wie in Nova: Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, auf die Startseite legen (Menü und Ziehen), dasselbe Menü auf der Startseite | 12, 14 | in Arbeit |
+| 16 | [Langes Drücken auf Apps](steps/16-app-langdruck.md) | Menü wie in Nova: Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, auf die Startseite legen (Menü und Ziehen), dasselbe Menü auf der Startseite | 12, 14 | Review |
 | 17 | Angeheftete Verknüpfungen | Verknüpfungen, die andere Apps anheften (`ACTION_CONFIRM_PIN_SHORTCUT`), auf Plätze der Startseite | 16 | offen |
 | 18 | Ordner | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 14, 16 | offen |
 | 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | in Arbeit |

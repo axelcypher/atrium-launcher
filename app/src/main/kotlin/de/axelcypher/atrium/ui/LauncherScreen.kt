@@ -3,6 +3,9 @@ package de.axelcypher.atrium.ui
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -22,9 +25,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,8 +38,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect as RootRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -42,7 +51,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.IconChoices
 import de.axelcypher.atrium.R
+import de.axelcypher.atrium.apps.AppPopup
+import de.axelcypher.atrium.apps.AppShortcut
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.apps.PopupShortcuts
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.core.AgendaLists
 import de.axelcypher.atrium.core.AgendaOptions
@@ -98,7 +110,7 @@ data class LauncherState(
     val use24Hour: Boolean,
     /** Plätze der Startseite mit ihren Apps; `null`, bis Plätze und App-Liste geladen sind. */
     val home: HomeApps<InstalledApp>?,
-    /** Platz, dessen Menü offen ist. */
+    /** Platz, dessen Popup offen ist (langes Drücken, Schritt 16). */
     val slotMenu: HomeSlot?,
     /** Platz, für den die Auswahl-Liste offen ist. */
     val pickerSlot: HomeSlot?,
@@ -136,6 +148,12 @@ data class LauncherState(
     val iconQuery: String,
     /** Unschärfe und Abdunklung der Ebenen über der Startseite (Einstellungsseite); bis sie gelesen sind, der Standard. */
     val menuBackdrop: MenuBackdrop,
+    /** Popup einer App im App-Menü (Schritt 16); das Popup eines Platzes ist [slotMenu]. */
+    val appPopup: AppPopup?,
+    /** Verknüpfungen der App des offenen Popups; gezeigt nur, wenn sie zu ihr gehören. */
+    val popupShortcuts: PopupShortcuts,
+    /** App, für die die Startseite einen Platz wählen lässt („Auf die Startseite“, Schritt 16). */
+    val placing: InstalledApp?,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -185,7 +203,7 @@ interface LauncherActions {
     fun pick(app: InstalledApp)
     /** Enter in der Auswahl-Liste: nimmt den besten Treffer der Suche, falls es einen gibt. */
     fun pickBestMatch()
-    /** „Leeren“: [slot] wird leer. */
+    /** „Vom Platz entfernen“: [slot] wird leer. */
     fun clearSlot(slot: HomeSlot)
     /** Ziehen oder „Nach vorn/hinten verschieben“: die App von [from] nach [to]; ist [to] belegt, tauschen beide. */
     fun moveSlot(from: HomeSlot, to: HomeSlot)
@@ -220,34 +238,67 @@ interface LauncherActions {
     fun setIconQuery(value: String)
     /** Wählt [icon] für den Bereich der offenen Symbol-Auswahl und schließt sie. */
     fun chooseAreaIcon(icon: AreaIcon)
+    /** Langes Drücken auf [app] im App-Menü (Schritt 16): öffnet ihr Popup an [anchor] (Lage der App in der Wurzel). */
+    fun openAppPopup(app: InstalledApp, anchor: RootRect)
+    fun closeAppPopup()
+    /** Startet eine Verknüpfung aus dem Popup mit der Lage der Zeile; geht das nicht, eine kurze Meldung. */
+    fun startShortcut(shortcut: AppShortcut, bounds: Rect?)
+    /** „Deinstallieren“: öffnet den Dialog des Systems für [app] in ihrem Profil. */
+    fun uninstall(app: InstalledApp)
+    /** „Auf die Startseite“: schließt das App-Menü, die Startseite lässt einen Platz für [app] wählen. */
+    fun startPlacing(app: InstalledApp)
+    /** Legt [app] auf [slot] (Platz gewählt oder aus dem App-Menü gezogen); ein belegter Platz wird ersetzt. */
+    fun placeApp(app: InstalledApp, slot: HomeSlot)
 }
 
 /**
  * Startbildschirm: Hintergrundbild mit der Startseite (Schritt 05: Datum, Uhrzeit, Schnellzugriffe, Dock; Schritt 06:
  * Kalender-Listen). Wischen nach oben öffnet überall das App-Menü, langes Drücken außerhalb der Plätze das Startmenü
  * (mit den versteckten Apps, Schritt 03, den Einstellungen, Schritt 08, und ohne Zugriff „Benachrichtigungen
- * freigeben“, Schritt 07). Darüber liegen App-Menü (mit Punkten und Musik-Karte), versteckte Apps, Einstellungsseite und
- * die Auswahl-Liste der Plätze.
+ * freigeben“, Schritt 07). Darüber liegen App-Menü (mit Punkten und Musik-Karte), versteckte Apps, Einstellungsseite,
+ * die Auswahl-Liste der Plätze und das Popup einer App (Schritt 16).
  */
 @Composable
 fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     val anyOpen = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen ||
-        state.slotMenu != null || state.pickerSlot != null
+        state.slotMenu != null || state.pickerSlot != null || state.placing != null
     BackHandler(enabled = anyOpen) { actions.goHome() }
-    // Unschärfe unter den Ebenen mit Abdunklung (Schritt 15), nicht unter Startmenü und Platz-Menü: Hintergrundbild
-    // (Fenster) und Startseite (eigene Ebene) mit demselben Radius und derselben Feder.
+    // Zurück im Popup einer App schließt nur das Popup, das App-Menü bleibt (später angemeldet, daher zuerst gefragt).
+    BackHandler(enabled = state.appPopup != null) { actions.closeAppPopup() }
+
+    // Ziehen auf der Startseite (Schritt 12): Fläche und Startseite bekommen die Aktionen nur über HomeDragActions, die
+    // nichts annehmen, solange ein Symbol angehoben ist; nach dem Loslassen zeigen die Plätze die Verschiebung sofort.
+    // Seit Schritt 16 ebenso Apps, die aus dem App-Menü gezogen werden (AppHold), und das Wählen eines Platzes.
+    val slotDrag = remember { SlotDragState() }
+    val home by rememberUpdatedState(state.home)
+    val placing by rememberUpdatedState(state.placing != null)
+    val homeActions = remember(actions, slotDrag) { HomeDragActions(actions, slotDrag, { placing }) { home } }
+    val hold = remember(homeActions, slotDrag) { AppHold(slotDrag, homeActions) }
+    // Wird eine App aus dem App-Menü gezogen, ist es so lange ausgeblendet; die Unschärfe geht mit.
+    val menuShown = state.menuOpen && !slotDrag.menuHidden
+    val menuAlpha by animateFloatAsState(
+        targetValue = if (slotDrag.menuHidden) 0f else 1f,
+        animationSpec = if (slotDrag.menuHidden) tween(durationMillis = 150) else snap(),
+        label = "menuAlpha",
+    )
+    // Die Tastatur der Suche verdeckte beim Ziehen sonst das Dock.
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(slotDrag.menuHidden) { if (slotDrag.menuHidden) keyboard?.hide() }
+    // Was die Plätze zeigen, nach einer Verschiebung oder Ablage schon mit ihr (auch für das Popup eines Platzes).
+    val shownHome = slotDrag.shown(state.home)
+    val slotPopup = state.slotMenu?.let { slot -> slotDrag.boundsOf(slot)?.let { slot to it } }
+    val popupOpen = state.appPopup != null || slotPopup != null
+
+    // Unschärfe unter den Ebenen mit Abdunklung (Schritt 15), nicht unter Startmenü und Popup eines Platzes:
+    // Hintergrundbild (Fenster) und Startseite (eigene Ebene) mit demselben Radius und derselben Feder.
     val menuBlur = rememberMenuBlur(
-        covered = state.menuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null || state.iconPicker != null,
+        covered = menuShown || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null || state.iconPicker != null,
         backdrop = state.menuBackdrop,
     )
     WindowBlur(menuBlur)
     val homeBlur = remember(menuBlur) { Modifier.menuBlur(menuBlur) }
-
-    // Ziehen auf der Startseite (Schritt 12): Fläche und Startseite bekommen die Aktionen nur über HomeDragActions, die
-    // nichts annehmen, solange ein Symbol angehoben ist; nach dem Loslassen zeigen die Plätze die Verschiebung sofort.
-    val slotDrag = remember { SlotDragState() }
-    val home by rememberUpdatedState(state.home)
-    val homeActions = remember(actions, slotDrag) { HomeDragActions(actions, slotDrag) { home } }
+    // App, für die gerade ein Bereich angelegt wird („Neuer Bereich …“ im Popup); der Dialog überlebt das Popup.
+    var newAreaFor by remember { mutableStateOf<InstalledApp?>(null) }
     Box(Modifier.fillMaxSize()) {
         HomeSurface(
             onOpenMenu = homeActions::openMenu,
@@ -257,10 +308,11 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             HomeScreen(
                 now = state.now,
                 use24Hour = state.use24Hour,
-                covered = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null || state.iconPicker != null,
-                home = slotDrag.shown(state.home),
+                covered = menuShown || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen ||
+                    state.pickerSlot != null || state.iconPicker != null || popupOpen,
+                home = shownHome,
                 icons = state.icons,
-                slotMenu = state.slotMenu,
+                placing = state.placing,
                 agenda = state.agenda,
                 calendarAllowed = state.calendarAllowed,
                 dots = state.dots,
@@ -286,8 +338,12 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 dots = state.dots,
                 nowPlaying = state.nowPlaying,
                 actions = actions,
-                // Unter der offenen Symbol-Auswahl für TalkBack verborgen.
-                modifier = Modifier.blockTouchesBelow().hiddenUnder(state.iconPicker != null),
+                hold = hold,
+                // Unter der offenen Symbol-Auswahl und dem Popup einer App für TalkBack verborgen.
+                modifier = Modifier
+                    .graphicsLayer { alpha = menuAlpha }
+                    .blockTouchesBelow()
+                    .hiddenUnder(state.iconPicker != null || state.appPopup != null),
             )
         }
 
@@ -354,6 +410,52 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             )
         }
 
+        // Popup nach langem Drücken auf eine App (Schritt 16): im App-Menü an der App, auf der Startseite am Platz. Beim
+        // Ausblenden bleibt der Inhalt stehen.
+        AnimatedVisibility(visible = popupOpen, enter = fadeIn(), exit = fadeOut()) {
+            val current = state.appPopup?.let { ShownPopup(it.app, null, it.anchor) }
+                ?: slotPopup?.let { (slot, anchor) -> ShownPopup(shownHome?.get(slot), slot, anchor) }
+            val shortcuts = state.popupShortcuts.takeIf { current?.app != null && it.app == current.app.entry.key }
+            val shown = keptWhileClosing(current?.copy(shortcuts = shortcuts?.shortcuts.orEmpty()), popupOpen)
+                ?: return@AnimatedVisibility
+            val dismiss = if (shown.slot == null) actions::closeAppPopup else actions::closeSlotMenu
+            // Je App und Platz neu: „Bereich …“ beginnt beim nächsten Popup wieder vorn.
+            key(shown.app?.entry?.key, shown.slot) {
+                AppPopupLayer(
+                    title = shown.app?.let { appLabel(it) } ?: stringResource(R.string.slot_empty),
+                    anchor = shown.anchor,
+                    shortcuts = shown.shortcuts,
+                    open = popupOpen,
+                    onShortcut = actions::startShortcut,
+                    onDismiss = dismiss,
+                ) {
+                    when {
+                        shown.app != null -> AppActions(
+                            app = shown.app,
+                            areas = state.areas,
+                            actions = actions,
+                            onNewArea = { newAreaFor = it },
+                            dismiss = dismiss,
+                            slot = shown.slot,
+                        )
+                        shown.slot != null -> EmptySlotActions(shown.slot, shownHome?.isAssigned(shown.slot) == true, actions)
+                    }
+                }
+            }
+        }
+        newAreaFor?.let { app ->
+            AreaNameDialog(
+                title = stringResource(R.string.area_new_title),
+                confirm = stringResource(R.string.area_create),
+                initial = "",
+                onConfirm = { name -> actions.createArea(app, name) },
+                onDismiss = { newAreaFor = null },
+            )
+        }
+
+        // Die App, die aus dem App-Menü gezogen wird, über allem.
+        IncomingIcon(slotDrag, state.icons, state.dots)
+
         AnimatedVisibility(visible = state.homeMenuOpen, enter = fadeIn(), exit = fadeOut()) {
             HomeMenu(
                 versionLabel = state.versionLabel,
@@ -368,6 +470,29 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 onClose = actions::closeHomeMenu,
             )
         }
+    }
+}
+
+/** Inhalt des Popups einer App: [app] (`null`: Platz ohne App), auf der Startseite ihr [slot], Lage und Verknüpfungen. */
+private data class ShownPopup(
+    val app: InstalledApp?,
+    val slot: HomeSlot?,
+    val anchor: RootRect,
+    val shortcuts: List<AppShortcut> = emptyList(),
+)
+
+/** Popup eines Platzes ohne App (leer oder App fehlt): „App wählen …“ und, wenn er belegt ist, „Vom Platz entfernen“. */
+@Composable
+private fun EmptySlotActions(slot: HomeSlot, assigned: Boolean, actions: LauncherActions) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.slot_choose)) },
+        onClick = { actions.openPicker(slot) },
+    )
+    if (assigned) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.slot_clear)) },
+            onClick = { actions.clearSlot(slot) },
+        )
     }
 }
 

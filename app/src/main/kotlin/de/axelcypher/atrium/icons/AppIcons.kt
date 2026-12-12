@@ -269,11 +269,40 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
     private fun render(app: InstalledApp, pack: IconPack?, sizePx: Int, day: Int): Bitmap? {
         if (pack != null) attempt(app) { packIcon(app, pack, sizePx, day) }?.let { return it }
         val icon = attempt(app) { appIcon(app) } ?: return null
-        if (icon is AdaptiveIconDrawable) {
-            icon.monochrome?.let { layer -> attempt(app) { whiteLayer(icon, layer, sizePx) } }?.let { return it }
-            icon.foreground?.let { layer -> attempt(app) { whiteLayer(icon, layer, sizePx) } }?.let { return it }
+        return whiteStages(icon, sizePx) { stage -> attempt(app, stage) }
+    }
+
+    /**
+     * Stufen 2 und 3 für ein fremdes Symbol, z. B. das einer Verknüpfung im Popup (Schritt 16): einfarbige Ebene weiß,
+     * sonst die weiße Silhouette des Vordergrunds bzw. des ganzen Symbols, [sizePx] groß. `null`, wenn nichts zu sehen
+     * ist; jeder Fehler, auch ein `Error` wie `OutOfMemoryError`, ergibt `null` statt eines Absturzes. Nur im Hintergrund
+     * aufrufen; nichts landet im Zwischenspeicher.
+     */
+    fun whiteIcon(icon: Drawable, sizePx: Int): Bitmap? = try {
+        whiteStages(icon.mutate(), sizePx) { stage ->
+            try {
+                stage()
+            } catch (e: Exception) {
+                // Nur die Art des Fehlers: Ein Symbol einer Verknüpfung kann zu persönlichen Daten gehören.
+                Log.w(TAG, "Symbol einer Verknüpfung: Stufe übersprungen (${e.javaClass.name})")
+                null
+            }
         }
-        return attempt(app) {
+    } catch (e: Throwable) {
+        Log.w(TAG, "Symbol einer Verknüpfung nicht zeichenbar: ${e.javaClass.name}")
+        null
+    }
+
+    /**
+     * Stufen 2 und 3 für [icon]: bei adaptiven Symbolen die einfarbige Ebene, dann der Vordergrund, sonst das ganze
+     * Symbol, jeweils weiß. [attempt] führt eine Stufe aus; `null` heißt, weiter mit der nächsten.
+     */
+    private fun whiteStages(icon: Drawable, sizePx: Int, attempt: (() -> Bitmap?) -> Bitmap?): Bitmap? {
+        if (icon is AdaptiveIconDrawable) {
+            icon.monochrome?.let { layer -> attempt { whiteLayer(icon, layer, sizePx) } }?.let { return it }
+            icon.foreground?.let { layer -> attempt { whiteLayer(icon, layer, sizePx) } }?.let { return it }
+        }
+        return attempt {
             whiteGlyph(sizePx) { canvas, size ->
                 icon.fitInto(size)
                 icon.draw(canvas)

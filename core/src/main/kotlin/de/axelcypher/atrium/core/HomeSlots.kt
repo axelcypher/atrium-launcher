@@ -115,4 +115,14 @@ public data class HomeApps<T>(val slots: HomeSlots, val apps: Map<HomeSlot, T>) 
         val swapped = listOfNotNull(apps[from]?.let { to to it }, apps[to]?.let { from to it })
         return HomeApps(next, apps - from - to + swapped)
     }
+
+    /**
+     * Die Plätze, nachdem [app] mit dem Schlüssel [key] auf [slot] gelegt wurde ([HomeSlots.set]; ein belegter Platz
+     * wird ersetzt), ohne neu aufzulösen: Ergibt dasselbe wie [HomeSlots.resolve] der neuen Belegung, wenn [app] zur
+     * App-Liste gehört. Für einen Platz, den es nicht gibt, `this`. Für [PendingPlace] (Schritt 16).
+     */
+    public fun placed(slot: HomeSlot, key: AppKey, app: T): HomeApps<T> {
+        if (!slot.exists) return this
+        return HomeApps(slots.set(slot, key), apps + (slot to app))
+    }
 }

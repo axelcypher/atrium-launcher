@@ -67,3 +67,42 @@ public class PendingMove(private val before: HomeApps<*>, public val from: HomeS
     public fun <T> shown(home: HomeApps<T>?): HomeApps<T>? =
         if (home != null && home === before) home.moved(from, to) else home
 }
+
+/**
+ * Ziehen einer App aus dem App-Menü auf die Startseite (Schritt 16, docs/architecture.md, „App-Menü“): beginnt mit
+ * langem Drücken an der Stelle ([startX], [startY]); ([x], [y]) ist die Stelle des Fingers, im selben Bezug wie die
+ * Plätze. Wie bei [HomeDrag] wird erst jenseits der Touch-Schwelle gezogen ([dragging]) und dann bis zum Loslassen.
+ */
+public data class AppDrag(
+    val startX: Float,
+    val startY: Float,
+    val x: Float = startX,
+    val y: Float = startY,
+    val dragging: Boolean = false,
+) {
+    /** Finger an ([x], [y]); [slop] ist die Touch-Schwelle in Pixeln. */
+    public fun moveTo(x: Float, y: Float, slop: Float): AppDrag =
+        copy(x = x, y = y, dragging = dragging || hypot(x - startX, y - startY) > slop)
+
+    /**
+     * Platz, auf den Loslassen über [target] die App legt (ein belegter Platz wird ersetzt, [HomeApps.placed]); `null`
+     * heißt, nichts ändert sich: nicht gezogen (das Popup bleibt offen) oder außerhalb aller Plätze losgelassen.
+     */
+    public fun release(target: HomeSlot?): HomeSlot? = target?.takeIf { dragging && it.exists }
+}
+
+/**
+ * Abgelegte App, die die Startseite sofort zeigt (Schritt 16), wie [PendingMove] für das Verschieben: Bis die neue
+ * Belegung aus dem ViewModel ankommt, zeigt [shown] den Stand [before] schon mit [app] auf [slot] ([HomeApps.placed]);
+ * jeder neue Stand (eine neue Instanz) ersetzt die Vorschau.
+ */
+public class PendingPlace<T>(
+    private val before: HomeApps<T>,
+    public val slot: HomeSlot,
+    public val key: AppKey,
+    public val app: T,
+) {
+    /** Was die Plätze zeigen: [home] mit der abgelegten App, solange es noch der Stand [before] ist, sonst [home]. */
+    public fun shown(home: HomeApps<T>?): HomeApps<T>? =
+        if (home != null && home === before) home.placed(slot, key, app) else home
+}

@@ -1,6 +1,6 @@
 # 16 – Langes Drücken auf Apps
 
-Status: offen
+Status: Review
 Abhängig von: 12 (Startseite, Ziehen), 14 (Bereiche verwalten)
 Komplexität: komplex
 

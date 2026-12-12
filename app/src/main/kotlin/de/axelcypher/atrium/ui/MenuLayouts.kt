@@ -103,7 +103,7 @@ internal fun AccordionLayout(
     dots: NotificationDots,
     onToggle: (String) -> Unit,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    appMenu: AppMenuItems,
+    hold: AppHold,
     modifier: Modifier,
 ) {
     val open = openAreas.openKeys(sections)
@@ -141,7 +141,7 @@ internal fun AccordionLayout(
                                 icons,
                                 dot = dots.hasDot(app.entry.key),
                                 onLaunch = onLaunch,
-                                menu = { dismiss -> appMenu(app, dismiss) },
+                                hold = hold,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -274,7 +274,7 @@ internal fun AlphabetLayout(
     icons: IconSource,
     dots: NotificationDots,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    appMenu: AppMenuItems,
+    hold: AppHold,
     modifier: Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -301,7 +301,8 @@ internal fun AlphabetLayout(
                         iconSize = SMALL_ICON_SIZE,
                         nameSize = 15.sp,
                         onLaunch = onLaunch,
-                        menu = { dismiss -> appMenu(app, dismiss) },
+                        menu = null,
+                        hold = hold,
                         trailing = areas.titleOf(app.entry),
                         horizontalPadding = 16.dp,
                         dot = dots.hasDot(app.entry.key),
@@ -430,7 +431,7 @@ internal fun RailLayout(
     music: MusicSlot?,
     onSelect: (String) -> Unit,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    appMenu: AppMenuItems,
+    hold: AppHold,
     modifier: Modifier,
 ) {
     val selected = selection.selected(sections) ?: return
@@ -476,7 +477,7 @@ internal fun RailLayout(
                 dots = dots,
                 music = music.takeIf { selected.key == sections.first().key },
                 onLaunch = onLaunch,
-                appMenu = appMenu,
+                hold = hold,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -560,7 +561,7 @@ private fun SelectedArea(
     dots: NotificationDots,
     music: MusicSlot?,
     onLaunch: (InstalledApp, Rect?) -> Unit,
-    appMenu: AppMenuItems,
+    hold: AppHold,
     modifier: Modifier,
 ) {
     val count = section.apps.size
@@ -598,7 +599,8 @@ private fun SelectedArea(
                         iconSize = SMALL_ICON_SIZE,
                         nameSize = 15.sp,
                         onLaunch = onLaunch,
-                        menu = { dismiss -> appMenu(app, dismiss) },
+                        menu = null,
+                        hold = hold,
                         horizontalPadding = 16.dp,
                         dot = dots.hasDot(app.entry.key),
                     )
