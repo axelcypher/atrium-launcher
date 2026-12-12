@@ -54,9 +54,6 @@ class HomeStore(context: Context) {
         }
     }
 
-    /** Ersetzt alle Plätze durch [slots] (Wiederherstellen, Schritt 13). Nur auf dem Main-Thread und erst nach [read]. */
-    fun replace(slots: HomeSlots) = write(slots)
-
     companion object {
         /**
          * Abschnitt „home“ der Sicherung (Schritt 13, docs/architecture.md, „Sicherung“): die Werte dieses Stores

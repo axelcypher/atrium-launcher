@@ -1,6 +1,7 @@
 package de.axelcypher.atrium.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -290,5 +291,13 @@ class BackupTest {
         assertEquals(listOf("areas", "app_overrides", "gestures", "menu_layout"), read.parts.map { it.section.key })
         assertEquals(listOf("home", "menu_backdrop", "calendar"), read.unknown)
         assertEquals("Post", read[overrides]?.entries?.get(mail)?.name)
+    }
+
+    @Test
+    fun onlyAnEmptyTargetMayBeDiscarded() {
+        assertTrue(Backup.discardable(0))
+        assertFalse(Backup.discardable(1))
+        assertFalse(Backup.discardable(Backup.MAX_BYTES.toLong()))
+        assertFalse(Backup.discardable(null))
     }
 }

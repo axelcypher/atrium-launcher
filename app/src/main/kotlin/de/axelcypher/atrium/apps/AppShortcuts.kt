@@ -166,11 +166,18 @@ class AppShortcuts(context: Context) {
     }
 
     /**
-     * Heftet [item] an (Schritt 17, aus dem Popup auf einen Platz gelegt): `LauncherApps.pinShortcuts` ersetzt alle
-     * angehefteten Kennungen des Pakets, deshalb gehen die schon angehefteten mit ([ShortcutPins.pin]). `false`, wenn das
-     * System ablehnt (nicht Standard-Startbildschirm, Profil pausiert oder gesperrt).
+     * Heftet [item] an (Schritt 17, aus dem Popup auf einen Platz gelegt oder aus einer Sicherung eingespielt):
+     * `LauncherApps.pinShortcuts` ersetzt alle angehefteten Kennungen des Pakets, deshalb gehen die schon angehefteten mit
+     * ([ShortcutPins.pin]). Unbekannte Pakete und Kennungen übergeht das System ohne Fehler, deshalb liest `pin` danach
+     * nach (Code-Review). `false`, wenn das System ablehnt (nicht Standard-Startbildschirm, Profil pausiert, gesperrt oder
+     * weg) oder [item] danach nicht angeheftet und aktiv ist (App fehlt, Verknüpfung unbekannt oder deaktiviert).
      */
-    fun pin(item: HomeItem.Shortcut): Boolean = changePins(item) { ShortcutPins.pin(it, item.id) }
+    fun pin(item: HomeItem.Shortcut): Boolean = changePins(item) { ShortcutPins.pin(it, item.id) } && isPinned(item)
+
+    private fun isPinned(item: HomeItem.Shortcut): Boolean {
+        val user = userOf(item.userSerial) ?: return false
+        return pinned(item.packageName, listOf(item.id), user)?.any { it.id == item.id && it.isEnabled } == true
+    }
 
     /**
      * Heftet [item] ab (liegt auf keinem Platz mehr); die übrigen angehefteten Kennungen des Pakets bleiben

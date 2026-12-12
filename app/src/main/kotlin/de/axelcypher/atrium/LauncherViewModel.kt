@@ -614,10 +614,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             R.string.backup_section_home,
             summary = { slots -> listOf(BackupText.Count(R.plurals.backup_slots, HomeSlot.ALL.count { slots[it] != null })) },
             current = { _slots.filterNotNull().first() },
-            apply = {
-                _slots.value = it
-                homeStore.replace(it)
-            },
+            apply = ::restoreSlots,
         ),
         BackupEntry(
             FolderStore.BACKUP,
@@ -1267,7 +1264,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (folder != null && tile is HomeTile.App) return addToHomeFolder(folder.id, tile.app.entry.key)
         if (tile is HomeTile.Shortcut) {
             val shortcut = tile.shortcut
-            pinLater(shortcut.item)
+            pinLater(setOf(shortcut.item))
             pinned.update { it?.plus(shortcut.item to shortcut) }
         }
         updateSlots { it.set(slot, tile.item) }
@@ -1297,17 +1294,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Heftet [item] im Hintergrund an (aus dem Popup auf einen Platz gelegt). Lehnt das System ab, wird jeder Platz mit
-     * [item] wieder leer und ein Hinweis erscheint; danach werden die Verknüpfungen neu gelesen.
+     * Heftet [items] im Hintergrund an (aus dem Popup auf einen Platz gelegt oder aus einer Sicherung eingespielt). Was das
+     * System ablehnt oder danach nicht als angeheftet meldet ([AppShortcuts.pin]: App fehlt, Verknüpfung unbekannt), wird
+     * auf jedem Platz wieder leer, und ein Hinweis erscheint (einer für alle, nur wenn noch ein Platz sie trug); danach
+     * werden die Verknüpfungen neu gelesen.
      */
-    private fun pinLater(item: HomeItem.Shortcut) {
-        pinning += item
+    private fun pinLater(items: Set<HomeItem.Shortcut>) {
+        if (items.isEmpty()) return
+        pinning += items
         viewModelScope.launch {
-            val ok = withContext(pinWork) { appShortcuts.pin(item) }
-            pinning -= item
-            if (!ok) {
+            val failed = withContext(pinWork) { items.filterNotTo(HashSet()) { appShortcuts.pin(it) } }
+            pinning -= items
+            val shown = _slots.value?.shortcuts.orEmpty().intersect(failed)
+            if (shown.isNotEmpty()) {
                 _notices.trySend(Notice.SHORTCUT_NOT_PLACED)
-                updateSlots { slots -> slots.items.filterValues { it == item }.keys.fold(slots, HomeSlots::clear) }
+                updateSlots { slots -> slots.items.filterValues { it in shown }.keys.fold(slots, HomeSlots::clear) }
             }
             pinnedReads.trySend(Unit)
         }
@@ -1368,6 +1369,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             homeStore.write(next.slots)
             before.slots.droppedShortcuts(next.slots).forEach(::unpinLater)
         }
+    }
+
+    /**
+     * Setzt die Plätze aus einer Sicherung (Abschnitt `home`) über [commitHome] wie jede Änderung (Code-Review):
+     * Verknüpfungen, die danach auf keinem Platz mehr liegen, heftet Atrium ab; die, die vorher auf keinem Platz lagen, heftet
+     * es an ([pinLater]), sonst fände das Lesen (`FLAG_MATCH_PINNED`) sie nie. Was sich nicht anheften lässt, wird leer, mit
+     * einem Hinweis. Die Ordner bleiben, wie sie sind; die Regel zwischen Plätzen und Ordnern stellt [settleHome] nach allen
+     * Abschnitten her (Review 18 R6).
+     */
+    private fun restoreSlots(restored: HomeSlots) {
+        val before = HomeLayout(_slots.value ?: HomeSlots.EMPTY, _folders.value ?: Folders.EMPTY)
+        commitHome(before, HomeLayout(restored, before.folders))
+        pinLater(restored.shortcuts - before.slots.shortcuts)
     }
 
     /** Startet [app] und schließt das Menü; `false`, wenn das System ablehnt. */

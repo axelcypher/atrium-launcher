@@ -150,8 +150,8 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   wählen“ nennen ihn; ohne Symbol steht das Kürzel des Namens). Ein sichtbarer Name bräuchte neue Maße für Dock und
   Schnellzugriffe; ob er kommt, entscheidet der Auftraggeber („Offene Punkte“, Review 17 R3). Langes Drücken auf eine Verknüpfung im Popup ohne Ziehen
   bewirkt nichts (Haptik). Eine Anfrage einer anderen App wird beim Tippen auf einen Platz angenommen (`accept`), nicht
-  schon beim Erscheinen; der Platz zeigt sie erst, wenn das System sie danach als angeheftet meldet (Review 17 R1). Verknüpfungen aus einer Sicherung (Schritt 13) sind auf einem anderen Gerät nicht angeheftet
-  und sehen leer aus, bis man sie neu ablegt.
+  schon beim Erscheinen; der Platz zeigt sie erst, wenn das System sie danach als angeheftet meldet (Review 17 R1). Verknüpfungen aus einer Sicherung (Schritt 13) heftet Atrium beim Einspielen an;
+  was sich nicht anheften lässt, wird leer, mit Hinweis (Code-Review, docs/architecture.md, „Sicherung“).
 - Ordner (Schritt 18): Was die Vorgabe offenlässt, steht in [design.md](design.md) („Ordner“) und
   [architecture.md](architecture.md) („Ordner“). Im App-Menü steht ein Ordner alphabetisch nach seinem Namen (die
   Schritt-Datei lässt das oder die Stelle seiner ersten App offen; alphabetisch passt zu A–Z und Buchstabenleiste).

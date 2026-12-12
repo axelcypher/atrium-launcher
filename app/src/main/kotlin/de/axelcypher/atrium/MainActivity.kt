@@ -375,6 +375,7 @@ class MainActivity : ComponentActivity() {
                             when (notice) {
                                 BackupNotice.SAVED -> R.string.backup_saved
                                 BackupNotice.RESTORED -> R.string.backup_restored
+                                BackupNotice.BUSY -> R.string.backup_busy
                             },
                         ),
                     )

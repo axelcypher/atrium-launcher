@@ -153,8 +153,11 @@ enum class BackupProblem {
     val saving: Boolean get() = this == WRITE_FAILED || this == SAVE_TOO_LARGE
 }
 
-/** Kurze Meldung nach einem gelungenen Schritt. */
+/** Kurze Meldung nach einem gelungenen Schritt oder einem abgewiesenen Auftrag. */
 enum class BackupNotice {
     SAVED,
     RESTORED,
+
+    /** Sichern oder Wiederherstellen kam nicht dran: Ein anderer Auftrag lief noch (Code-Review). */
+    BUSY,
 }

@@ -85,8 +85,28 @@ internal object BackupFiles {
     }
 
     /**
-     * Entfernt die eben angelegte Datei [uri] nach einem Fehler beim Sichern, damit keine leere oder halbe Sicherung liegen
-     * bleibt. Geht das nicht (der Anbieter löscht nicht), bleibt sie; das kostet nichts weiter.
+     * Größe von [uri] in Bytes, vor dem Schreiben gelesen ([Backup.discardable]): aus `COLUMN_SIZE`, und nennt der Anbieter
+     * keine, 0, wenn sich kein Byte lesen lässt. `null`, wenn sie sich nicht feststellen lässt.
+     */
+    suspend fun size(resolver: ContentResolver, uri: Uri): Long? = withContext(Dispatchers.IO) {
+        try {
+            val column = DocumentsContract.Document.COLUMN_SIZE
+            val listed = resolver.query(uri, arrayOf(column), null, null, null)?.use { cursor ->
+                val index = cursor.getColumnIndex(column)
+                if (index >= 0 && cursor.moveToFirst() && !cursor.isNull(index)) cursor.getLong(index) else null
+            }
+            listed ?: resolver.openInputStream(uri)?.use { if (it.read() < 0) 0L else null }
+        } catch (e: IOException) {
+            null.also { log("gemessen", e) }
+        } catch (e: RuntimeException) {
+            null.also { log("gemessen", e) }
+        }
+    }
+
+    /**
+     * Entfernt die Datei [uri] nach einem Fehler beim Sichern, damit keine leere oder halbe Sicherung liegen bleibt; nur
+     * aufrufen, wenn sie vor dem Schreiben leer war ([Backup.discardable]). Geht das nicht (der Anbieter löscht nicht),
+     * bleibt sie; das kostet nichts weiter.
      */
     suspend fun discard(resolver: ContentResolver, uri: Uri) {
         withContext(Dispatchers.IO) {

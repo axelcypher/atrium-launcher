@@ -133,6 +133,14 @@ public object Backup {
     private val json = Json { prettyPrint = true }
 
     /**
+     * Ob Atrium die Zieldatei nach einem gescheiterten Sichern entfernen darf (Code-Review): nur, wenn sie vor dem
+     * Schreiben leer war ([sizeBefore] 0, eben von der Dateiauswahl angelegt). Manche Anbieter geben bei einem schon
+     * vorhandenen Namen die bestehende Datei zurück; eine ältere Sicherung darin bleibt. Größe unbekannt (`null`) zählt
+     * wie eine fremde Datei.
+     */
+    public fun discardable(sizeBefore: Long?): Boolean = sizeBefore == 0L
+
+    /**
      * Textform der Sicherung mit [info] und [parts] (je Abschnitt höchstens einer). `null`, wenn sie größer als [MAX_BYTES]
      * würde: Sie ließe sich dann nicht wieder einspielen. Wirft [IllegalArgumentException], wenn ein Abschnitt doppelt
      * vorkommt oder kein JSON liefert (Fehler im Store).

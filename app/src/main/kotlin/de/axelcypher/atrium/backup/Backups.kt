@@ -58,38 +58,51 @@ class Backups(
     // Sichern oder Lesen läuft: Ein zweiter Auftrag kommt erst danach dran (doppeltes Tippen). Nur auf dem Main-Thread.
     private var running: Job? = null
 
-    /** Schreibt die jetzige Einrichtung nach [uri] (eben vom Nutzer angelegt); scheitert es, wird die Datei entfernt. */
-    fun save(uri: Uri) = start {
-        val text = try {
-            val parts = entries.map { it.part() }
-            val info = BackupInfo(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, Instant.now())
-            withContext(Dispatchers.Default) { Backup.encode(info, parts) }
-                ?: return@start fail(uri, BackupProblem.SAVE_TOO_LARGE)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Sicherung nicht erstellt: ${e.javaClass.name}")
-            return@start fail(uri, BackupProblem.WRITE_FAILED)
+    /**
+     * Schreibt die jetzige Einrichtung nach [uri] (vom Nutzer in der Dateiauswahl angelegt). Scheitert es, wird die Datei
+     * nur entfernt, wenn sie vor dem Schreiben leer war ([Backup.discardable]): Manche Anbieter geben bei einem schon
+     * vorhandenen Namen die bestehende Datei zurück, eine ältere Sicherung darin bleibt. Läuft gerade ein anderer Auftrag,
+     * gilt dasselbe für die eben angelegte Datei, und ein Hinweis erscheint (Code-Review).
+     */
+    fun save(uri: Uri) {
+        val started = start {
+            val discardable = Backup.discardable(BackupFiles.size(resolver, uri))
+            val text = try {
+                val parts = entries.map { it.part() }
+                val info = BackupInfo(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, Instant.now())
+                withContext(Dispatchers.Default) { Backup.encode(info, parts) }
+                    ?: return@start fail(uri, discardable, BackupProblem.SAVE_TOO_LARGE)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Sicherung nicht erstellt: ${e.javaClass.name}")
+                return@start fail(uri, discardable, BackupProblem.WRITE_FAILED)
+            }
+            if (BackupFiles.write(resolver, uri, text)) {
+                noticeChannel.trySend(BackupNotice.SAVED)
+            } else {
+                fail(uri, discardable, BackupProblem.WRITE_FAILED)
+            }
         }
-        if (BackupFiles.write(resolver, uri, text)) {
-            noticeChannel.trySend(BackupNotice.SAVED)
-        } else {
-            fail(uri, BackupProblem.WRITE_FAILED)
+        if (!started) {
+            scope.launch { if (Backup.discardable(BackupFiles.size(resolver, uri))) BackupFiles.discard(resolver, uri) }
         }
     }
 
     /** Liest die Sicherung [uri] und zeigt die Rückfrage mit Übersicht oder den Grund, warum sie sich nicht einspielen lässt. */
-    fun open(uri: Uri) = start {
-        close()
-        val read = when (val file = BackupFiles.read(resolver, uri)) {
-            BackupFiles.Read.Failed -> null
-            BackupFiles.Read.TooLarge -> BackupRead.Failed(BackupError.TOO_LARGE)
-            is BackupFiles.Read.Bytes -> withContext(Dispatchers.Default) { Backup.decode(file.bytes, sections) }
-        }
-        _dialog.value = when (read) {
-            null -> BackupDialog.Failed(BackupProblem.READ_FAILED)
-            is BackupRead.Failed -> BackupDialog.Failed(problemOf(read.error))
-            is BackupRead.Restorable -> BackupDialog.Confirm(previewOf(entries, read)).also { pending = read }
+    fun open(uri: Uri) {
+        start {
+            close()
+            val read = when (val file = BackupFiles.read(resolver, uri)) {
+                BackupFiles.Read.Failed -> null
+                BackupFiles.Read.TooLarge -> BackupRead.Failed(BackupError.TOO_LARGE)
+                is BackupFiles.Read.Bytes -> withContext(Dispatchers.Default) { Backup.decode(file.bytes, sections) }
+            }
+            _dialog.value = when (read) {
+                null -> BackupDialog.Failed(BackupProblem.READ_FAILED)
+                is BackupRead.Failed -> BackupDialog.Failed(problemOf(read.error))
+                is BackupRead.Restorable -> BackupDialog.Confirm(previewOf(entries, read)).also { pending = read }
+            }
         }
     }
 
@@ -130,13 +143,18 @@ class Backups(
         _dialog.value = null
     }
 
-    private fun start(block: suspend () -> Unit) {
-        if (running?.isActive == true) return
+    /** Startet [block]; läuft schon ein Auftrag, nicht, sondern ein Hinweis erscheint (`false`). */
+    private fun start(block: suspend () -> Unit): Boolean {
+        if (running?.isActive == true) {
+            noticeChannel.trySend(BackupNotice.BUSY)
+            return false
+        }
         running = scope.launch { block() }
+        return true
     }
 
-    private suspend fun fail(uri: Uri, problem: BackupProblem) {
-        BackupFiles.discard(resolver, uri)
+    private suspend fun fail(uri: Uri, discard: Boolean, problem: BackupProblem) {
+        if (discard) BackupFiles.discard(resolver, uri)
         _dialog.value = BackupDialog.Failed(problem)
     }
 

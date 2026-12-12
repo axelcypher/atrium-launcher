@@ -191,6 +191,7 @@
     <string name="backup_replaces">Die jetzige Einrichtung wird dabei ersetzt.</string>
     <string name="backup_saved">Sicherung gespeichert</string>
     <string name="backup_restored">Einrichtung wiederhergestellt</string>
+    <string name="backup_busy">Sichern oder Wiederherstellen läuft noch, bitte gleich noch einmal</string>
     <string name="backup_save_failed">Sichern nicht möglich</string>
     <string name="backup_restore_failed">Wiederherstellen nicht möglich</string>
     <string name="backup_error_write">Die Datei lässt sich nicht schreiben.</string>

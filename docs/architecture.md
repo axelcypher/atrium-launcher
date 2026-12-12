@@ -84,8 +84,8 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   unlesbare Werte leer); das erste Schreiben ersetzt sie (`write` schreibt `slots` und entfernt die alten Einträge in
   einem `apply`). Für die Sicherung (Schritt 13): `HomeSlotsJson.encode(slots)` liefert den gespeicherten Text,
   `HomeSlotsJson.decode(text)` nimmt ihn an (`null`, wenn er unlesbar ist), `HomeStore.read`/`write` lesen und
-  schreiben `HomeSlots`; Verknüpfungen aus einer Sicherung sind auf einem anderen Gerät nicht angeheftet und sehen leer
-  aus. Gelesen wird beim Start im Hintergrund, geschrieben auf dem Main-Thread mit `apply` (wie `MenuLayoutStore`), bei
+  schreiben `HomeSlots`; Verknüpfungen aus einer Sicherung heftet das ViewModel beim Einspielen an (Abschnitt
+  „Sicherung“, Punkt „Abschnitte“). Gelesen wird beim Start im Hintergrund, geschrieben auf dem Main-Thread mit `apply` (wie `MenuLayoutStore`), bei
   jeder Änderung alle Plätze. Bis gelesen ist, ändert das ViewModel keinen Platz; bis Plätze, App-Liste und
   angeheftete Verknüpfungen zum ersten Mal geladen sind (`home` ist `null`), zeigt die Startseite keine Plätze, damit
   nach einem Kaltstart nicht kurz das „+“ leerer Plätze erscheint. Von der System-Sicherung ausgenommen
@@ -95,8 +95,9 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   Atrium sie angeheftet hält (`LauncherApps.pinShortcuts`). Sie kommt aus dem Popup einer App (Punkt „Ziehen“ und
   Abschnitt „App-Menü“) oder aus der Anfrage einer anderen App (Punkt „Anfragen anderer Apps“). Aus dem Popup heftet
   das ViewModel sie im Hintergrund selbst an; `pinShortcuts` ersetzt alle angehefteten Kennungen des Pakets, deshalb
-  liest `AppShortcuts.pin` die schon angehefteten (`FLAG_MATCH_PINNED`) und gibt sie mit (`core.ShortcutPins`). Lehnt
-  das System ab, wird jeder Platz mit ihr wieder leer und ein Toast meldet „Die Verknüpfung lässt sich gerade nicht auf
+  liest `AppShortcuts.pin` die schon angehefteten (`FLAG_MATCH_PINNED`) und gibt sie mit (`core.ShortcutPins`).
+  Unbekannte Pakete und Kennungen übergeht das System ohne Fehler, deshalb liest `pin` danach nach, ob sie angeheftet
+  und aktiv ist (Code-Review). Lehnt das System ab oder ist sie danach nicht angeheftet, wird jeder Platz mit ihr wieder leer und ein Toast meldet „Die Verknüpfung lässt sich gerade nicht auf
   die Startseite legen“ (`notices`, von `MainActivity` gezeigt, solange sie zu sehen ist). Liegt eine Verknüpfung nach
   einer Änderung auf keinem Platz mehr (`HomeSlots.droppedShortcuts`: „Vom Platz entfernen“, ersetzt; Verschieben und
   Tauschen verlieren keine), heftet `AppShortcuts.unpin` sie ab, die übrigen Kennungen des Pakets bleiben; liegt sie
@@ -1032,6 +1033,13 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   verweisen aus `home` auf ihre Ordner, beide werden unverändert gesetzt und erst nach allen Abschnitten abgeglichen,
   `Backups.afterRestore`, Abschnitt „Ordner“), eigene Namen und Symbole (`app_overrides`), Layout des App-Menüs
   (`menu_layout`), Hintergrund des App-Menüs (`menu_backdrop`), Kalender-Optionen (`calendar`), Gesten (`gestures`).
+  Die Plätze setzt `LauncherViewModel.restoreSlots` über `commitHome` wie jede Änderung (Code-Review): Verknüpfungen, die
+  danach auf keinem Platz mehr liegen, heftet Atrium ab; die, die vorher auf keinem Platz lagen, heftet es an (`pinLater`,
+  Abschnitt „Startseite“, Punkt „Verknüpfungen“), sonst fände das Lesen sie nie. Was sich nicht anheften lässt (App
+  fehlt, Verknüpfung unbekannt oder deaktiviert, Profil weg oder pausiert, Atrium nicht Standard-Startbildschirm), wird
+  wie beim Ablegen aus dem Popup leer, mit einem Hinweis für alle zusammen. Entscheidung: lieber ein sichtbar leerer
+  Platz als ein Verweis, der nie angeheftet wird und dauerhaft leer aussieht; kommt die App später, legt man die
+  Verknüpfung neu ab.
   Nicht dabei, weil gerätebezogen oder nur im Speicher: ob nach der Kalender-Berechtigung gefragt wurde, offene Bereiche
   im Akkordeon, Zustand des Auto-Updates, das in Atrium gewählte Hintergrundbild und seine Kopie (Schritt 21: ein Bild,
   kein Wert; es liegt beim System und in `noBackupFilesDir`, auf einem anderen Gerät wählt man es neu).
@@ -1064,8 +1072,11 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
 - **Ablauf** (`backup.Backups`, im ViewModel `backups`; Datei in `backup.BackupFiles` auf `Dispatchers.IO`, Format auf
   `Dispatchers.Default`): „Sichern …“ öffnet `ACTION_CREATE_DOCUMENT` (`application/json`, Vorschlag
   `atrium-JJJJ-MM-TT.json`); Atrium sammelt den Zustand aller Abschnitte, schreibt ihn (Modus `wt`, sonst `w`) und meldet
-  „Sicherung gespeichert“. Scheitert es oder würde die Datei größer als 1 MiB, entfernt es die eben angelegte Datei
-  (soweit der Anbieter löscht) und zeigt „Sichern nicht möglich“ mit Grund. „Wiederherstellen …“ öffnet
+  „Sicherung gespeichert“. Scheitert es oder würde die Datei größer als 1 MiB, zeigt es „Sichern nicht möglich“ mit
+  Grund und entfernt die Datei (soweit der Anbieter löscht), aber nur, wenn sie vor dem Schreiben leer war
+  (`BackupFiles.size`: `COLUMN_SIZE`, sonst ob sich ein Byte lesen lässt; Regel `Backup.discardable` in `core`, dort
+  getestet; Code-Review): Manche Anbieter geben bei einem schon vorhandenen Namen die bestehende Datei zurück, eine
+  ältere Sicherung darin bleibt so; lässt sich die Größe nicht feststellen, bleibt die Datei ebenfalls. „Wiederherstellen …“ öffnet
   `ACTION_OPEN_DOCUMENT` (JSON, dazu Text und `application/octet-stream`, weil manche Anbieter `.json` nicht erkennen),
   liest die Datei ganz und zeigt die Rückfrage „Einrichtung wiederherstellen?“ mit Übersicht: Zeitpunkt (Zeitzone und
   Sprache des Geräts) und App-Version, Inhalt („9 Bereiche, 2 versteckte Apps, 11 Plätze, 4 eigene Namen, …“), was nicht
@@ -1077,10 +1088,13 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   gelten sofort ohne Neustart, und jeder Store speichert wie sonst. Wirft ein Abschnitt dabei, setzt `applyAll` ihn und
   die schon gesetzten auf den gemerkten Stand zurück und „Wiederherstellen nicht möglich“ erscheint, ohne Absturz
   (Review 13 R3). Vorbereiten, Setzen mit Zurücksetzen, Übersicht (`previewOf`) und Lesen mit Grenze sind in
-  `app/src/test` getestet (`BackupFlowTest`); Sperre gegen doppelte Aufträge und Entfernen der halben Datei brauchen
+  `app/src/test` getestet (`BackupFlowTest`); Sperre gegen doppelte Aufträge, Messen und Entfernen der Datei brauchen
   Android und sind nur am Code geprüft (wie 01 R7). „Einrichtung wiederhergestellt“ meldet das Ende (Meldungen über einen Kanal, gezeigt erst,
   wenn Atrium nach der Dateiauswahl wieder zu sehen ist). „Abbrechen“, Zurück und die Home-Taste (`goHome`) schließen
-  die Rückfrage ohne Änderung; ein zweiter Auftrag, während einer läuft, wird ignoriert.
+  die Rückfrage ohne Änderung. Ein zweiter Auftrag, während einer läuft, kommt nicht dran: Ein Toast meldet „Sichern
+  oder Wiederherstellen läuft noch, bitte gleich noch einmal“ (`BackupNotice.BUSY`), und beim Sichern wird die eben
+  angelegte Datei entfernt, wenn sie leer ist (dieselbe Regel wie oben), damit sie nicht später als fremde Datei
+  auftaucht (Code-Review).
 - **Grenzen:** Jeder Store speichert wie sonst (SharedPreferences mit `apply`, `areas.json` über den Sammler), nicht in
   einem gemeinsamen Schritt: Endet der Prozess genau in diesen Millisekunden, kann ein Teil fehlen; die Sicherung lässt
   sich dann erneut einspielen.
