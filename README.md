@@ -27,8 +27,8 @@ Ablauf: [docs/releasing.md](docs/releasing.md)).
 
 ## Arbeitsweise
 
-- Feature-PRs nach `dev`, `main` bekommt nur PRs aus `dev`, Release nur per Tag (`CHANGELOG.md`
-  vorher ergänzen).
+- Feature-PRs nach `dev`, `main` bekommt nur PRs aus `dev`. Das Release ist der Merge nach `main`
+  mit neuer `VERSION`, Tag und GitHub-Release legt die CI an (`CHANGELOG.md` vorher ergänzen).
 - CI: `.github/workflows/ci.yml` ruft den Gruppen-Workflow `android.yml@v1` aus
   axelcypher/ci-workflows auf; nichts davon hier nachbauen.
 - Einrichtung wie für jede Android-App der Gruppe: Repo nach `template-android`,
