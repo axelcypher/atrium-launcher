@@ -1,6 +1,6 @@
 # 07 – Benachrichtigungspunkte und Musik
 
-Status: in Arbeit
+Status: bestanden (Review 9.15, Versuch 1)
 Abhängig von: 02 (Symbole), 04 (Layouts), 05 (Startseite)
 Komplexität: komplex
 
@@ -49,7 +49,7 @@ Entwürfen (heute ein Musik-Widget in Nova). Beides kommt aus dem Benachrichtigu
 - Ein Punkt hängt an allen Einträgen desselben Pakets im selben Profil (`AppKey.packageName`, `AppKey.userSerial`),
   im App-Menü (alle vier Layouts und die Suchtreffer) und auf der Startseite (Schnellzugriffe und Dock). Die Knöpfe
   der Leiste in 4c bekommen keinen Punkt.
-- **Aussehen** (gefragt am 11.12.2026, bis zur Antwort so): weißer Punkt ohne Zahl, oben rechts am Symbol, Durchmesser
+- **Aussehen** (vom Auftraggeber bestätigt am 12.12.2026): weißer Punkt ohne Zahl, oben rechts am Symbol, Durchmesser
   22 % der Symbolgröße, mit 1.5 dp Rand in Schwarz 60 %, damit er auf weißen Symbolen und hellem Hintergrund lesbar
   bleibt. Pausierte Apps (Arbeitsprofil) zeigen den Punkt mit derselben Abdunklung wie ihr Symbol.
 - Bedienungshilfen: Zustand „neue Benachrichtigungen“ an der App bzw. am Platz (zusätzlich zu „pausiert“).
@@ -84,7 +84,7 @@ Entwürfen (heute ein Musik-Widget in Nova). Beides kommt aus dem Benachrichtigu
 - Doku: `docs/architecture.md` (neuer Abschnitt „Benachrichtigungen und Musik“, Berechtigungen, Datenschutz),
   `docs/design.md` (Punkt, Karte), `docs/plan.md` (Status, Annahmen), `CHANGELOG.md` (*Unreleased*).
 - **Nicht dazu:** Inhalt von Benachrichtigungen anzeigen, Benachrichtigungen schließen oder beantworten, eine Zahl im
-  Punkt (Entscheidung offen, siehe oben), Vor/Zurück-Knöpfe, ein Musik-Feld auf der Startseite, Internet.
+  Punkt (entschieden: ohne Zahl), Vor/Zurück-Knöpfe, ein Musik-Feld auf der Startseite, Internet.
 
 ## Annahmen (in `docs/plan.md` vermerken)
 

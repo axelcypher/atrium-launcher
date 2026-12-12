@@ -59,7 +59,7 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 
 | Element | Wert |
 | --- | --- |
-| Benachrichtigungspunkt | weiß, ohne Zahl, oben rechts am Symbol; Durchmesser 22 % der Symbolgröße (40 → 8.8, 28 → 6.2, Dock 30 → 6.6), außen 1.5 Rand in Schwarz 60 %; der Rand liegt in der Ecke des Symbols |
+| Benachrichtigungspunkt | weiß, ohne Zahl, oben rechts am Symbol; Durchmesser 22 % der Symbolgröße (40 → 8.8, 28 → 6.2, Dock 30 → 6.6, Schnellzugriffe 32 → 7.0), außen 1.5 Rand in Schwarz 60 %; der Rand liegt in der Ecke des Symbols |
 | Punkt einer pausierten App | in derselben Abdunklung wie ihr Symbol (40 % deckend) |
 | Musik-Karte | 56 hoch (Mindesthöhe, wächst mit großer Schrift), Ecken 16, Fläche `#262626` 92 %, Rand 1 Weiß 12 %; innen 8 links, 6 rechts, oben und unten |
 | Cover | 40 × 40, Ecken 10, mittig zugeschnitten; ohne Cover Fläche `#3B3B3B` mit „♪“ (18 sp, `#F2F2F2`) |
@@ -68,7 +68,7 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 | Lage in 1b, 1c | fest unter dem Suchfeld: 16 links und rechts, 10 unter dem Suchfeld, 12 bis zur Liste |
 | Lage in 4c | oben im Inhaltsbereich: 16 links und rechts, 8 oben; darunter der Name des Bereichs wie bisher (8 Abstand) |
 
-- **Punkte** (Aussehen beim Auftraggeber nachgefragt am 11.12.2026, bis zur Antwort so): an allen Einträgen desselben
+- **Punkte** (Aussehen vom Auftraggeber bestätigt am 12.12.2026: weißer Punkt ohne Zahl): an allen Einträgen desselben
   Pakets im selben Profil, im App-Menü (alle vier Layouts und die Suchtreffer) und auf der Startseite (Schnellzugriffe und
   Dock); die Knöpfe der Leiste in 4c, „Versteckte Apps“ und die Auswahl-Liste „App wählen …“ haben keine. Der Punkt
   liegt auch auf dem Kürzel und auf der noch leeren Fläche eines ladenden Symbols. Für Bedienungshilfen heißt der Zustand

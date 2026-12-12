@@ -46,7 +46,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 - Benachrichtigungs-Zugriff nur über den Eintrag „Benachrichtigungen freigeben“ im Startmenü, kein Hinweis im App-Menü.
 - Zeigt das System „Eingeschränkte Einstellung“ (bei Apps, die nicht aus einem Store kommen), lässt der Nutzer sie zuerst
   in der App-Info von Atrium zu ([architecture.md](architecture.md), „Benachrichtigungen und Musik“).
-- Benachrichtigungspunkt (gefragt am 11.12.2026, bis zur Antwort so): weiß ohne Zahl, oben rechts am Symbol, 22 % der
+- Benachrichtigungspunkt (vom Auftraggeber bestätigt am 12.12.2026): weiß ohne Zahl, oben rechts am Symbol, 22 % der
   Symbolgröße, Rand 1.5 dp in Schwarz 60 %; pausierte Apps zeigen ihn gedämpft wie ihr Symbol.
 - Was der Entwurf für Punkt und Musik-Karte offenlässt, steht in [design.md](design.md) („Punkte und Musik-Karte“):
   Rand des Punkts außen um die weiße Fläche, Innenabstände der Karte, „(Ohne Titel)“ bei fehlendem Titel; die App der
@@ -62,7 +62,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 04 | [Layouts des App-Menüs](steps/04-layouts.md) | 1b, 1c, 4c links und 4c rechts, Auswahl im Startmenü (später Einstellungen) | 02, 03 | bestanden (9.2) |
 | 05 | [Startseite](steps/05-startseite.md) | Datum und Uhrzeit in Hiragana (Logik in `core`), Schnellzugriffe, Dock 2 × 5, einstellbare Apps; Datumswechsel auch bei sichtbarem Startbildschirm (dann auch Tag der Kalendersymbole, bisher nur in `onStart`) | 02 | bestanden (9.2) |
 | 06 | [Kalender-Listen](steps/06-kalender.md) | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender über „sichtbar“ im Kalender des Geräts, Aktualisierung bei Änderungen | 05 | bestanden (8.85) |
-| 07 | [Benachrichtigungspunkte und Musik](steps/07-punkte-und-musik.md) | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04, 05 | in Arbeit |
+| 07 | [Benachrichtigungspunkte und Musik](steps/07-punkte-und-musik.md) | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04, 05 | bestanden (9.15) |
 | 08 | Einstellungen und Sicherung | Einstellungsseite, Sichern und Wiederherstellen als Datei | 03, 04, 05 | offen |
 | 09 | Erstes Release und Installation | Release 0.1.0, Installation auf dem Handy, Updates | 01–08 | offen |
 | 10 | ~~Import aus Nova~~ | entfällt: Bereiche richtet der Auftraggeber von Hand ein (Entscheidung vom 11.12.2026) | – | entfällt |

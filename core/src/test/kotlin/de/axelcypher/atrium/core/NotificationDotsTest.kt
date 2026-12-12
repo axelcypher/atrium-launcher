@@ -27,12 +27,12 @@ class NotificationDotsTest {
 
     @Test
     fun `gewoehnliche Benachrichtigung zaehlt`() {
-        assertTrue(NotificationDots.counts(info()))
+        assertTrue(NotificationDots.isCounted(info()))
     }
 
     @Test
     fun `ohne Erlaubnis fuer Punkte zaehlt nichts`() {
-        assertFalse(NotificationDots.counts(info(canShowBadge = false)))
+        assertFalse(NotificationDots.isCounted(info(canShowBadge = false)))
     }
 
     @Test
@@ -43,15 +43,15 @@ class NotificationDotsTest {
 
     @Test
     fun `ohne Titel und Text zaehlt nichts`() {
-        assertFalse(NotificationDots.counts(info(hasContent = false)))
+        assertFalse(NotificationDots.isCounted(info(hasContent = false)))
     }
 
     @Test
     fun `dauerhaft im Standard-Kanal zaehlt nicht, sonst schon`() {
-        assertFalse(NotificationDots.counts(info(ongoing = true, defaultChannel = true)))
+        assertFalse(NotificationDots.isCounted(info(ongoing = true, defaultChannel = true)))
         // Dauerhaft in einem eigenen Kanal (z. B. laufende Wiedergabe) oder nicht dauerhaft im Standard-Kanal: zählt.
-        assertTrue(NotificationDots.counts(info(ongoing = true, defaultChannel = false)))
-        assertTrue(NotificationDots.counts(info(ongoing = false, defaultChannel = true)))
+        assertTrue(NotificationDots.isCounted(info(ongoing = true, defaultChannel = false)))
+        assertTrue(NotificationDots.isCounted(info(ongoing = false, defaultChannel = true)))
     }
 
     @Test

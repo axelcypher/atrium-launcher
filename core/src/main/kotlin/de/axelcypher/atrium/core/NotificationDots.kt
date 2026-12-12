@@ -45,14 +45,14 @@ public data class NotificationDots(val counts: Map<DotKey, Int>) {
          * Gruppen-Zusammenfassung, hat Titel oder Text und ist nicht dauerhaft im Standard-Kanal (dort landen bei alten
          * Apps auch laufende Dienste, die nie einen Punkt bekommen sollen).
          */
-        public fun counts(info: NotificationInfo): Boolean =
+        public fun isCounted(info: NotificationInfo): Boolean =
             info.canShowBadge && !info.groupSummary && info.hasContent && !(info.ongoing && info.defaultChannel)
 
-        /** Zählt [notifications] je Paket und Profil; was nicht zählt ([counts]), fehlt. */
+        /** Zählt [notifications] je Paket und Profil; was nicht zählt ([isCounted]), fehlt. */
         public fun of(notifications: Iterable<NotificationInfo>): NotificationDots {
             val counts = HashMap<DotKey, Int>()
             for (info in notifications) {
-                if (!counts(info)) continue
+                if (!isCounted(info)) continue
                 val key = DotKey(info.packageName, info.userSerial)
                 counts[key] = (counts[key] ?: 0) + 1
             }

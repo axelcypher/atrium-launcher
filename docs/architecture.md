@@ -164,13 +164,17 @@ verschickt nichts davon.
   (`NotificationChannel.DEFAULT_CHANNEL_ID`) steht, wie im Launcher von AOSP. Fehlt das Ranking einer Benachrichtigung,
   zählt sie nicht. Ein Punkt hängt an allen Einträgen desselben Pakets im selben Profil (`hasDot(AppKey)` über
   `packageName` und `userSerial`). Die Zahl kennt `core`, gezeigt wird sie nicht.
-- **Dienst:** Bei `onListenerConnected` liest er alle aktiven Benachrichtigungen (`activeNotifications`,
-  `currentRanking`), danach bei `onNotificationPosted`, `onNotificationRemoved` und `onNotificationRankingUpdate` neu,
-  im Hintergrund (`Dispatchers.Default`); ein Kanal mit `CONFLATED` macht aus vielen Meldungen kurz hintereinander
-  höchstens ein weiteres Lesen. Die Profilnummer ist wie bei den Apps `UserManager.getSerialNumberForUser`
-  (Benachrichtigungen des Arbeitsprofils kommen beim Dienst des Hauptprofils mit an). Eine Benachrichtigung mit
-  unlesbaren Extras zählt nicht; scheitert das Lesen ganz, bleiben die vorigen Punkte und nur die Klasse der Ausnahme
-  wird geloggt. Bei `onListenerDisconnected` (und `onDestroy`) sind alle Punkte weg.
+- **Dienst:** Bei `onListenerConnected` liest er einmal alle aktiven Benachrichtigungen (`activeNotifications`,
+  `currentRanking`), danach führt er nur nach: `onNotificationPosted` ersetzt den Eintrag ihres Schlüssels,
+  `onNotificationRemoved` nimmt ihn weg, die mitgelieferte bzw. neue Einstufung (`RankingMap`,
+  `onNotificationRankingUpdate`) gilt für alle. So liest er nicht bei jeder Meldung alle Benachrichtigungen samt Bildern
+  neu (Fortschrittsanzeigen melden sich oft). Je Schlüssel bleibt nur Paket, Profil, Gruppen-Zusammenfassung, dauerhaft
+  und „hat Titel oder Text“, nie Titel oder Text selbst. Die Meldungen gehen der Reihe nach über einen Kanal an eine
+  Coroutine im Hintergrund (`Dispatchers.Default`); scheitert das erste Lesen, liest die nächste Meldung alles. Die
+  Profilnummer ist wie bei den Apps `UserManager.getSerialNumberForUser` (Benachrichtigungen des Arbeitsprofils kommen
+  beim Dienst des Hauptprofils mit an). Eine Benachrichtigung mit unlesbaren Extras zählt nicht; scheitert eine
+  Meldung ganz, bleiben die vorigen Punkte und nur die Klasse der Ausnahme wird geloggt. Bei `onListenerDisconnected`
+  (und `onDestroy`) sind alle Punkte weg.
 - **Weitergabe** (`notifications.NotificationHub`): prozessweites Objekt mit einem `StateFlow<NotificationDots>`, das
   nur Paket, Profil und Anzahl enthält. Jede Verbindung des Dienstes bekommt eine Nummer; ein Ergebnis, das beim Trennen
   noch gerechnet wurde, gehört zur alten Nummer und fällt weg. Das ViewModel verbindet es mit dem Zugriff (`dots`).
@@ -180,6 +184,8 @@ verschickt nichts davon.
   Abdunklung wie das Symbol. Bedienungshilfen nennen den Zustand „neue Benachrichtigungen“ an der App bzw. am Platz,
   zusätzlich zu „pausiert“.
 - **Musik-Karte, Quelle** (`media.MediaSource`): `MediaSessionManager.getActiveSessions` mit der Komponente des Dienstes.
+  Das liefert nur die Sitzungen des Hauptprofils: Eine Musik-App im Arbeits- oder Klon-Profil bekommt keine Karte (ihre
+  Benachrichtigungen aber Punkte).
   `OnActiveSessionsChangedListener` und je Sitzung ein `MediaController.Callback` (Metadaten, Wiedergabe, Ende der
   Sitzung) sind nur zwischen `onStart` und `onStop` angemeldet (wie `calendar.CalendarSource`) und nur mit Zugriff; beim
   Start liest die Quelle einmal. Metadaten und Wiedergabe merkt sie sich aus den Rückrufen, statt sie bei jeder Meldung neu
