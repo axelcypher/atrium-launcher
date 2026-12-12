@@ -119,12 +119,12 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 10 | ~~Import aus Nova~~ | entfällt: Bereiche richtet der Auftraggeber von Hand ein (Entscheidung vom 11.12.2026) | – | entfällt |
 | 11 | [Auto-Update](steps/11-auto-update.md) | Update aus den Releases des eigenen Repos (Standard aller Latinum-Apps, Vorgabe vom 12.12.2026): `releases/latest`, Prüfung von Größe, SHA-256, Paket, Versionscode und Signatur, Installation über `PackageInstaller`, Eintrag im Startmenü; einzige Nutzung des Internets | 01, 09 | bestanden (9.0) |
 | 12 | [Startseite nachbessern](steps/12-startseite-nachbessern.md) | Rückmeldung vom 12.12.2026: Kalender-Listen unten über dem Dock, Dock-Symbole 44 dp, Symbole per Ziehen verschieben, Tippen auf die Uhr öffnet die Uhr-App | 05, 06 | bestanden (9.0) |
-| 13 | Sicherung | Sichern und Wiederherstellen der Einstellungen als Datei (aus 08 ausgelagert) | 08 | offen |
+| 13 | [Sicherung](steps/13-sicherung.md) | Sichern und Wiederherstellen der ganzen Einrichtung als Datei (aus 08 ausgelagert), erweiterbar je Store | 08 | in Arbeit |
 | 14 | [Bereiche verwalten](steps/14-bereiche-verwalten.md) | Reihenfolge (auch „Geschäftlich“), umbenennen, löschen, Symbol je Bereich aus Whicons oder einer App; in den Einstellungen und per langem Drücken im App-Menü | 03, 04, 08 | bestanden (9.0) |
 | 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | bestanden (9.0) |
 | 16 | [Langes Drücken auf Apps](steps/16-app-langdruck.md) | Menü wie in Nova: Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, auf die Startseite legen (Menü und Ziehen), dasselbe Menü auf der Startseite | 12, 14 | bestanden (8.9) |
-| 17 | Angeheftete Verknüpfungen | Verknüpfungen, die andere Apps anheften (`ACTION_CONFIRM_PIN_SHORTCUT`), auf Plätze der Startseite | 16 | offen |
-| 18 | Ordner | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 14, 16 | offen |
+| 17 | [Verknüpfungen auf der Startseite](steps/17-angeheftete-verknuepfungen.md) | Verknüpfungen, die andere Apps anheften (`CONFIRM_PIN_SHORTCUT`), und aus dem Popup auf Plätze der Startseite; Plätze tragen `HomeItem` | 16 | in Arbeit |
+| 18 | [Ordner](steps/18-ordner.md) | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 13, 14, 16, 17 | offen |
 | 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | bestanden (8.9) |
 | 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | bestanden (9.0) |
 
