@@ -797,8 +797,8 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
   aus Schritt 20), Pull-to-close, versteckte Apps,
   Hinweise „Arbeit“ und „Klon“, gedämpfte Apps eines pausierten Profils und Benachrichtigungspunkte gelten in jedem
   Layout; die Bereiche (auch „Geschäftlich“, ohne Eingriff zuletzt) stehen überall in ihrer Reihenfolge, eine Änderung
-  gilt sofort in allen Layouts. Die Musik-Karte steht je nach Layout unter dem Suchfeld oder über dem
-  ersten Bereich (Abschnitt „Benachrichtigungen und Musik“).
+  gilt sofort in allen Layouts. Die Musik-Karte steht je nach Layout unter dem Suchfeld oder (Leiste) über
+  dem Namen jedes gewählten Bereichs (Abschnitt „Benachrichtigungen und Musik“).
 - **Bereiche bearbeiten** (Schritt 14): Langes Drücken auf die Kopfzeile eines Bereichs (Akkordeon) bzw. seinen Knopf
   (Leiste) öffnet dort ein Menü (`ui.AreaMenuItems`, dasselbe wie in den Einstellungen): „Umbenennen …“ (Dialog wie
   „Neuer Bereich“, Name vorbelegt mit dem Cursor am Ende, `ui.AreaNameDialog`), „Symbol …“ (Symbol-Auswahl, Abschnitt „Symbole“), „Symbol
