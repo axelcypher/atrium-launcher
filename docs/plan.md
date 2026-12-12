@@ -64,7 +64,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 06 | [Kalender-Listen](steps/06-kalender.md) | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender über „sichtbar“ im Kalender des Geräts, Aktualisierung bei Änderungen | 05 | bestanden (8.85) |
 | 07 | [Benachrichtigungspunkte und Musik](steps/07-punkte-und-musik.md) | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04, 05 | bestanden (9.15) |
 | 08 | Einstellungen und Sicherung | Einstellungsseite, Sichern und Wiederherstellen als Datei | 03, 04, 05 | offen |
-| 09 | Erstes Release und Installation | Release 0.1.0, Installation auf dem Handy, Updates | 01–08 | offen |
+| 09 | Erstes Release und Installation | Release 0.1.0 (auf Wunsch des Auftraggebers am 12.12.2026 vorgezogen, Stand 01–07), Installation auf dem Handy, Updates | 01–08 | offen |
 | 10 | ~~Import aus Nova~~ | entfällt: Bereiche richtet der Auftraggeber von Hand ein (Entscheidung vom 11.12.2026) | – | entfällt |
 
 04 und 05 können parallel laufen; jeder ändert nur seine eigenen Dateien. Der Import aus Nova
