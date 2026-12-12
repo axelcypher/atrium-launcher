@@ -1,6 +1,6 @@
 # 16 – Langes Drücken auf Apps
 
-Status: Review
+Status: bestanden (Review 8.9, Versuch 1)
 Abhängig von: 12 (Startseite, Ziehen), 14 (Bereiche verwalten)
 Komplexität: komplex
 
@@ -56,6 +56,23 @@ Umbenennen und eigenes Symbol je App macht Schritt 20 (läuft parallel, ergänzt
 Nicht dazu: Umbenennen und eigenes Symbol (Schritt 20), Verknüpfungen als eigene Plätze auf der Startseite und
 angeheftete Verknüpfungen anderer Apps (Schritt 17), Ordner (Schritt 18). Verknüpfungen enthalten oft persönliche
 Namen (Kontakte, Chats): nie speichern, loggen oder in Tests mit echten Daten verwenden.
+
+## Nachtrag nach Review 1 (12.12.2026)
+
+Bestanden mit 8.9 ([Bericht](../reviews/16-app-langdruck-attempt-1.md)); die Befunde sind danach behoben:
+
+- R1: Beim Ziehen aus dem App-Menü nimmt das ausgeblendete Menü außer dem ziehenden Finger keine Berührung an
+  (`blockWhileHidden`, `SlotDragState.blocksMenuTouch`), ist für Bedienungshilfen verborgen und öffnet kein zweites
+  Popup. Nach dem Ablegen verschwindet es ohne Animation statt die Startseite unsichtbar zu verdecken; wird es vorher
+  wieder geöffnet, ist es zu sehen (`menuOpened`).
+- R2: `PopupPlacement` rechnet mit der in den Bereich geklemmten App; das Popup ist nie höher als der Bereich.
+- R3: KDoc von `startPlacing` und der Verknüpfungszeile sowie docs/design.md richtiggestellt.
+- R4: `SlotDragState` ist generisch und ohne Android getestet (`SlotDragStateTest`), ebenso die Sperren von
+  `HomeDragActions` (`HomeDragActionsTest`). Ohne Tests bleiben `AppHold`, die Wächter im `LauncherViewModel`,
+  `popupShortcuts` und `AppShortcuts` (brauchen `InstalledApp` bzw. Android, wie 01 R7).
+- R5: Prüfpunkt am Gerät (TalkBack-Fokus beim Öffnen), in docs/architecture.md vermerkt.
+- R6: Ändert sich die Fläche bei offenem Popup (Drehen, Tastatur), schließt es. Die Lage bleibt als Compose-`Rect` im
+  Zustand des ViewModels.
 
 ## Akzeptanzkriterien
 

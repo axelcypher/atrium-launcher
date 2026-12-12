@@ -25,9 +25,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +39,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.dismiss
@@ -43,6 +49,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.AppShortcut
@@ -66,7 +73,8 @@ private val POPUP_SHAPE = RoundedCornerShape(20.dp)
  * der sicheren Fläche ([PopupPlacement]); ist es zu hoch, scrollt es. Von oben nach unten die Verknüpfungen
  * ([shortcuts], Tippen startet sie über [onShortcut] mit der Lage der Zeile), eine Linie und die Einträge aus [items].
  *
- * Eine Berührung daneben schließt es ([onDismiss], nur solange es [open] ist) und erreicht nichts darunter. Für
+ * Eine Berührung daneben schließt es ([onDismiss], nur solange es [open] ist) und erreicht nichts darunter, ebenso eine
+ * neue Fläche (Drehen, Tastatur, Fenstergröße): Die App läge dann woanders als [anchor]. Für
  * Bedienungshilfen ist es ein eigener Bereich mit dem Titel [title] (Name der App): Beim Öffnen wird er vorgelesen, der
  * erste Halt nennt ihn, „Schließen“ schließt es; die Ebenen darunter blendet `LauncherScreen` so lange aus.
  */
@@ -83,7 +91,28 @@ internal fun AppPopupLayer(
     val dismiss by rememberUpdatedState(onDismiss)
     val closeLabel = stringResource(R.string.home_menu_close)
     val insets = WindowInsets.safeDrawing
-    Box(Modifier.fillMaxSize()) {
+    // Fläche, in der das Popup steht (Größe der Ebene ohne die Ränder der sicheren Fläche). Ändert sie sich, solange es
+    // offen ist, schließt es: Die Lage der App ist von vorher.
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val area = PopupPlacement.Box(
+        left = insets.getLeft(density, direction),
+        top = insets.getTop(density),
+        right = size.width - insets.getRight(density, direction),
+        bottom = size.height - insets.getBottom(density),
+    )
+    val openedIn = remember { OpenedIn() }
+    SideEffect {
+        val first = openedIn.area
+        when {
+            !open -> openedIn.area = null
+            size == IntSize.Zero -> Unit
+            first == null -> openedIn.area = area
+            first != area -> dismiss()
+        }
+    }
+    Box(Modifier.fillMaxSize().onSizeChanged { size = it }) {
         // Hinter dem Popup: nimmt jede Berührung daneben und schließt. Die Ebenen darunter bekommen sie nicht.
         if (open) {
             Box(
@@ -154,9 +183,13 @@ internal fun AppPopupLayer(
     }
 }
 
+/** Fläche, in der das offene Popup erschien ([AppPopupLayer]); gemerkt ohne neu zu zeichnen. */
+private class OpenedIn(var area: PopupPlacement.Box? = null)
+
 /**
- * Eine Verknüpfung im Popup: weißes Symbol (24, beim Laden leer) und Name in einer Zeile, mindestens 48 hoch, Text wie
- * die Einträge darunter. Tippen startet sie mit der Lage der Zeile auf dem Bildschirm.
+ * Eine Verknüpfung im Popup: weißes Symbol (24; leer, wenn die Verknüpfung keins hat) und Name in einer Zeile,
+ * mindestens 48 hoch, Text wie die Einträge darunter. Symbol und Name kommen zusammen an. Tippen startet sie mit der Lage
+ * der Zeile auf dem Bildschirm.
  */
 @Composable
 private fun ShortcutRow(shortcut: AppShortcut, onStart: (AppShortcut, android.graphics.Rect?) -> Unit) {

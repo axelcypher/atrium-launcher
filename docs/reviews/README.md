@@ -49,6 +49,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 14-bereiche-verwalten | 1 | 9.0 | bestanden | [14-bereiche-verwalten-attempt-1.md](14-bereiche-verwalten-attempt-1.md) |
 | 15-menue-hintergrund | 1 | 8.4 | durchgefallen | [15-menue-hintergrund-attempt-1.md](15-menue-hintergrund-attempt-1.md) |
 | 15-menue-hintergrund | 2 | 9.0 | bestanden | [15-menue-hintergrund-attempt-2.md](15-menue-hintergrund-attempt-2.md) |
+| 16-app-langdruck | 1 | 8.9 | bestanden | [16-app-langdruck-attempt-1.md](16-app-langdruck-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -121,3 +122,14 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   Nachtrag in der Schritt-Datei festgehalten (Startseite wird auch ohne Fensterunschärfe verwischt, neuer Hinweistext).
   Am Gerät zu prüfen: Prüfpunkte 0–7 in `docs/architecture.md` („Hintergrund des App-Menüs“). Review-Tests in
   `core/src/test` (`MenuBackdropReviewTest`) und `app/src/test` (`BackdropScrimReviewTest`, `MenuBlurAnimationReviewTest`).
+- 16-app-langdruck: R4 teilweise offen (`SlotDragState` ist jetzt generisch und in `app/src/test` getestet,
+  `SlotDragStateTest`, ebenso die Sperren von `HomeDragActions`, `HomeDragActionsTest`; `AppHold` mit der Reihenfolge
+  Ende vor Ablage, `HomeDragActions.placeApp`/`openAppPopup`, die Wächter von `openAppPopup`/`startPlacing`/`placeApp` im
+  `LauncherViewModel`, `popupShortcuts` und `AppShortcuts` bleiben ohne Tests, weil sie `InstalledApp` bzw. Android
+  brauchen, wie 01 R7). R5 offen als Prüfpunkt am Gerät (wohin der TalkBack-Fokus nach „Menü öffnen“ springt, in
+  `docs/architecture.md` vermerkt). R6 teilweise: Ändert sich die Fläche bei offenem Popup (Drehen, Tastatur), schließt
+  es; die Lage bleibt als Compose-`Rect` im Zustand des ViewModels. R1 (ausgeblendetes App-Menü nimmt beim Ziehen außer
+  dem ziehenden Finger nichts an, verdeckt nach dem Ablegen die Startseite nicht und ist nach erneutem Öffnen zu sehen),
+  R2 (`PopupPlacement` mit in den Bereich geklemmter App, nie höher als der Bereich) und R3 (KDocs und docs/design.md)
+  sind behoben. Die Review-Tests stehen in `core/src/test` (`AppLongPressReviewTest`). Gesten, TalkBack und der
+  System-Dialog im Arbeitsprofil sind nur am Code geprüft, ohne Gerät.

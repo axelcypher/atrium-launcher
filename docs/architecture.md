@@ -474,7 +474,9 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
   (`core.PopupPlacement`, dort getestet: darüber, wenn es dort passt, sonst darunter, sonst auf die Seite mit mehr Platz
   und scrollend; nie über den Rand der sicheren Fläche). Dahinter liegt eine unsichtbare Fläche: Eine Berührung daneben
   schließt das Popup und erreicht nichts darunter. Zurück schließt nur das Popup (eigener `BackHandler`), Home alles.
-  Inhalt von oben: die Verknüpfungen, eine Linie, dann `ui.AppActions` („App-Info“, „Bereich …“ (nicht für Arbeits-Apps),
+  Ändert sich die Fläche bei offenem Popup (Drehen ohne Neustart, Tastatur, Fenstergröße), schließt es ebenfalls, denn
+  die gemerkte Lage der App stimmte nicht mehr (`AppPopupLayer` vergleicht Größe und Ränder der sicheren Fläche mit
+  denen beim Öffnen). Die Lage liegt als Compose-`Rect` im Zustand des ViewModels (`AppPopup.anchor`). Inhalt von oben: die Verknüpfungen, eine Linie, dann `ui.AppActions` („App-Info“, „Bereich …“ (nicht für Arbeits-Apps),
   „Verstecken“, „Auf die Startseite“, „Deinstallieren“). Auf der Startseite zeigt dasselbe `AppActions` mit dem Platz
   „App-Info“, „Vom Platz entfernen“ und „Deinstallieren“; so zeigen App-Menü und Startseite dieselbe Liste, und
   Einträge späterer Schritte kommen an beiden Stellen an. Der Dialog „Neuer Bereich“ hängt an `LauncherScreen` (überlebt
@@ -500,14 +502,22 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
   „Startseite“, Punkt „Platz wählen“); so ist es auch ohne Ziehen erreichbar. **Ziehen:** Bewegt sich der Finger nach
   dem langen Drücken über die Touch-Schwelle (`core.AppDrag`, getestet), schließt das Popup, das App-Menü blendet aus
   (`SlotDragState.menuHidden`, Deckkraft 0 in 150 ms, die Unschärfe und die Tastatur der Suche gehen mit; bis es ganz
-  geschlossen ist) und die App
-  hängt am Finger über der Startseite (`IncomingIcon`). Loslassen über einem der 13 Plätze legt sie ab (ein belegter
-  wird ersetzt, `AppDrag.release`), anderswo und bei einem vom System abgebrochenen Ziehen ändert sich nichts; danach
-  ist das App-Menü zu. Verschwindet die Zeile mitten im Ziehen (Home-Taste), bricht es ohne Änderung ab.
+  geschlossen ist) und die App hängt am Finger über der Startseite (`IncomingIcon`). Solange es ausgeblendet ist, nimmt
+  das App-Menü außer dem ziehenden Finger keine Berührung an (`blockWhileHidden` verbraucht sie vor dem Inhalt, nach
+  `SlotDragState.blocksMenuTouch`; kein Tippen, kein zweites Popup, kein Scrollen, auch nicht mit einem zweiten Finger),
+  ist für Bedienungshilfen verborgen, und `HomeDragActions` lässt kein zweites Popup öffnen. Loslassen über einem der 13
+  Plätze legt sie ab (ein belegter wird ersetzt, `AppDrag.release`), anderswo und bei einem vom System abgebrochenen
+  Ziehen ändert sich nichts; danach ist das App-Menü zu und verschwindet ohne Ausblend-Animation (es ist schon
+  unsichtbar und verdeckte sonst die Startseite). Wird es geöffnet, bevor es ganz geschlossen ist, ist es wieder zu
+  sehen (`SlotDragState.menuOpened`). Verschwindet die Zeile mitten im Ziehen (Home-Taste), bricht es ohne Änderung ab.
+  Getestet ohne Oberfläche: `SlotDragState` (`app/src/test`, `SlotDragStateTest`) und die Sperren von
+  `HomeDragActions` (`HomeDragActionsTest`).
 - **Bedienungshilfen im Popup:** Die Karte ist ein eigener Bereich (`paneTitle`) mit dem Namen der App als Titel (mit
   „Arbeit“ bzw. „Klon“; auf einem Platz ohne App „Leerer Platz“), TalkBack kündigt ihn beim Öffnen an; alle Zeilen
   sind erreichbar, „Schließen“ (`dismiss`) schließt. Die Liste darunter (App-Menü bzw. Startseite) ist so lange
-  verborgen. Das lange Drücken einer App heißt für Bedienungshilfen „Menü öffnen“.
+  verborgen. Das lange Drücken einer App heißt für Bedienungshilfen „Menü öffnen“. Prüfpunkt am Gerät (Review 16, R5):
+  Der Fokus wird nicht ausdrücklich ins Popup gesetzt; wohin TalkBack nach „Menü öffnen“ springt (der fokussierte
+  Knoten verschwindet unter dem Popup), ist nur dort zu sehen.
 - **Layout im Inhalt:** `MenuContent` trägt das Layout, für das er gerechnet ist (`layout`); die Oberfläche zeichnet
   danach, nicht nach der neuesten Wahl. So passen Suchfeld und Inhalt auch zusammen, solange der neue Inhalt im
   Hintergrund noch rechnet.

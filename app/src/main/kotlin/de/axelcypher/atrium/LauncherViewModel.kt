@@ -788,7 +788,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * „Auf die Startseite“: schließt Popup und App-Menü, die Startseite lässt einen Platz für [app] wählen ([placeApp]);
-     * Zurück, die Home-Taste und Tippen daneben brechen ab ([goHome]). Erst wenn die Plätze gelesen sind.
+     * Zurück, die Home-Taste und jede Berührung der Startseite, die sonst etwas öffnete (langes Drücken, Uhr, Termine;
+     * `HomeDragActions`), brechen ab ([goHome]). Tippen auf eine freie Stelle ändert nichts. Erst wenn die Plätze gelesen
+     * sind.
      */
     fun startPlacing(app: InstalledApp) {
         _appPopup.value = null

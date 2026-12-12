@@ -3,6 +3,7 @@ package de.axelcypher.atrium.ui
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -269,13 +270,15 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     // Ziehen auf der Startseite (Schritt 12): Fläche und Startseite bekommen die Aktionen nur über HomeDragActions, die
     // nichts annehmen, solange ein Symbol angehoben ist; nach dem Loslassen zeigen die Plätze die Verschiebung sofort.
     // Seit Schritt 16 ebenso Apps, die aus dem App-Menü gezogen werden (AppHold), und das Wählen eines Platzes.
-    val slotDrag = remember { SlotDragState() }
+    val slotDrag = remember { SlotDragState<InstalledApp> { it.entry.key } }
     val home by rememberUpdatedState(state.home)
     val placing by rememberUpdatedState(state.placing != null)
     val homeActions = remember(actions, slotDrag) { HomeDragActions(actions, slotDrag, { placing }) { home } }
     val hold = remember(homeActions, slotDrag) { AppHold(slotDrag, homeActions) }
-    // Wird eine App aus dem App-Menü gezogen, ist es so lange ausgeblendet; die Unschärfe geht mit.
+    // Wird eine App aus dem App-Menü gezogen, ist es so lange ausgeblendet; die Unschärfe geht mit. Wird es nach dem
+    // Ziehen wieder geöffnet, bevor es ganz geschlossen war, ist es wieder zu sehen.
     val menuShown = state.menuOpen && !slotDrag.menuHidden
+    LaunchedEffect(state.menuOpen) { if (state.menuOpen) slotDrag.menuOpened() }
     val menuAlpha by animateFloatAsState(
         targetValue = if (slotDrag.menuHidden) 0f else 1f,
         animationSpec = if (slotDrag.menuHidden) tween(durationMillis = 150) else snap(),
@@ -325,7 +328,9 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         AnimatedVisibility(
             visible = state.menuOpen,
             enter = fadeIn() + slideInVertically { it / 8 },
-            exit = fadeOut() + slideOutVertically { it / 8 },
+            // Nach dem Ziehen ist es schon ausgeblendet: Es verschwindet sofort, statt die Startseite unsichtbar noch für
+            // die Dauer der Animation zu verdecken.
+            exit = if (slotDrag.menuHidden) ExitTransition.None else fadeOut() + slideOutVertically { it / 8 },
         ) {
             AppMenu(
                 content = state.menu,
@@ -339,11 +344,13 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 nowPlaying = state.nowPlaying,
                 actions = actions,
                 hold = hold,
-                // Unter der offenen Symbol-Auswahl und dem Popup einer App für TalkBack verborgen.
+                // Unter der offenen Symbol-Auswahl und dem Popup einer App für TalkBack verborgen, ebenso ausgeblendet beim
+                // Ziehen; dann nimmt es außer dem ziehenden Finger auch keine Berührung an.
                 modifier = Modifier
                     .graphicsLayer { alpha = menuAlpha }
                     .blockTouchesBelow()
-                    .hiddenUnder(state.iconPicker != null || state.appPopup != null),
+                    .blockWhileHidden(slotDrag)
+                    .hiddenUnder(state.iconPicker != null || state.appPopup != null || slotDrag.menuHidden),
             )
         }
 

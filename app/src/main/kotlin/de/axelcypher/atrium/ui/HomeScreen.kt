@@ -145,7 +145,7 @@ fun HomeScreen(
     agenda: AgendaLists<CalendarEvent>,
     calendarAllowed: Boolean,
     dots: NotificationDots,
-    slotDrag: SlotDragState,
+    slotDrag: SlotDragState<InstalledApp>,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
     modifier: Modifier = Modifier,
@@ -418,7 +418,7 @@ private fun SlotButton(
     icons: IconSource,
     dots: NotificationDots,
     placing: InstalledApp?,
-    slotDrag: SlotDragState,
+    slotDrag: SlotDragState<InstalledApp>,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
 ) {
@@ -525,7 +525,7 @@ private fun moveAction(label: String, move: () -> Unit) = CustomAccessibilityAct
  */
 @Composable
 private fun LiftedIcon(
-    slotDrag: SlotDragState,
+    slotDrag: SlotDragState<InstalledApp>,
     home: HomeApps<InstalledApp>?,
     icons: IconSource,
     dots: NotificationDots,
@@ -564,7 +564,7 @@ private fun LiftedIcon(
  * stumm; die Lage liest erst das Setzen wie bei [LiftedIcon].
  */
 @Composable
-internal fun IncomingIcon(slotDrag: SlotDragState, icons: IconSource, dots: NotificationDots) {
+internal fun IncomingIcon(slotDrag: SlotDragState<InstalledApp>, icons: IconSource, dots: NotificationDots) {
     val app = slotDrag.incomingApp ?: return
     Box(
         Modifier

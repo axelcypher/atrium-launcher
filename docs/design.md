@@ -137,9 +137,10 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Bildschirm es verlangt), 8 innen oben und unten. Es steht 8 über der App, passt es dort nicht, 8 darunter, und hält
   8 Abstand zum Rand der sicheren Fläche; ist es auch so zu hoch, scrollt es. Waagerecht beginnt es links an der App,
   liegt die App rechts der Mitte, endet es rechts an ihr. Verknüpfungen: Zeilen mindestens 48 hoch, 12 innen links und
-  rechts, Symbol 24 weiß (beim Laden leer), 12 Abstand, Name einzeilig mit „…“ in der Schrift der Einträge darunter
-  (`labelLarge`). Die Linie ist 1 hoch in Weiß 8 % mit 4 Abstand oben und unten. Die Einträge darunter sind die
-  Menüzeilen von Material 3 (48 hoch). Es blendet ein und aus (ohne Abdunklung dahinter); Tippen daneben schließt es.
+  rechts, Symbol 24 weiß (ohne Symbol eine leere Fläche; Symbol und Name kommen zusammen), 12 Abstand, Name einzeilig
+  mit „…“ in der Schrift der Einträge darunter (`labelLarge`). Die Linie ist 1 hoch in Weiß 8 % mit 4 Abstand oben und
+  unten. Die Einträge darunter sind die Menüzeilen von Material 3 (48 hoch). Es blendet ein und aus (ohne Abdunklung
+  dahinter); Tippen daneben schließt es, ebenso Drehen oder eine Änderung der Tastatur, solange es offen ist.
 - **Dialog „Neuer Bereich“:** Titel, Namensfeld, „Abbrechen“ und „Anlegen“. Ein ungültiger Name lässt den
   Dialog offen und nennt den Grund unter dem Feld („Der Name fehlt“, „Höchstens 40 Zeichen“, „Diesen Namen
   gibt es schon“, für einen eigenen Bereich namens „Geschäftlich“ „Der Name ist dem Arbeitsprofil vorbehalten“); Tippen

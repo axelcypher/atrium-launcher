@@ -56,7 +56,9 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Platz wählen (alle Plätze hervorgehoben, Hinweis „Platz wählen“, Zurück bricht ab); ebenso lässt sich die App nach
   dem langen Drücken direkt auf einen Platz ziehen, ein belegter wird ersetzt. Auf der Startseite zeigt das Popup eines
   Platzes die Verknüpfungen, „App-Info“, „Vom Platz entfernen“ (vorher „Leeren“) und „Deinstallieren“; Ziehen geht wie
-  bisher, nur erscheint vorher das Popup. Für TalkBack ist das Popup ein eigener Bereich mit dem Namen der App.
+  bisher, nur erscheint vorher das Popup. Für TalkBack ist das Popup ein eigener Bereich mit dem Namen der App. Beim
+  Ziehen nimmt das ausgeblendete App-Menü keine weitere Berührung an; Drehen oder die Tastatur schließen ein offenes
+  Popup.
 
 ## [0.1.0]
 
