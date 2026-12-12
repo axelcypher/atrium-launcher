@@ -8,8 +8,11 @@ Beginn des Schritts aus der Zeile hier.
 
 - Eigener Launcher statt Nova (Nova wird seit 2025 kaum noch gepflegt). **KWGT fällt weg:** Die
   Widgets sind fest im Launcher eingebaut, nicht eingebunden.
-- Von Nova kommen nur **versteckte Apps** und **Benachrichtigungspunkte** mit, sonst nichts (keine
-  Gesten, keine Ordner auf dem Startbildschirm, keine fremden Widgets).
+- Von Nova werden nur **versteckte Apps** und **Benachrichtigungspunkte** übernommen (als Daten bzw. Verhalten), sonst
+  nichts. **Klarstellung vom 12.12.2026:** Das betrifft nur, was aus Nova übernommen wird, nicht den Funktionsumfang.
+  Atrium soll die Grundfunktionen eines Launchers wie Nova haben; der Abgleich steht unter „Schritte“ (ab 14), Lücken
+  werden ohne Einzelfragen geschlossen. Nur auf ausdrücklichen Wunsch: Widgets anderer Apps, mehrere Startseiten,
+  Sortierung nach Nutzung.
 - **Symbole:** aus dem Icon-Pack Whicons; hat Whicons für eine App kein Symbol, wird sie weiß
   dargestellt.
 - **Startseite:** Entwurf A („wie heute, sauber“): rechts oben Wochentag, Tag und Monat in
@@ -82,16 +85,24 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 11 | [Auto-Update](steps/11-auto-update.md) | Update aus den Releases des eigenen Repos (Standard aller Latinum-Apps, Vorgabe vom 12.12.2026): `releases/latest`, Prüfung von Größe, SHA-256, Paket, Versionscode und Signatur, Installation über `PackageInstaller`, Eintrag im Startmenü; einzige Nutzung des Internets | 01, 09 | bestanden (9.0) |
 | 12 | [Startseite nachbessern](steps/12-startseite-nachbessern.md) | Rückmeldung vom 12.12.2026: Kalender-Listen unten über dem Dock, Dock-Symbole 44 dp, Symbole per Ziehen verschieben, Tippen auf die Uhr öffnet die Uhr-App | 05, 06 | bestanden (9.0) |
 | 13 | Sicherung | Sichern und Wiederherstellen der Einstellungen als Datei (aus 08 ausgelagert) | 08 | offen |
+| 14 | [Bereiche verwalten](steps/14-bereiche-verwalten.md) | Reihenfolge (auch „Geschäftlich“), umbenennen, löschen, Symbol je Bereich aus Whicons oder einer App; in den Einstellungen und per langem Drücken im App-Menü | 03, 04, 08 | in Arbeit |
+| 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | in Arbeit |
+| 16 | Langes Drücken auf Apps | Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, Umbenennen, eigenes Symbol, auf die Startseite legen | 14 | offen |
+| 17 | Angeheftete Verknüpfungen | Verknüpfungen, die andere Apps anheften (`ACTION_CONFIRM_PIN_SHORTCUT`), auf Plätze der Startseite | 16 | offen |
+| 18 | Ordner | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 14, 16 | offen |
+| 19 | Gesten | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | offen |
 
-04 und 05 können parallel laufen; jeder ändert nur seine eigenen Dateien. 08 und 12 laufen ebenso parallel (12: `ui/HomeScreen.kt`, `AgendaPlacement`, `HomeSlots`;
-08: `Agenda`, `CalendarReader`, Einstellungsseite, Startmenü). Der Import aus Nova
+04 und 05 konnten parallel laufen; jeder ändert nur seine eigenen Dateien. Ebenso liefen 08 und 12 parallel (12:
+`ui/HomeScreen.kt`, `AgendaPlacement`, `HomeSlots`; 08: `Agenda`, `CalendarReader`, Einstellungsseite, Startmenü) und
+laufen 14 und 15 parallel (14: Bereiche, Symbol-Auswahl, Kopfzeilen im App-Menü; 15: Unschärfe des Fensters,
+Abdunklung der Ebenen; beide ergänzen je einen eigenen Abschnitt der Einstellungsseite). Der Import aus Nova
 entfällt (Entscheidung des Auftraggebers vom 11.12.2026): Er gibt keine Sicherung heraus und ordnet
 die Apps in Atrium von Hand den Bereichen zu.
 
 ## Nicht geplant
 
 - Sperrbildschirm (ein Launcher kann ihn nicht ersetzen).
-- Gesten außer „nach oben wischen“, Ordner und fremde Widgets auf dem Startbildschirm.
+- Widgets anderer Apps, mehrere Startseiten, Sortierung nach Nutzung (nur auf Wunsch des Auftraggebers, Stand 12.12.2026).
 - Eigene Server-Anbindung (Kalender und Musik kommen vom Gerät).
 
 ## Offene Punkte
