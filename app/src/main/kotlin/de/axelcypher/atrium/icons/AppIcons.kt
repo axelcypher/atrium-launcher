@@ -52,12 +52,18 @@ data class IconSource(private val icons: AppIcons, val day: Int, val generation:
 
     /** Zeichnung [icon] aus dem Icon-Pack; `null`, wenn das Pack nicht geladen ist oder sie fehlt (dann das Kürzel). */
     suspend fun loadDrawable(icon: AreaIcon.Pack, sizePx: Int): Bitmap? = icons.loadDrawable(icon, sizePx)
+
+    /** Fertiges Lucide-Symbol [icon] aus dem Zwischenspeicher, ohne zu laden (Schritt 22). */
+    fun cachedLucide(icon: AreaIcon.Lucide, sizePx: Int): Bitmap? = icons.cachedLucide(icon, sizePx)
+
+    /** Lucide-Symbol [icon]; `null`, wenn diese Fassung von Lucide den Namen nicht kennt (dann das Kürzel). */
+    suspend fun loadLucide(icon: AreaIcon.Lucide, sizePx: Int): Bitmap? = icons.loadLucide(icon, sizePx)
 }
 
 /**
  * Zeichnungen des geladenen Icon-Packs für die Symbol-Auswahl der Bereiche.
  *
- * @property pack Paket des Packs; `null` ohne Pack (dann bietet die Auswahl nur App-Symbole)
+ * @property pack Paket des Packs; `null` ohne Pack (dann bietet die Auswahl Lucide- und App-Symbole, Lucide vorn)
  * @property index Namen der Zeichnungen ([IconPack.drawableNames]) mit ihren Vergleichsformen; `null`, solange sie noch
  *   gelesen werden
  */
@@ -66,7 +72,8 @@ data class PackDrawables(val pack: String?, val index: IconChoice.Index?)
 /**
  * Lädt App-Symbole und Zeichnungen des Icon-Packs (Symbole der Bereiche, Schritt 14) als Bitmap (docs/architecture.md,
  * Abschnitt „Symbole“). App-Symbole in dieser Reihenfolge:
- * 1. das Symbol aus dem Icon-Pack, falls dessen Filter eins nennt und das Drawable existiert;
+ * 1. das eigene Symbol der App (Schritt 20, [InstalledApp.customIcon]), sonst das Symbol aus dem Icon-Pack, falls dessen
+ *    Filter eins nennt und das Drawable existiert;
  * 2. sonst die einfarbige Ebene des App-Symbols in Weiß;
  * 3. sonst eine weiße Silhouette: bei adaptiven Symbolen die des Vordergrunds, sonst die des ganzen Symbols.
  * Jeder Fehler (Pack entfernt, Ressource kaputt) führt zur nächsten Stufe; `null` erst, wenn alle scheitern.
@@ -103,11 +110,17 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         var started = false
     }
 
-    /** Schlüssel im Zwischenspeicher; [day] nur bei Kalendersymbolen, sonst 0. */
-    private data class IconKey(val app: AppKey, val sizePx: Int, val day: Int)
+    /**
+     * Schlüssel im Zwischenspeicher; [day] nur bei Kalendersymbolen, sonst 0. [custom] ist der Verweis des eigenen Symbols:
+     * Ändert er sich, lädt die App ihr Symbol neu.
+     */
+    private data class IconKey(val app: AppKey, val sizePx: Int, val day: Int, val custom: AreaIcon?)
 
     /** Schlüssel einer Zeichnung des Packs im eigenen Zwischenspeicher. */
     private data class DrawableKey(val pack: String, val drawable: String, val sizePx: Int)
+
+    /** Schlüssel eines Lucide-Symbols (Schritt 22), im selben Zwischenspeicher wie die Zeichnungen des Packs. */
+    private data class LucideKey(val name: String, val sizePx: Int)
 
     /**
      * Liest das Icon-Pack [packageName] neu und leert den Zwischenspeicher; nur im Hintergrund aufrufen.
@@ -165,6 +178,10 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
     fun cachedDrawable(icon: AreaIcon.Pack, sizePx: Int): Bitmap? =
         synchronized(lock) { drawableCache.get(DrawableKey(icon.pack, icon.drawable, sizePx)) }
 
+    /** Siehe [IconSource.cachedLucide]. */
+    fun cachedLucide(icon: AreaIcon.Lucide, sizePx: Int): Bitmap? =
+        synchronized(lock) { drawableCache.get(LucideKey(icon.name, sizePx)) }
+
     /** Siehe [IconSource.load]. */
     suspend fun load(app: InstalledApp, sizePx: Int, day: Int): Bitmap? = loadShared(cache, app.component.packageName) {
         val key = keyOf(app, sizePx, day)
@@ -179,6 +196,11 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         DrawableKey(icon.pack, icon.drawable, sizePx) to { pack: IconPack? ->
             pack?.takeIf { it.packageName == icon.pack }?.let { drawableIcon(it, icon.drawable, sizePx) }
         }
+    }
+
+    /** Siehe [IconSource.loadLucide]. Zeichnet unabhängig vom Pack (Lucide gehört zu Atrium). */
+    suspend fun loadLucide(icon: AreaIcon.Lucide, sizePx: Int): Bitmap? = loadShared(drawableCache, icon.name) {
+        LucideKey(icon.name, sizePx) to { _: IconPack? -> LucideIcons.render(context, icon.name, sizePx) }
     }
 
     /**
@@ -215,10 +237,16 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         }
     }
 
-    /** Nur unter [lock]: Ob ein Symbol vom Tag abhängt, sagt der Filter des aktuellen Packs. */
+    /**
+     * Nur unter [lock]: Ob ein Symbol vom Tag abhängt, sagt der Filter des aktuellen Packs, für die App selbst und für die
+     * App ihres eigenen Symbols (beide können gezeichnet werden).
+     */
     private fun keyOf(app: InstalledApp, sizePx: Int, day: Int): IconKey {
-        val symbol = pack?.filter?.find(app.component.packageName, app.component.className)
-        return IconKey(app.entry.key, sizePx, if (symbol is IconPackSymbol.Calendar) day else 0)
+        val custom = app.customIcon
+        val calendar = listOfNotNull(app, (custom as? AreaIconTarget.App)?.app).any {
+            pack?.filter?.find(it.component.packageName, it.component.className) is IconPackSymbol.Calendar
+        }
+        return IconKey(app.entry.key, sizePx, if (calendar) day else 0, custom?.reference)
     }
 
     /**
@@ -266,14 +294,59 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         return entry
     }
 
+    /**
+     * Zuerst das eigene Symbol (Schritt 20): eine Zeichnung aus dem geladenen Pack, ein Lucide-Symbol (Schritt 22) oder das
+     * normale Symbol einer anderen App; fehlt es oder lässt es sich nicht zeichnen, das normale Symbol der App ([renderOwn]).
+     */
     private fun render(app: InstalledApp, pack: IconPack?, sizePx: Int, day: Int): Bitmap? {
+        when (val custom = app.customIcon) {
+            is AreaIconTarget.Drawable -> pack?.takeIf { it.packageName == custom.icon.pack }
+                ?.let { attempt(app) { drawableIcon(it, custom.icon.drawable, sizePx) } }
+            is AreaIconTarget.App -> renderOwn(custom.app, pack, sizePx, day)
+            is AreaIconTarget.Lucide -> attempt(app) { LucideIcons.render(context, custom.icon.name, sizePx) }
+            null -> null
+        }?.let { return it }
+        return renderOwn(app, pack, sizePx, day)
+    }
+
+    /** Das normale Symbol von [app] in den Stufen 1–3, ohne ihr eigenes. */
+    private fun renderOwn(app: InstalledApp, pack: IconPack?, sizePx: Int, day: Int): Bitmap? {
         if (pack != null) attempt(app) { packIcon(app, pack, sizePx, day) }?.let { return it }
         val icon = attempt(app) { appIcon(app) } ?: return null
-        if (icon is AdaptiveIconDrawable) {
-            icon.monochrome?.let { layer -> attempt(app) { whiteLayer(icon, layer, sizePx) } }?.let { return it }
-            icon.foreground?.let { layer -> attempt(app) { whiteLayer(icon, layer, sizePx) } }?.let { return it }
+        return whiteStages(icon, sizePx) { stage -> attempt(app, stage) }
+    }
+
+    /**
+     * Stufen 2 und 3 für ein fremdes Symbol, z. B. das einer Verknüpfung im Popup (Schritt 16): einfarbige Ebene weiß,
+     * sonst die weiße Silhouette des Vordergrunds bzw. des ganzen Symbols, [sizePx] groß. `null`, wenn nichts zu sehen
+     * ist; jeder Fehler, auch ein `Error` wie `OutOfMemoryError`, ergibt `null` statt eines Absturzes. Nur im Hintergrund
+     * aufrufen; nichts landet im Zwischenspeicher.
+     */
+    fun whiteIcon(icon: Drawable, sizePx: Int): Bitmap? = try {
+        whiteStages(icon.mutate(), sizePx) { stage ->
+            try {
+                stage()
+            } catch (e: Exception) {
+                // Nur die Art des Fehlers: Ein Symbol einer Verknüpfung kann zu persönlichen Daten gehören.
+                Log.w(TAG, "Symbol einer Verknüpfung: Stufe übersprungen (${e.javaClass.name})")
+                null
+            }
         }
-        return attempt(app) {
+    } catch (e: Throwable) {
+        Log.w(TAG, "Symbol einer Verknüpfung nicht zeichenbar: ${e.javaClass.name}")
+        null
+    }
+
+    /**
+     * Stufen 2 und 3 für [icon]: bei adaptiven Symbolen die einfarbige Ebene, dann der Vordergrund, sonst das ganze
+     * Symbol, jeweils weiß. [attempt] führt eine Stufe aus; `null` heißt, weiter mit der nächsten.
+     */
+    private fun whiteStages(icon: Drawable, sizePx: Int, attempt: (() -> Bitmap?) -> Bitmap?): Bitmap? {
+        if (icon is AdaptiveIconDrawable) {
+            icon.monochrome?.let { layer -> attempt { whiteLayer(icon, layer, sizePx) } }?.let { return it }
+            icon.foreground?.let { layer -> attempt { whiteLayer(icon, layer, sizePx) } }?.let { return it }
+        }
+        return attempt {
             whiteGlyph(sizePx) { canvas, size ->
                 icon.fitInto(size)
                 icon.draw(canvas)

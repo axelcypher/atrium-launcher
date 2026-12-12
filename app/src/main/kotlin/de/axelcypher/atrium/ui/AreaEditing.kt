@@ -43,6 +43,7 @@ internal fun AreaGlyph(target: AreaIconTarget?, icons: IconSource, size: Dp, mon
         null -> IconLook.Missing
         is AreaIconTarget.App -> iconLook(target.app, icons)
         is AreaIconTarget.Drawable -> drawableLook(target.icon, icons)
+        is AreaIconTarget.Lucide -> lucideLook(target.icon, icons)
     }
     when (look) {
         is IconLook.Ready -> Image(
@@ -67,6 +68,22 @@ internal fun drawableLook(icon: AreaIcon.Pack, icons: IconSource): IconLook {
     }
     val look by produceState(initial, icon, sizePx, icons) {
         value = icons.loadDrawable(icon, sizePx)?.let(IconLook::Ready) ?: IconLook.Missing
+    }
+    return look
+}
+
+/**
+ * Ladezustand eines Lucide-Symbols (Schritt 22), wie [drawableLook]: im Hintergrund in [ICON_BITMAP_SIZE], aus dem
+ * Zwischenspeicher sofort; ein Name, den diese Fassung von Lucide nicht kennt, ergibt [IconLook.Missing].
+ */
+@Composable
+internal fun lucideLook(icon: AreaIcon.Lucide, icons: IconSource): IconLook {
+    val sizePx = with(LocalDensity.current) { ICON_BITMAP_SIZE.roundToPx() }
+    val initial = remember(icon, sizePx, icons) {
+        icons.cachedLucide(icon, sizePx)?.let(IconLook::Ready) ?: IconLook.Loading
+    }
+    val look by produceState(initial, icon, sizePx, icons) {
+        value = icons.loadLucide(icon, sizePx)?.let(IconLook::Ready) ?: IconLook.Missing
     }
     return look
 }

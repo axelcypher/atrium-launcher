@@ -57,7 +57,7 @@ class LayoutsEdgeCaseTest {
         val sections = MenuContent.of(apps, areas, search, "", MenuLayout.ACCORDION) { it } as MenuContent.Sections
         assertEquals(
             sections.sections.flatMap { it.apps }.toSet(),
-            alphabet.index.sections.flatMap { it.apps }.toSet(),
+            alphabet.index.sections.flatMap { it.apps }.map { (it as MenuItem.App).app }.toSet(),
         )
         assertTrue(sections.sections.last().isWork)
     }

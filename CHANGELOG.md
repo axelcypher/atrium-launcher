@@ -5,6 +5,68 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+- Termine mit URL (Schritt 23): Hat ein Termin in den Kalender-Listen eine URL (Feld `URL` aus der ICS-Datei, etwa bei
+  Kalendern, die ICSx5 oder DAVx⁵ abgleichen), öffnet Tippen diese im Browser bzw. der passenden App, sonst wie bisher
+  den Termin. Es gelten nur `http`- und `https`-Adressen; Links aus Beschreibung oder Ort spielen keine Rolle. TalkBack
+  sagt dann „Link öffnen“. Atrium ruft die URL nie selbst ab und speichert sie nicht.
+- Ordner (Schritt 18, wie in Nova): Apps lassen sich im App-Menü und auf der Startseite in Ordnern sammeln. Im Popup
+  einer App legt „In Ordner …“ sie in einen vorhandenen oder einen neuen Ordner; auf der Startseite entsteht ein Ordner
+  auch, wenn man eine App einen Moment über einer anderen hält und dann loslässt, und eine App auf einem Ordner
+  losgelassen kommt hinein. Ein Ordner zeigt die ersten vier Apps klein im Raster 2×2; Tippen öffnet ihn als Fläche mit
+  seinem Namen. Darin startet Tippen die App, langes Drücken öffnet ihr Popup mit „Aus Ordner entfernen“, Ziehen ordnet
+  um oder nimmt die App heraus. Langes Drücken auf einen Ordner bietet „Umbenennen …“ und „Auflösen“. Im App-Menü steht
+  ein Ordner in seinem Bereich alphabetisch zwischen den Apps; die Suche findet die Apps darin wie alle anderen, Punkte
+  zeigt der Ordner, wenn eine seiner Apps welche hat. Ordner sind Teil der Sicherung; bisherige Einrichtungen bleiben
+  unverändert.
+- Unschärfe ohne System-Blur (Schritt 21): Wo das Gerät das Hintergrundbild nicht selbst verwischt (etwa One UI, oder
+  im Energiesparmodus), zeigen die Einstellungen unter „Unschärfe“ jetzt, was zu tun ist, und „Hintergrundbild wählen …“.
+  Das dort gewählte Bild (Photo Picker, ohne Berechtigung) setzt Atrium als Hintergrund des Startbildschirms (neue
+  normale Berechtigung `SET_WALLPAPER`) und verwischt eine kleine Kopie davon selbst: Hinter App-Menü, „Versteckte
+  Apps“, Einstellungen und „App wählen …“ liegt es dann verwischt wie mit System-Blur. Bis ein Bild gewählt ist, dunkelt
+  Atrium mindestens 75 % ab. Wird das Hintergrundbild später anders gesetzt (auch von einer anderen App, während
+  Atrium zu sehen ist), gilt die Kopie nicht mehr. Die Einstellungsseite hat jetzt immer einen fast deckenden dunklen
+  Hintergrund und ist auch auf hellen Bildern gut lesbar. Das gewählte Bild gehört weder zu Atriums Sicherung noch zur
+  Sicherung des Systems.
+- Lucide-Symbole (Schritt 22): Die Symbol-Auswahl für Bereiche und eigene App-Symbole hat den neuen Reiter „Lucide“
+  mit rund 2.200 allgemeinen Strich-Symbolen (etwa für „Shopping“, „ÖPNV“ oder „Travel“), die fest in Atrium mitkommen,
+  auch ohne Whicons. Die Suche findet sie nach Namen und Suchbegriffen auf Englisch („train“, „cart“). Ein gewähltes
+  Symbol steht weiß überall, wo der Bereich bzw. die App erscheint, und kommt mit in die Sicherung. Die Einstellungen
+  haben am Ende „Lizenzen“ mit dem Lizenztext von Lucide (ISC). Die App wird dadurch rund 0,2 MB größer.
+- Verknüpfungen auf der Startseite (Schritt 17, wie in Nova): „Zum Startbildschirm hinzufügen“ in einer anderen App
+  (etwa Chrome, Kontakte, Maps) lässt einen Platz wählen, der Hinweis zeigt Symbol und Name der Verknüpfung; Tippen auf
+  einen Platz legt sie ab, Zurück lehnt ab. Auch Verknüpfungen aus dem Popup einer App lassen sich nach langem Drücken
+  auf einen Platz ziehen (für TalkBack: „Auf die Startseite“). Auf der Startseite zeigt eine Verknüpfung ihr weißes
+  Symbol; Tippen startet sie, langes Drücken öffnet ein Popup mit „Vom Platz entfernen“, Ziehen verschiebt sie wie eine
+  App. Das geht nur, solange Atrium Standard-Startbildschirm ist; eine entfernte oder deaktivierte Verknüpfung lässt
+  ihren Platz leer aussehen. Die Plätze werden jetzt in einem neuen Format gespeichert; die bisherige Belegung wird
+  unverändert übernommen.
+- Sicherung (Schritt 13, wie in Nova): Die Einstellungen haben am Ende den Abschnitt „Sicherung“. „Sichern …“ legt die
+  ganze Einrichtung als Datei ab, wo der Nutzer will (Vorschlag `atrium-JJJJ-MM-TT.json`): Bereiche und versteckte
+  Apps, Plätze der Startseite, eigene Namen und Symbole, Layout und Hintergrund des App-Menüs, Kalender-Optionen und
+  Gesten. „Wiederherstellen …“ zeigt vorher eine kurze Übersicht (Datum, Inhalt) und ersetzt dann die jetzige
+  Einrichtung, sofort und ohne Neustart. Fremde, zu große oder neuere Dateien werden mit klarer Meldung abgelehnt,
+  nicht lesbare Teile übersprungen; Kalender gelten nur, wenn es sie auf dem Gerät gibt. Eigene Namen und Symbole von
+  Apps, die noch nicht installiert sind, bleiben erhalten, bis die App da ist. Die Datei enthält nur Verweise
+  und Namen, keine Termine oder Benachrichtigungen; Atrium schickt nichts ins Netz, die System-Sicherung bleibt aus.
+- Gesten (Schritt 19, wie in Nova): Nach unten wischen auf der Startseite öffnet die Benachrichtigungen, Doppeltippen
+  auf eine freie Stelle sperrt den Bildschirm. Beides lässt sich in den Einstellungen im neuen Abschnitt „Gesten“
+  ausschalten (Standard an); dort steht auch, ob die Bedienungshilfe „Atrium-Gesten“ an ist, mit Sprung in die
+  Bedienungshilfen des Systems. Sperren geht nur über diese Bedienungshilfe; sie liest keine Inhalte und kann nur diese
+  zwei Dinge. Die Benachrichtigungen öffnen sich auch ohne sie (neue Berechtigung `EXPAND_STATUS_BAR`). Fehlt sie, kommt
+  ein Hinweis mit Sprung in die Einstellung statt Wirkungslosigkeit. Tippen auf Plätze, Uhr und Termine wirkt
+  unverändert sofort.
+- Langes Drücken auf Apps (Schritt 16): Im App-Menü (alle Layouts und Suchtreffer) und auf der Startseite öffnet langes
+  Drücken ein Popup direkt an der App statt des kleinen Menüs. Oben stehen bis zu vier Verknüpfungen der App (etwa
+  „Neue Nachricht“, wie in Launcher3 ausgewählt, nur wenn Atrium Standard-Startbildschirm ist), darunter „App-Info“,
+  „Bereich …“, „Verstecken“, neu „Auf die Startseite“ und „Deinstallieren“ (Dialog des Systems, auch im Arbeitsprofil;
+  nicht bei System-Apps ohne Update, dafür die Berechtigung `REQUEST_DELETE_PACKAGES`). „Auf die Startseite“ lässt einen
+  Platz wählen (alle Plätze hervorgehoben, Hinweis „Platz wählen“, Zurück bricht ab); ebenso lässt sich die App nach
+  dem langen Drücken direkt auf einen Platz ziehen, ein belegter wird ersetzt. Auf der Startseite zeigt das Popup eines
+  Platzes die Verknüpfungen, „App-Info“, „Vom Platz entfernen“ (vorher „Leeren“) und „Deinstallieren“; Ziehen geht wie
+  bisher, nur erscheint vorher das Popup. Für TalkBack ist das Popup ein eigener Bereich mit dem Namen der App. Beim
+  Ziehen nimmt das ausgeblendete App-Menü keine weitere Berührung an; Drehen oder die Tastatur schließen ein offenes
+  Popup.
+
 ## [0.2.0]
 
 - Auto-Update: Atrium prüft beim Start höchstens alle 6 Stunden die Releases auf GitHub, lädt ein neueres, prüft
@@ -22,6 +84,13 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   einer App; es steht statt des Kürzels in Kopfzeile und Leiste. Fehlt es (Pack oder App weg), steht wieder das
   Kürzel. „Geschäftlich“ wird jetzt mit gespeichert (Standard weiter zuletzt); alte Bereichsdateien lesen sich
   unverändert. Den Namen „Geschäftlich“ trägt kein eigener Bereich, auch wenn der des Arbeitsprofils umbenannt ist. Bedienungshilfen: „Nach oben verschieben“ und „Nach unten verschieben“ statt des Ziehens.
+- Eigener Name und eigenes Symbol je App (Schritt 20, wie in Nova): Das Menü nach langem Drücken auf eine App hat
+  „Umbenennen …“ (Dialog mit dem Originalnamen als Hinweis und „Zurücksetzen“; höchstens 50 Zeichen, leer setzt zurück)
+  und „Symbol ändern …“ (die Symbol-Auswahl der Bereiche mit „Originalsymbol“ als erster Wahl, dazu Zeichnungen aus
+  Whicons oder das Symbol einer anderen App). Beides gilt sofort in allen Layouts, in der Suche und auf der Startseite
+  und bleibt über Neustarts erhalten; A–Z und Buchstabenleiste ordnen nach dem eigenen Namen, die Suche findet auch den
+  Originalnamen. Fehlt das gewählte Symbol (Pack oder App weg), zeigt die App ihr normales Symbol. Einträge
+  deinstallierter Apps fallen von selbst weg, nicht aber bei einem kurz fehlenden Profil oder während eines Updates.
 - Einstellungen: „Einstellungen“ im Startmenü öffnet eine eigene Seite an der Stelle von „Layout des App-Menüs“. Dort
   stehen die vier Layouts des App-Menüs und die Kalender-Optionen: welche Kalender die Listen zeigen (Standard wie in
   der Kalender-App), wie viele Tage voraus (1–31, Standard 7) und wie viele Termine je Liste (0–10, Standard 3 und 5;

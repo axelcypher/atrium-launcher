@@ -40,12 +40,30 @@ public sealed interface AreaIcon {
 
     /** Symbol der App [app], so wie Atrium es im App-Menü zeichnet (Whicons, sonst weiß). */
     public data class App(val app: AppKey) : AreaIcon
+
+    /**
+     * Strich-Symbol [name] aus Lucide (Schritt 22, [LucideCatalog]), z. B. „train-front“: Kleinbuchstaben und Ziffern,
+     * Wörter durch `-` getrennt. Ob es den Namen gibt, zeigt erst das Zeichnen; ein unbekannter (andere Fassung von Lucide)
+     * gilt dort als kein Symbol, der Verweis bleibt.
+     */
+    public data class Lucide(val name: String) : AreaIcon {
+        init {
+            require(name.length <= MAX_REFERENCE && LUCIDE_NAME.matches(name)) { "Ungültiges Lucide-Symbol: '$name'" }
+        }
+
+        public companion object {
+            /** Verweis aus ungeprüften Werten (Datei); `null`, wenn der Name nicht passt. */
+            public fun of(name: String): Lucide? =
+                name.takeIf { it.length <= MAX_REFERENCE && LUCIDE_NAME.matches(it) }?.let(::Lucide)
+        }
+    }
 }
 
-/** Höchstlänge von Paket- und Zeichnungsnamen eines [AreaIcon.Pack]. */
+/** Höchstlänge von Paket- und Zeichnungsnamen eines [AreaIcon.Pack] und von Namen eines [AreaIcon.Lucide]. */
 private const val MAX_REFERENCE = 255
 private val PACKAGE_NAME = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*")
 private val DRAWABLE_NAME = Regex("[A-Za-z0-9_]+")
+private val LUCIDE_NAME = Regex("[a-z0-9]+(-[a-z0-9]+)*")
 
 /** Warum eine Änderung an [Areas] abgewiesen wurde. */
 public enum class AreaError {
@@ -86,9 +104,14 @@ public data class AreaEdit(val areas: Areas, val error: AreaError? = null, val c
 
 /**
  * Ein Abschnitt des App-Menüs: ein Bereich mit seinen Apps; bei [Areas.WORK_ID] „Geschäftlich“ mit allen Apps des
- * Arbeitsprofils.
+ * Arbeitsprofils. [items] ist, was der Abschnitt zeigt: seit Schritt 18 Apps einzeln und Ordner ([Folders.arrange]), ohne
+ * Ordner jede App einzeln; [apps] bleiben alle sichtbaren Apps des Bereichs, auch die in Ordnern.
  */
-public data class AreaSection<T>(val area: Area, val apps: List<T>) {
+public data class AreaSection<T>(
+    val area: Area,
+    val apps: List<T>,
+    val items: List<MenuItem<T>> = apps.map { MenuItem.App(it) },
+) {
     /** Überschrift: Name des Bereichs (auch „Geschäftlich“ lässt sich umbenennen). */
     val title: String get() = area.name
 
@@ -343,8 +366,8 @@ public class Areas private constructor(
         }
 
         // Sichtbar ist alles außer Formatzeichen (ZWJ, Tag-Zeichen), Zeichen, die sich nur an andere hängen
-        // (Variantenselektoren, Akzente), Steuerzeichen und Leerraum.
-        private fun isVisible(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
+        // (Variantenselektoren, Akzente), Steuerzeichen und Leerraum. Auch für eigene Namen von Apps ([AppOverrides]).
+        internal fun isVisible(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
             Character.FORMAT, Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.CONTROL,
             Character.SPACE_SEPARATOR, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR, Character.UNASSIGNED,
             -> false

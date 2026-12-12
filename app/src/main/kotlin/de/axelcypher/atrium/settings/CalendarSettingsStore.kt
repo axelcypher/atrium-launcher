@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import de.axelcypher.atrium.core.AgendaOptions
+import de.axelcypher.atrium.core.BackupSection
+import de.axelcypher.atrium.core.StoredValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -41,8 +43,20 @@ class CalendarSettingsStore(context: Context) {
         }
     }
 
-    private companion object {
-        const val FILE_NAME = "settings"
+    companion object {
+        /**
+         * Abschnitt „calendar“ der Sicherung (Schritt 13, docs/architecture.md, „Sicherung“): die Werte dieses Stores
+         * ([CalendarSettingsCodec]) als JSON-Objekt, gelesen wie aus den SharedPreferences. Die Kalender-IDs gelten nur auf
+         * dem Gerät, auf dem sie entstanden; beim Einspielen zieht der Aufrufer sie mit
+         * [de.axelcypher.atrium.core.CalendarChoice.restore] auf die Kalender des Geräts.
+         */
+        val BACKUP: BackupSection<CalendarSettings> = BackupSection(
+            "calendar",
+            { settings -> StoredValues.encode(CalendarSettingsCodec.encode(settings)) },
+            { text -> StoredValues.decode(text)?.let(CalendarSettingsCodec::decode) },
+        )
+
+        private const val FILE_NAME = "settings"
     }
 }
 

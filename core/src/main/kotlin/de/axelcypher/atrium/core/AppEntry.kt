@@ -75,11 +75,14 @@ public object ProfileTypes {
 /**
  * Eine App, wie Launcher-Menü und Suche sie sehen.
  *
- * @property label angezeigter Name (aus dem System, in der Sprache des Geräts)
+ * @property label angezeigter Name: der eigene Name, wenn die App einen hat ([AppOverrides.apply], Schritt 20), sonst
+ *   [systemLabel]
  * @property profile Art des Profils, in dem die App liegt
+ * @property systemLabel Name aus dem System, in der Sprache des Geräts; die Suche findet auch ihn ([AppSearch])
  */
 public data class AppEntry(
     val key: AppKey,
     val label: String,
     val profile: ProfileKind,
+    val systemLabel: String = label,
 )

@@ -32,8 +32,8 @@ class HomeMoveEdgeCaseTest {
         val from = HomeSlot.shortcut(2)
         val to = from.next!!
         val moved = slots.move(from, to)
-        assertEquals(notes, moved[HomeSlot.shortcut(2)])
-        assertEquals(mail, moved[HomeSlot.dock(0)])
+        assertEquals(HomeItem.App(notes), moved[HomeSlot.shortcut(2)])
+        assertEquals(HomeItem.App(mail), moved[HomeSlot.dock(0)])
     }
 
     @Test
@@ -46,9 +46,9 @@ class HomeMoveEdgeCaseTest {
             at = next
         }
         assertEquals(HomeSlot.dock(9), at)
-        assertEquals(mail, slots[HomeSlot.dock(9)])
-        assertEquals(notes, slots[HomeSlot.shortcut(0)])
-        assertEquals(camera, slots[HomeSlot.dock(8)])
+        assertEquals(HomeItem.App(mail), slots[HomeSlot.dock(9)])
+        assertEquals(HomeItem.App(notes), slots[HomeSlot.shortcut(0)])
+        assertEquals(HomeItem.App(camera), slots[HomeSlot.dock(8)])
         assertEquals(3, HomeSlot.ALL.count { slots[it] != null })
     }
 

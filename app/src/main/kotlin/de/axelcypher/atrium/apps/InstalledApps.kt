@@ -16,20 +16,46 @@ import android.os.UserManager
 import androidx.core.content.ContextCompat
 import de.axelcypher.atrium.core.AppEntry
 import de.axelcypher.atrium.core.AppKey
+import de.axelcypher.atrium.core.AppOverrides
+import de.axelcypher.atrium.core.AppRemoval
+import de.axelcypher.atrium.core.AppSearch
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.ProfileTypes
+import de.axelcypher.atrium.icons.AreaIconTarget
 
 /**
  * Eine startbare Activity mit allem, was zum Starten nötig ist.
  *
  * @property paused das Profil der App ist pausiert (Arbeitsprofil ausgeschaltet); die App wird gedämpft gezeigt
+ * @property removable die App lässt sich deinstallieren ([AppRemoval]: keine System-App ohne Update); bestimmt bei jedem
+ *   Laden
+ * @property customIcon eigenes Symbol (Schritt 20), aufgelöst gegen die App-Liste; `null`: das normale Symbol. Der eigene
+ *   Name steht in [entry] ([AppEntry.label]).
  */
 data class InstalledApp(
     val entry: AppEntry,
     val component: ComponentName,
     val user: UserHandle,
     val paused: Boolean = false,
-)
+    val removable: Boolean = false,
+    val customIcon: AreaIconTarget? = null,
+) {
+    /** Dieselbe App mit ihrem normalen Symbol statt eines eigenen (Ziel eines App-Symbols, „Originalsymbol“). */
+    fun withOwnIcon(): InstalledApp = if (customIcon == null) this else copy(customIcon = null)
+}
+
+/**
+ * Die gezeigte App-Liste (Schritt 20, [AppOverrides.applyTo]): [apps] (alphabetisch nach dem Namen aus dem System) mit
+ * eigenen Namen und Symbolen aus [overrides], danach alphabetisch nach dem angezeigten Namen. Ein App-Symbol zeigt auf die
+ * andere App mit ihrem normalen Symbol ([AreaIconTarget.of]); fehlt sie, gilt das normale Symbol der App. Ohne Einträge
+ * [apps] selbst.
+ */
+fun applyOverrides(apps: List<InstalledApp>, overrides: AppOverrides, search: AppSearch): List<InstalledApp> {
+    val byKey by lazy(LazyThreadSafetyMode.NONE) { apps.associateBy { it.entry.key } }
+    return overrides.applyTo(apps, search, InstalledApp::entry) { app, entry, icon ->
+        app.copy(entry = entry, customIcon = icon?.let { AreaIconTarget.of(it, byKey) })
+    }
+}
 
 /**
  * Zugriff auf die startbaren Apps aller Profile über [LauncherApps] (docs/architecture.md, „Apps“).
@@ -90,6 +116,7 @@ class InstalledApps(context: Context) {
                     component = component,
                     user = user,
                     paused = paused,
+                    removable = AppRemoval.canUninstall(info.applicationInfo.flags),
                 )
             }
     }

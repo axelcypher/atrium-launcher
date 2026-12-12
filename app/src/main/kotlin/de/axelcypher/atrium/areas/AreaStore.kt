@@ -5,6 +5,7 @@ import android.util.AtomicFile
 import android.util.Log
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.AreasJson
+import de.axelcypher.atrium.core.BackupSection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -114,17 +115,23 @@ class AreaStore(context: Context) {
         }
     }
 
-    private companion object {
-        const val TAG = "Atrium"
-        const val FILE_NAME = "areas.json"
-        const val COPY_PREFIX = "$FILE_NAME.broken-"
-        const val MAX_COPIES = 3
+    companion object {
+        /**
+         * Abschnitt „areas“ der Sicherung (Schritt 13, docs/architecture.md, „Sicherung“): dieselbe Speicherform wie
+         * `areas.json` ([AreasJson]), gelesen ebenso nachsichtig.
+         */
+        val BACKUP: BackupSection<Areas> = BackupSection("areas", AreasJson::encode, AreasJson::decode)
+
+        private const val TAG = "Atrium"
+        private const val FILE_NAME = "areas.json"
+        private const val COPY_PREFIX = "$FILE_NAME.broken-"
+        private const val MAX_COPIES = 3
 
         // Für den ganzen Prozess (siehe Klassenbeschreibung).
-        val lock = Mutex()
-        val detached = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val lock = Mutex()
+        private val detached = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         // Nur unter lock: false, wenn eine unlesbare Datei nicht gesichert werden konnte.
-        var writable = true
+        private var writable = true
     }
 }

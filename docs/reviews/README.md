@@ -1,7 +1,9 @@
 # Review-Protokoll
 
 Jeder Schritt wird von einem unabhängigen Review-Agenten (Reasoning high) auf einer Skala von 1–10
-geprüft. Bestanden ist eine Prüfung ab **8.5**; darunter werden die Befunde behoben und erneut
+geprüft. Bestanden ist eine Prüfung ab **7** (Entscheidung des Auftraggebers vom
+12.12.2026, damit es schneller geht; vorher 8.5); Befunde mit Funktions- oder Sicherheitsrisiko werden trotzdem
+behoben. Darunter werden die Befunde behoben und erneut
 geprüft, höchstens in drei Nachbesserungsrunden. Reicht es danach nicht, gilt der Schritt als
 *abgenommen mit Mängeln*, die offenen Punkte stehen unten. Unabhängig davon bekommt jeder PR ein
 Code-Review mit Schulnote 1–6 als PR-Kommentar ([CLAUDE.md](../../CLAUDE.md)).
@@ -30,7 +32,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 2. Kriterientabelle mit Einzelnoten und gewichteter Rechnung.
 3. Status der Befunde früherer Versuche.
 4. Neue Befunde mit Kennung, Schweregrad, Datei:Zeile und Begründung.
-5. **Was für 8.5 fehlt**, auch bei bestandener Prüfung (dann „keine Punkte offen“).
+5. **Was für 8.5 fehlt** (Richtwert für gute Qualität), auch bei bestandener Prüfung (dann „keine Punkte offen“).
 
 ## Berichte
 
@@ -49,6 +51,15 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 14-bereiche-verwalten | 1 | 9.0 | bestanden | [14-bereiche-verwalten-attempt-1.md](14-bereiche-verwalten-attempt-1.md) |
 | 15-menue-hintergrund | 1 | 8.4 | durchgefallen | [15-menue-hintergrund-attempt-1.md](15-menue-hintergrund-attempt-1.md) |
 | 15-menue-hintergrund | 2 | 9.0 | bestanden | [15-menue-hintergrund-attempt-2.md](15-menue-hintergrund-attempt-2.md) |
+| 16-app-langdruck | 1 | 8.9 | bestanden | [16-app-langdruck-attempt-1.md](16-app-langdruck-attempt-1.md) |
+| 19-gesten | 1 | 8.9 | bestanden | [19-gesten-attempt-1.md](19-gesten-attempt-1.md) |
+| 20-app-name-und-symbol | 1 | 9.0 | bestanden | [20-app-name-und-symbol-attempt-1.md](20-app-name-und-symbol-attempt-1.md) |
+| 13-sicherung | 1 | 8.85 | bestanden | [13-sicherung-attempt-1.md](13-sicherung-attempt-1.md) |
+| 17-angeheftete-verknuepfungen | 1 | 8.3 | bestanden (Schwelle 7) | [17-angeheftete-verknuepfungen-attempt-1.md](17-angeheftete-verknuepfungen-attempt-1.md) |
+| 18-ordner | 1 | 7.95 | bestanden (Schwelle 7) | [18-ordner-attempt-1.md](18-ordner-attempt-1.md) |
+| 21-unschaerfe-ohne-system | 1 | 8.8 | bestanden | [21-unschaerfe-ohne-system-attempt-1.md](21-unschaerfe-ohne-system-attempt-1.md) |
+| 22-lucide-symbole | 1 | 9.1 | bestanden | [22-lucide-symbole-attempt-1.md](22-lucide-symbole-attempt-1.md) |
+| 23-termin-url | 1 | 9.05 | bestanden | [23-termin-url-attempt-1.md](23-termin-url-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -121,3 +132,82 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   Nachtrag in der Schritt-Datei festgehalten (Startseite wird auch ohne Fensterunschärfe verwischt, neuer Hinweistext).
   Am Gerät zu prüfen: Prüfpunkte 0–7 in `docs/architecture.md` („Hintergrund des App-Menüs“). Review-Tests in
   `core/src/test` (`MenuBackdropReviewTest`) und `app/src/test` (`BackdropScrimReviewTest`, `MenuBlurAnimationReviewTest`).
+- 16-app-langdruck: R4 teilweise offen (`SlotDragState` ist jetzt generisch und in `app/src/test` getestet,
+  `SlotDragStateTest`, ebenso die Sperren von `HomeDragActions`, `HomeDragActionsTest`; `AppHold` mit der Reihenfolge
+  Ende vor Ablage, `HomeDragActions.placeApp`/`openAppPopup`, die Wächter von `openAppPopup`/`startPlacing`/`placeApp` im
+  `LauncherViewModel`, `popupShortcuts` und `AppShortcuts` bleiben ohne Tests, weil sie `InstalledApp` bzw. Android
+  brauchen, wie 01 R7). R5 offen als Prüfpunkt am Gerät (wohin der TalkBack-Fokus nach „Menü öffnen“ springt, in
+  `docs/architecture.md` vermerkt). R6 teilweise: Ändert sich die Fläche bei offenem Popup (Drehen, Tastatur), schließt
+  es; die Lage bleibt als Compose-`Rect` im Zustand des ViewModels. R1 (ausgeblendetes App-Menü nimmt beim Ziehen außer
+  dem ziehenden Finger nichts an, verdeckt nach dem Ablegen die Startseite nicht und ist nach erneutem Öffnen zu sehen),
+  R2 (`PopupPlacement` mit in den Bereich geklemmter App, nie höher als der Bereich) und R3 (KDocs und docs/design.md)
+  sind behoben. Die Review-Tests stehen in `core/src/test` (`AppLongPressReviewTest`). Gesten, TalkBack und der
+  System-Dialog im Arbeitsprofil sind nur am Code geprüft, ohne Gerät.
+- 19-gesten: R3 teilweise offen (`GestureBridge` kennt den Dienst nur noch als `GlobalActions` und ist in `app/src/test`
+  getestet, `GestureBridgeTest`; `MainActivity.runGesture`, `GestureStore` und `NotificationPanel` bleiben ohne Tests,
+  wie 01 R7). R2 offen als Frage an den Auftraggeber: Ohne Bedienungshilfe zeigt Doppeltippen den Hinweis bei jedem Mal
+  statt „einmalig“ wie in der Schritt-Datei, begründet in `docs/plan.md` („Annahmen“, „Offene Punkte“). R1 (kein
+  Gerätename in der Doku), R4 (Begründung für `exported="false"`), R5 (Lint prüft `getMethod` nicht; fehlende
+  Berechtigung als `InvocationTargetException`) und R6 (`ui/GestureSection.kt`) sind behoben. Am Gerät zu prüfen:
+  Prüfpunkte in `docs/architecture.md` („Gesten“). Review-Tests in `core/src/test` (`GestureReviewTest`).
+- 20-app-name-und-symbol: R3 teilweise offen (die Anwendung auf die gezeigte Liste steht jetzt als `AppOverrides.applyTo`
+  in `core` mit Tests, der Menü-Test prüft diese Funktion; die Auflösung der App-Symbole in `apps.applyOverrides`,
+  `AppIcons.keyOf`/`render` für eigene Symbole, `sweepOverrides` mit Frist, `chooseIcon` für verschwundene Apps und das
+  Aufheben unlesbarer Werte in `AppOverrideStore` bleiben ohne Tests, wie 01 R7). R1 (verschwindet die App, schließen
+  Symbol-Auswahl und Dialog „App umbenennen“ ganz), R2 (nach der Frist nur erneut aufräumen, ohne neu zu laden), R4
+  (`applyOverrides` neben `InstalledApp`, neue Eigenschaften vor `init`, beide Namensdialoge über `NameDialog`), R5
+  (Modultabelle) und R6 (eigene Zelle der App unter „Apps“ wie „Originalsymbol“ hell hinterlegt) sind behoben. Die
+  Review-Tests stehen in `core/src/test` (`AppOverridesReviewTest`). Dialog, Symbol-Auswahl und Wirkung in den Layouts
+  sind nur am Code geprüft, ohne Gerät.
+- 13-sicherung: R6 offen als Prüfpunkt am Gerät (Prozessende während der Dateiauswahl, `stateNotNeeded`; (5) in
+  `docs/architecture.md`, „Sicherung“). R7 teilweise offen (Vorbereiten, Setzen mit Zurücksetzen, Übersicht und Lesen mit
+  Grenze sind in `app/src/test` getestet, `BackupFlowTest`; die Sperre gegen doppelte Aufträge und das Entfernen der
+  halben Datei in `Backups` brauchen Android, wie 01 R7). R1 (eigene Namen und Symbole fehlender Apps bleiben, bis die App
+  einmal erscheint, `AppOverrides.sweep` mit `seen`), R2 (`HomeStore` und `MenuLayoutStore` lesen und schreiben über
+  dieselben `decode`/`encode` wie ihr Abschnitt), R3 (Setzen mit Zurücksetzen, `applyAll`), R4 (Formatversion jenseits
+  von `Int` ergibt `NEWER_VERSION`) und R5 (höchstens 1 MiB und ein Byte gelesen, `BackupFiles.readAtMost`) sind behoben.
+  Die Review-Tests gingen mit dem Worktree verloren; die Befunde sind mit eigenen Tests belegt (`AppOverridesTest`,
+  `BackupTest`, `HomeStoreCodecTest`, `MenuLayoutCodecTest`, `BackupFlowTest`).
+- 17-angeheftete-verknuepfungen: 8.3 nach der damaligen Schwelle 8.5 durchgefallen, nach der Schwelle 7 bestanden; R1 und
+  R2 trotzdem behoben. R3 offen als Frage an den Auftraggeber (kurzer Name auf der Startseite nicht sichtbar,
+  `docs/plan.md`, „Offene Punkte“). R4 teilweise offen (Mischregel als `ShortcutPins.readGroup`/`merge` in `core`
+  getestet, `ShortcutPinsTest`; Übergang alt/neu von `HomeStore` in `app/src/test`, `HomeStoreCodecTest`; `place`,
+  `pinLater`, `unpinLater`, `acceptLater` und `startPinRequest` im `LauncherViewModel` bleiben ohne Tests, wie 01 R7). R1
+  (gefälschte Anfragen: Übergabe an `MainActivity` nur prozessintern per Marke, `core.Handoff` mit `HandoffTest`; jedes
+  Lesen der Anfrage abgefangen; abgelegt nur, was das System nach dem Annehmen als angeheftet meldet; Doku und
+  Manifest-Kommentar richtiggestellt), R2 (Annehmen auf `pinWork`, nacheinander mit dem An- und Abheften) und R5
+  (`ShortcutPins` in eigener Datei) sind behoben. Die Review-Tests (`HomeSlotsJsonReviewTest`) gingen mit dem Worktree
+  verloren. Anheften, Annehmen und die Anfrage einer anderen App sind nur am Code geprüft, ohne Gerät.
+- 18-ordner: 7.95, nach der Schwelle 7 bestanden; R1 und R2 (Funktionsrisiko) trotzdem behoben. R1 (ein neuer Ordner der
+  Startseite, der die einzige App eines anderen Ordners nimmt, verschwand sofort wieder und sein Platz zeigte ins Leere:
+  jetzt ändern alle Übergänge Plätze und Ordner in einem Zug, `core.HomeLayout`, die Regel stellt `settled` her), R2
+  („kurz halten“ wird auch scharf, wenn erst ein Ereignis den Ablauf der Haltezeit zeigt: `core.HoldTimer`, eine
+  Warte-Schleife `awaitHolding` statt drei Kopien), R4 (Doku: ein Ordner verschwindet von der Startseite nur durch
+  „Auflösen“ oder Leeren) und R6 (a: nach dem Einspielen einer Sicherung gleicht `settleHome` Plätze und Ordner ab, auch
+  ohne lesbaren Abschnitt `folders`; b: Ordner-Platz mit lauter fehlenden Apps nimmt Apps weiter an, bewusst und
+  dokumentiert) sind behoben. R3 teilweise offen (die Übergänge sind reine Funktionen in `core` mit Tests,
+  `HomeLayoutTest`; `FolderChoice.of` und die Verdrahtung im `LauncherViewModel`, `editHome`/`commitHome`, bleiben ohne
+  Tests, wie 01 R7). R5 offen (Umordnen im Ordner nur durch Ziehen, ohne Aktionen der Bedienungshilfen; das Raster scrollt
+  beim Ziehen nicht mit). Die Review-Tests stehen in `core/src/test` (`FoldersReviewTest`, auf `HomeLayout` und
+  `HoldTimer` umgestellt, dieselben Aussagen, alle grün). Gesten, Haptik und TalkBack sind nur am Code geprüft, ohne
+  Gerät; Prüfpunkte in `docs/architecture.md` („Ordner“).
+- 21-unschaerfe-ohne-system: R1 (die Kopie wird auch geprüft, wenn eine andere App das Hintergrundbild tauscht, während
+  Atrium zu sehen ist: `OnColorsChangedListener` von `onStart` bis `onStop`), R2 (Hinweis bei Unschärfe 0 ohne
+  Versprechen, `WallpaperHint.OFF_OWN`/`OFF_CHOOSE`), R3 (Auswahl der Kopie als `WallpaperCopyFile.select` in `core` mit
+  Tests in `OwnWallpaperBlurTest`; ohne Nummer vom System geht die Kopie im Speicher vor) und R4 (`setBitmap` mit
+  `allowBackup = false`, wie die Doku sagt) sind behoben. Offen bleiben die Prüfpunkte 8–14 am Gerät in
+  `docs/architecture.md` („Hintergrund des App-Menüs“), darunter ob One UI eine Nummer des Hintergrundbilds und neue
+  Farben meldet. Die Review-Tests stehen in `core/src/test` (`OwnWallpaperReviewTest`, der Test zu R2 prüft jetzt den
+  Hinweis ohne Versprechen).
+- 22-lucide-symbole: R1 (Vergleichsformen der Suche erst bei der ersten Suche, Speicherbedarf in der Doku), R2 (veraltete
+  KDocs), R3 (Modultabelle), R4 (Prüfskript `tools/lucide/check_conversion.py` mit `geomcheck_lib.py` übernommen,
+  Aufruf in `docs/architecture.md`, „Lucide“; läuft nicht in Gradle, `polygon` kommt in 1.91.0 nicht vor und bleibt nur
+  am Code geprüft) und R6 (`newline="\n"`, unbenutzter Parameter) sind behoben. Offen: R5 (Aliasnamen kommen nicht mit;
+  nach einem Update von Lucide verliert ein umbenanntes Symbol still seinen Verweis, dokumentiert) und R7 (Prüfpunkt am
+  Gerät wie 12 R4: Lucide-Symbole aus 48-dp-Bitmaps verkleinert). `LucideIcons.render`, die Reiterwahl und der
+  Lucide-Weg in `AppIcons` bleiben ohne Tests, wie 01 R7. Die Review-Tests stehen in `core/src/test` (`LucideReviewTest`).
+- 23-termin-url: R1 (Grenze dokumentiert: Hosts mit Umlauten (IDN) oder Unterstrich gelten nicht als URL, Tippen öffnet
+  dann den Termin), R3 (Modultabelle), R4 (Prüfpunkte am Gerät in `docs/architecture.md`, „Kalender“, mit dem Hinweis zu
+  Ausnahmen einer Serie) und R5 (`ORDER BY _ID` für „die erste gültige“, Grenze der Abfrage dokumentiert) sind behoben.
+  R2 offen (die Zuordnung der Zeilen in `CalendarReader.urls` ist nur am Code geprüft, wie 01 R7). Die Review-Tests
+  stehen in `core/src/test` (`EventUrlReviewTest`). Ob die URL eines echten Abos ankommt, ist nur am Gerät zu prüfen.

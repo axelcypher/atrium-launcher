@@ -21,8 +21,9 @@ Atrium ist ein eigener Android-Launcher (Ersatz für Nova Launcher und KWGT). Ü
 - Jede Codeänderung bekommt vor dem Merge ein Code-Review; Befunde werden behoben, dann steht im
   PR ein Kommentar „Code-Review: Note X“ (Schulnote 1–6) mit kurzer Begründung.
 - Schritte prüft zusätzlich ein **unabhängiger Review-Agent** (Reasoning high) nach
-  [docs/reviews/README.md](docs/reviews/README.md): Note 1–10, bestanden ab 8.5, höchstens drei
-  Nachbesserungsrunden. Bericht unverändert als `docs/reviews/NN-name-attempt-<n>.md`.
+  [docs/reviews/README.md](docs/reviews/README.md): Note 1–10, bestanden ab 7 (Entscheidung des
+  Auftraggebers vom 12.12.2026, vorher 8.5), höchstens drei Nachbesserungsrunden. Befunde mit Funktions- oder
+  Sicherheitsrisiko werden auch bei bestandener Prüfung behoben. Bericht unverändert als `docs/reviews/NN-name-attempt-<n>.md`.
 - Der Reviewer ändert keinen Produktcode; eigene Tests legt er unter `review-tests/` ab, wer die
   Befunde behebt, übernimmt sie in die regulären Tests.
 - Gemergt wird, sobald Review und CI grün sind (Squash nach `dev`).
