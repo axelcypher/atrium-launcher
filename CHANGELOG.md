@@ -5,6 +5,10 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+## [0.1.0]
+
+Erstes Release (Schritte 01–07).
+
 - Grundgerüst: Atrium lässt sich als Startbildschirm wählen, zeigt das Hintergrundbild und ein
   App-Menü mit Suche über alle Apps von Haupt- und Arbeitsprofil (Schritt 01).
 - Symbole: Das App-Menü zeigt die Symbole aus dem Icon-Pack Whicons; Apps ohne Whicons-Symbol erscheinen
