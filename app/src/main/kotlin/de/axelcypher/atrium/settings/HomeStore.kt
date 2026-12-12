@@ -4,9 +4,11 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import androidx.core.content.edit
+import de.axelcypher.atrium.core.BackupSection
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
 import de.axelcypher.atrium.core.HomeSlotsJson
+import de.axelcypher.atrium.core.StoredValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -67,10 +69,38 @@ class HomeStore(context: Context) {
         null
     }
 
-    private companion object {
-        const val TAG = "Atrium"
-        const val FILE_NAME = "home"
-        const val SLOTS = "slots"
-        const val UNREADABLE = "slots_unreadable"
+    /** Ersetzt alle Plätze durch [slots] (Wiederherstellen, Schritt 13). Nur auf dem Main-Thread und erst nach [read]. */
+    fun replace(slots: HomeSlots) = write(slots)
+
+    companion object {
+        /**
+         * Abschnitt „home“ der Sicherung (Schritt 13, docs/architecture.md, „Sicherung“): die Werte dieses Stores
+         * ([encode]) als JSON-Objekt, gelesen wie aus den SharedPreferences ([decode]), alte und neue Form.
+         */
+        val BACKUP: BackupSection<HomeSlots> = BackupSection(
+            "home",
+            { slots -> StoredValues.encode(encode(slots)) },
+            { text -> StoredValues.decode(text)?.let(::decode) },
+        )
+
+        private const val TAG = "Atrium"
+        private const val FILE_NAME = "home"
+        private const val SLOTS = "slots"
+        private const val UNREADABLE = "slots_unreadable"
+
+        /**
+         * Plätze aus den gespeicherten Werten [values] (`SharedPreferences.getAll`): mit `slots` die Form seit Schritt 17
+         * (ganz unlesbar: alle leer), sonst die alte Form je Platz. Ein unlesbarer Wert gilt als leerer Platz, fremde
+         * Schlüssel zählen nicht.
+         */
+        internal fun decode(values: Map<String, *>): HomeSlots =
+            if (values.containsKey(SLOTS)) {
+                (values[SLOTS] as? String)?.let(HomeSlotsJson::decode) ?: HomeSlots.EMPTY
+            } else {
+                HomeSlotsJson.decodeLegacy(HomeSlot.ALL.associate { HomeSlotsJson.nameOf(it) to values[HomeSlotsJson.nameOf(it)] as? String })
+            }
+
+        /** Die gespeicherten Werte zu [slots]: die Form seit Schritt 17 unter `slots`. */
+        internal fun encode(slots: HomeSlots): Map<String, String> = mapOf(SLOTS to HomeSlotsJson.encode(slots))
     }
 }

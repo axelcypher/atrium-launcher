@@ -1,0 +1,150 @@
+package de.axelcypher.atrium.backup
+
+import android.content.Context
+import android.net.Uri
+import android.util.Log
+import de.axelcypher.atrium.BuildConfig
+import de.axelcypher.atrium.core.Backup
+import de.axelcypher.atrium.core.BackupError
+import de.axelcypher.atrium.core.BackupInfo
+import de.axelcypher.atrium.core.BackupRead
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
+
+/**
+ * Sichern und Wiederherstellen der Einrichtung als Datei (Schritt 13, docs/architecture.md, „Sicherung“), mit den
+ * Abschnitten [entries] (je Store einer, angemeldet im [de.axelcypher.atrium.LauncherViewModel]). Läuft in [scope] (dem
+ * des ViewModels, also auf dem Main-Thread); Lesen und Schreiben der Datei auf `Dispatchers.IO`, das Format auf
+ * `Dispatchers.Default`.
+ *
+ * Wiederherstellen geht in zwei Schritten: [open] liest die Datei ganz und zeigt die Rückfrage mit Übersicht ([dialog]),
+ * erst [confirm] spielt sie ein. Dabei wird zuerst jeder Abschnitt vorbereitet; scheitert das, ändert sich nichts. Dann
+ * setzt ein Zug auf dem Main-Thread alle Abschnitte, ohne Pause dazwischen, und jeder Store speichert wie bei einer
+ * Änderung in der Oberfläche. Fehler zeigt [dialog], Erfolg eine kurze Meldung ([notices]).
+ */
+class Backups(context: Context, private val scope: CoroutineScope, private val entries: List<BackupEntry<*>>) {
+    private val resolver = context.applicationContext.contentResolver
+    private val sections = entries.map { it.section }
+
+    private val _dialog = MutableStateFlow<BackupDialog?>(null)
+    /** Rückfrage vor dem Einspielen oder Fehler; `null`, wenn kein Dialog offen ist. */
+    val dialog: StateFlow<BackupDialog?> = _dialog.asStateFlow()
+
+    private val noticeChannel = Channel<BackupNotice>(Channel.BUFFERED)
+    /** Kurze Meldungen nach Erfolg, je eine; die Activity zeigt sie, sobald sie zu sehen ist. */
+    val notices: Flow<BackupNotice> = noticeChannel.receiveAsFlow()
+
+    // Die gelesene Datei, solange die Rückfrage offen ist. Nur auf dem Main-Thread.
+    private var pending: BackupRead.Restorable? = null
+
+    // Sichern oder Lesen läuft: Ein zweiter Auftrag kommt erst danach dran (doppeltes Tippen). Nur auf dem Main-Thread.
+    private var running: Job? = null
+
+    /** Schreibt die jetzige Einrichtung nach [uri] (eben vom Nutzer angelegt); scheitert es, wird die Datei entfernt. */
+    fun save(uri: Uri) = start {
+        val text = try {
+            val parts = entries.map { it.part() }
+            val info = BackupInfo(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, Instant.now())
+            withContext(Dispatchers.Default) { Backup.encode(info, parts) }
+                ?: return@start fail(uri, BackupProblem.SAVE_TOO_LARGE)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Sicherung nicht erstellt: ${e.javaClass.name}")
+            return@start fail(uri, BackupProblem.WRITE_FAILED)
+        }
+        if (BackupFiles.write(resolver, uri, text)) {
+            noticeChannel.trySend(BackupNotice.SAVED)
+        } else {
+            fail(uri, BackupProblem.WRITE_FAILED)
+        }
+    }
+
+    /** Liest die Sicherung [uri] und zeigt die Rückfrage mit Übersicht oder den Grund, warum sie sich nicht einspielen lässt. */
+    fun open(uri: Uri) = start {
+        close()
+        val read = when (val file = BackupFiles.read(resolver, uri)) {
+            BackupFiles.Read.Failed -> null
+            BackupFiles.Read.TooLarge -> BackupRead.Failed(BackupError.TOO_LARGE)
+            is BackupFiles.Read.Bytes -> withContext(Dispatchers.Default) { Backup.decode(file.bytes, sections) }
+        }
+        _dialog.value = when (read) {
+            null -> BackupDialog.Failed(BackupProblem.READ_FAILED)
+            is BackupRead.Failed -> BackupDialog.Failed(problemOf(read.error))
+            is BackupRead.Restorable -> BackupDialog.Confirm(preview(read)).also { pending = read }
+        }
+    }
+
+    /**
+     * „Wiederherstellen“ in der Rückfrage: spielt die gelesene Sicherung ein. Erst wird jeder Abschnitt vorbereitet (wartet,
+     * bis sein Store gelesen ist; Kalender-IDs auf das Gerät gezogen), dann setzt ein Zug alle; danach gilt alles sofort.
+     */
+    fun confirm() {
+        val read = pending ?: return
+        pending = null
+        _dialog.value = null
+        scope.launch {
+            val steps = try {
+                entries.mapNotNull { it.prepared(read) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Sicherung nicht eingespielt: ${e.javaClass.name}")
+                _dialog.value = BackupDialog.Failed(BackupProblem.APPLY_FAILED)
+                return@launch
+            }
+            steps.forEach { it() }
+            noticeChannel.trySend(BackupNotice.RESTORED)
+        }
+    }
+
+    /** Schließt Rückfrage oder Fehler; eine gelesene, nicht eingespielte Sicherung wird vergessen. */
+    fun close() {
+        pending = null
+        _dialog.value = null
+    }
+
+    private fun start(block: suspend () -> Unit) {
+        if (running?.isActive == true) return
+        running = scope.launch { block() }
+    }
+
+    private suspend fun fail(uri: Uri, problem: BackupProblem) {
+        BackupFiles.discard(resolver, uri)
+        _dialog.value = BackupDialog.Failed(problem)
+    }
+
+    private fun preview(read: BackupRead.Restorable): BackupPreview {
+        val names = entries.associate { it.section.key to it.name }
+        return BackupPreview(
+            created = read.info.created,
+            appVersion = read.info.appVersion,
+            contents = entries.flatMap { it.summarize(read) },
+            broken = read.broken.mapNotNull(names::get),
+            missing = read.missing.mapNotNull(names::get),
+            newer = read.unknown.isNotEmpty(),
+        )
+    }
+
+    private companion object {
+        const val TAG = "Atrium"
+
+        fun problemOf(error: BackupError): BackupProblem = when (error) {
+            BackupError.TOO_LARGE -> BackupProblem.TOO_LARGE
+            BackupError.NOT_A_BACKUP -> BackupProblem.NOT_A_BACKUP
+            BackupError.NEWER_VERSION -> BackupProblem.NEWER_VERSION
+            BackupError.NOTHING_TO_RESTORE -> BackupProblem.NOTHING_TO_RESTORE
+        }
+    }
+}

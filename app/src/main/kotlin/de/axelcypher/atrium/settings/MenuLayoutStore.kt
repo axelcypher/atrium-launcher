@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import androidx.core.content.edit
+import de.axelcypher.atrium.core.BackupSection
 import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.StoredValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -45,9 +47,19 @@ class MenuLayoutStore(context: Context) {
         prefs.edit { putString(KEY_LAYOUT, layout.id) }
     }
 
-    private companion object {
-        const val TAG = "Atrium"
-        const val FILE_NAME = "settings"
-        const val KEY_LAYOUT = "menu_layout"
+    companion object {
+        /**
+         * Abschnitt „menu_layout“ der Sicherung (Schritt 13, docs/architecture.md, „Sicherung“): der Wert dieses Stores
+         * als JSON-Objekt (`{"menu_layout":"accordion"}`); eine unbekannte Kennung gilt wie beim Lesen als Standard.
+         */
+        val BACKUP: BackupSection<MenuLayout> = BackupSection(
+            "menu_layout",
+            { layout -> StoredValues.encode(mapOf(KEY_LAYOUT to layout.id)) },
+            { text -> StoredValues.decode(text)?.let { MenuLayout.fromId(it[KEY_LAYOUT] as? String) } },
+        )
+
+        private const val TAG = "Atrium"
+        private const val FILE_NAME = "settings"
+        private const val KEY_LAYOUT = "menu_layout"
     }
 }

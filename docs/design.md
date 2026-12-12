@@ -30,6 +30,8 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | „Standard“ (Unschärfe und Abdunklung) | Zeile wie „Kalender freigeben“ (16 sp, mindestens 56 hoch); beim Standard ohne Wirkung und `#6F6F6F` |
 | Gesten in den Einstellungen | Schalter wie „Wie in der Kalender-App“ (16 sp, Haken „✓“, mindestens 56 hoch), lange Namen bis zwei Zeilen; „Bedienungshilfe“ 16 sp, darunter „Zum Sperren nötig, liest keine Inhalte“ 13 sp gedämpft, rechts „an“ bzw. „aus“ 16 sp (12 Abstand), 8 oben und unten |
 | Hinweis „Bedienungshilfe für Gesten einschalten“ | Dialog wie „„Spiele“ löschen?“ (Fläche wie das Blatt, Ecken 24); Text je Geste, Knöpfe „Abbrechen“ und „Zur Einstellung“ |
+| Sicherung in den Einstellungen | Abschnitt „Sicherung“ am Ende der Seite; „Sichern …“ und „Wiederherstellen …“ als Zeilen wie „Kalender freigeben“ (16 sp, mindestens 56 hoch) |
+| Dialog „Einrichtung wiederherstellen?“ | wie „„Spiele“ löschen?“ (Fläche wie das Blatt, Ecken 24); Text in Absätzen mit 8 Abstand, scrollt bei großer Schrift; Knöpfe „Abbrechen“ und „Wiederherstellen“. Fehler im selben Dialog: Titel „Sichern nicht möglich“ bzw. „Wiederherstellen nicht möglich“, Grund, Knopf „OK“ |
 | Status- und Navigationsleiste | durchsichtig, helle Symbole |
 
 **Layouts des App-Menüs** (Schritt 04, ohne Suche; Maße in dp bzw. sp):
@@ -116,6 +118,21 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   breit), die Einheit lesen nur Bedienungshilfen vor; Unschärfe 0 heißt aus. „Standard“ setzt beide Werte zurück und ist
   beim Standard gedämpft. Ist Unschärfe am Gerät aus, bleibt die Fläche so deckend wie eingestellt (nicht dunkler).
   Ändern wirkt sofort, auch auf den Hintergrund der Einstellungsseite selbst.
+- **Sicherung** (Schritt 13, wie in Nova): Am Ende der Einstellungsseite der Abschnitt „Sicherung“ mit „Sichern …“ und
+  „Wiederherstellen …“; beide öffnen die Dateiauswahl des Systems (Vorschlag `atrium-JJJJ-MM-TT.json`). Vor dem
+  Einspielen fragt der Dialog „Einrichtung wiederherstellen?“ mit kurzer Übersicht in Absätzen: „Sicherung vom
+  12.12.2026, 14:05 (Atrium 0.2.0)“ (Datum und Uhrzeit in der Sprache des Geräts), „Enthält 9 Bereiche, 2 versteckte
+  Apps, 11 Plätze, 4 eigene Namen, Layout des App-Menüs, Hintergrund des App-Menüs, Kalender-Optionen und Gesten.“, bei
+  Bedarf „Nicht lesbar, bleibt wie jetzt: …“, „Nicht in der Sicherung, bleibt wie jetzt: …“ und „Teile aus einer
+  neueren Version von Atrium werden übersprungen.“, zuletzt „Die jetzige Einrichtung wird dabei ersetzt.“ Was die
+  Vorgabe offenlässt: Versteckte Apps und eigene Symbole stehen nur da, wenn es welche gibt; „Geschäftlich“ zählt nur
+  mit Arbeitsprofil (wie in den Einstellungen); die übrigen Einstellungen nennt die Übersicht nur beim Namen, ohne
+  Werte. Fehler stehen im selben Dialog statt einer kurzen Meldung, damit sie sich lesen lassen („Die Datei ist keine
+  Sicherung von Atrium.“, „Die Datei ist zu groß für eine Sicherung von Atrium.“, „Die Sicherung stammt aus einer
+  neueren Version von Atrium. Nach einem Update lässt sie sich einspielen.“, „Die Sicherung enthält nichts, was sich
+  übernehmen lässt.“, „Die Datei lässt sich nicht lesen.“), beim Wiederherstellen mit „Die Einrichtung bleibt, wie sie
+  ist.“. Erfolg meldet eine kurze Meldung („Sicherung gespeichert“, „Einrichtung wiederhergestellt“); die
+  Einstellungsseite bleibt offen und zeigt sofort die eingespielten Werte.
 - Schrift: Systemschrift. Für die Hiragana-Uhr (Schritt 05) die japanische Systemschrift.
 - Symbole: aus dem Icon-Pack Whicons, unverändert; ohne Whicons-Symbol weiß (einfarbige Ebene der App,
   sonst ihre Silhouette). Während ein Symbol lädt, bleibt die Fläche leer. Das Kürzel aus zwei Zeichen

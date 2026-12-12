@@ -28,6 +28,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import de.axelcypher.atrium.apps.AppShortcut
 import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.backup.BackupNotice
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarSource
 import de.axelcypher.atrium.clock.ClockSource
@@ -55,6 +56,7 @@ import de.axelcypher.atrium.ui.LauncherState
 import de.axelcypher.atrium.update.AtriumUpdates
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** Einzige Activity: der Startbildschirm (Kategorie HOME). Oberfläche in [LauncherScreen]. */
 class MainActivity : ComponentActivity() {
@@ -73,6 +75,16 @@ class MainActivity : ComponentActivity() {
     private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) calendarChanges.start()
         model.refreshCalendar()
+    }
+
+    /** Ort der Sicherung, vom Nutzer angelegt (Schritt 13, „Sichern …“); ohne Wahl nichts. */
+    private val backupTarget = registerForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_TYPE)) { uri ->
+        if (uri != null) model.backups.save(uri)
+    }
+
+    /** Gewählte Sicherung (Schritt 13, „Wiederherstellen …“); ohne Wahl nichts. */
+    private val backupSource = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.backups.open(uri)
     }
 
     private val actions = object : LauncherActions {
@@ -254,6 +266,12 @@ class MainActivity : ComponentActivity() {
         override fun setGestureSettings(settings: GestureSettings) = model.setGestureSettings(settings)
         override fun openGestureService() = startSafely(GestureBridge.settingsIntent())
         override fun closeGestureHint() = model.closeGestureHint()
+
+        // Sicherung (Schritt 13): Vorschlag atrium-JJJJ-MM-TT.json; ohne Dateiauswahl des Systems eine kurze Meldung.
+        override fun saveBackup() = launchSafely { backupTarget.launch("atrium-${LocalDate.now()}.json") }
+        override fun restoreBackup() = launchSafely { backupSource.launch(BACKUP_OPEN_TYPES) }
+        override fun confirmRestore() = model.backups.confirm()
+        override fun closeBackupDialog() = model.backups.close()
     }
 
     /** Öffnet die Einstellung „Unbekannte Apps installieren“ (mit Hinweis, danach noch einmal zu tippen) oder den Dialog. */
@@ -296,6 +314,21 @@ class MainActivity : ComponentActivity() {
         // Anfrage einer anderen App, eine Verknüpfung abzulegen (Schritt 17), als Startgrund: nur beim ersten Aufbau, nicht
         // nach einem Neuaufbau mit demselben Intent.
         if (savedInstanceState == null) placeShortcutFrom(intent)
+        // Meldungen der Sicherung (Schritt 13) erst, wenn Atrium zu sehen ist (nach der Dateiauswahl des Systems).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.backups.notices.collect { notice ->
+                    toast(
+                        getString(
+                            when (notice) {
+                                BackupNotice.SAVED -> R.string.backup_saved
+                                BackupNotice.RESTORED -> R.string.backup_restored
+                            },
+                        ),
+                    )
+                }
+            }
+        }
         setContent {
             val menu by model.menu.collectAsStateWithLifecycle()
             val areas by model.areas.collectAsStateWithLifecycle()
@@ -336,6 +369,7 @@ class MainActivity : ComponentActivity() {
             val gestureService by GestureBridge.connected.collectAsStateWithLifecycle()
             val gestureHint by model.gestureHint.collectAsStateWithLifecycle()
             val appRename by model.appRename.collectAsStateWithLifecycle()
+            val backup by model.backups.dialog.collectAsStateWithLifecycle()
             AtriumTheme(menuBackdrop) {
                 LauncherScreen(
                     LauncherState(
@@ -380,6 +414,7 @@ class MainActivity : ComponentActivity() {
                         placing = placing,
                         gestures = Gestures(gestureSettings, gestureService, gestureHint),
                         appRename = appRename,
+                        backup = backup,
                     ),
                     actions,
                 )
@@ -445,8 +480,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Startet eine Dateiauswahl des Systems; gibt es keine (oder lehnt das System ab), eine kurze Meldung. */
+    private fun launchSafely(launch: () -> Unit) {
+        try {
+            launch()
+        } catch (_: ActivityNotFoundException) {
+            toast(getString(R.string.action_failed))
+        } catch (_: SecurityException) {
+            toast(getString(R.string.action_failed))
+        }
+    }
+
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 }
+
+/** Dateiart der Sicherung (Schritt 13). */
+private const val BACKUP_TYPE = "application/json"
+
+/** Dateiarten beim Wiederherstellen: JSON, und weil manche Anbieter `.json` nicht erkennen, Text und „unbekannt“. */
+private val BACKUP_OPEN_TYPES = arrayOf(BACKUP_TYPE, "text/plain", "application/octet-stream")
 
 /** SharedPreferences `settings` (wie `MenuLayoutStore`): ob Atrium schon einmal nach `READ_CALENDAR` gefragt hat. */
 private const val PREFS_SETTINGS = "settings"

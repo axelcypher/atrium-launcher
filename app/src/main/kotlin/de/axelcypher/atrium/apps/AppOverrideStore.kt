@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.core.content.edit
 import de.axelcypher.atrium.core.AppOverrides
 import de.axelcypher.atrium.core.AppOverridesJson
+import de.axelcypher.atrium.core.BackupSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -55,10 +56,17 @@ class AppOverrideStore(context: Context) {
         }
     }
 
-    private companion object {
-        const val TAG = "Atrium"
-        const val FILE_NAME = "apps"
-        const val KEY = "overrides"
-        const val KEY_UNREADABLE = "overrides_unreadable"
+    companion object {
+        /**
+         * Abschnitt „app_overrides“ der Sicherung (Schritt 13, docs/architecture.md, „Sicherung“): dieselbe Speicherform
+         * wie der Wert `overrides` ([AppOverridesJson]), auch ohne Einträge.
+         */
+        val BACKUP: BackupSection<AppOverrides> =
+            BackupSection("app_overrides", AppOverridesJson::encode, AppOverridesJson::decode)
+
+        private const val TAG = "Atrium"
+        private const val FILE_NAME = "apps"
+        private const val KEY = "overrides"
+        private const val KEY_UNREADABLE = "overrides_unreadable"
     }
 }

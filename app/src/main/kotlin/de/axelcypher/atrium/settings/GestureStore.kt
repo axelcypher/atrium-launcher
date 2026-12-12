@@ -3,7 +3,9 @@ package de.axelcypher.atrium.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import de.axelcypher.atrium.core.BackupSection
 import de.axelcypher.atrium.core.GestureSettings
+import de.axelcypher.atrium.core.StoredValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -29,7 +31,17 @@ class GestureStore(context: Context) {
         }
     }
 
-    private companion object {
-        const val FILE_NAME = "settings"
+    companion object {
+        /**
+         * Abschnitt „gestures“ der Sicherung (Schritt 13, docs/architecture.md, „Sicherung“): die Werte dieses Stores
+         * ([GestureSettings.encode]) als JSON-Objekt, gelesen wie aus den SharedPreferences.
+         */
+        val BACKUP: BackupSection<GestureSettings> = BackupSection(
+            "gestures",
+            { settings -> StoredValues.encode(settings.encode()) },
+            { text -> StoredValues.decode(text)?.let(GestureSettings::decode) },
+        )
+
+        private const val FILE_NAME = "settings"
     }
 }

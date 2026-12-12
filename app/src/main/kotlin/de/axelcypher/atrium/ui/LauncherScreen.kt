@@ -57,6 +57,7 @@ import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.AppPopup
 import de.axelcypher.atrium.apps.AppShortcut
 import de.axelcypher.atrium.apps.HomeTile
+import de.axelcypher.atrium.backup.BackupDialog
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.apps.PopupShortcuts
 import de.axelcypher.atrium.calendar.CalendarEvent
@@ -167,6 +168,8 @@ data class LauncherState(
     val gestures: Gestures,
     /** App, deren Dialog „App umbenennen“ offen ist (Schritt 20). */
     val appRename: InstalledApp?,
+    /** Dialog der Sicherung (Schritt 13): Rückfrage vor dem Einspielen oder Fehler. */
+    val backup: BackupDialog?,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -280,6 +283,14 @@ interface LauncherActions {
     fun renameApp(app: InstalledApp, name: String): AppOverrideError?
     /** „Symbol ändern …“ im Menü einer App: öffnet die Symbol-Auswahl für [app]. */
     fun openAppIconPicker(app: InstalledApp)
+    /** „Sichern …“ (Schritt 13): lässt den Nutzer eine Datei anlegen und schreibt die Einrichtung hinein. */
+    fun saveBackup()
+    /** „Wiederherstellen …“ (Schritt 13): lässt den Nutzer eine Sicherung wählen und zeigt die Rückfrage. */
+    fun restoreBackup()
+    /** „Wiederherstellen“ in der Rückfrage: spielt die gewählte Sicherung ein. */
+    fun confirmRestore()
+    /** Schließt Rückfrage oder Fehler der Sicherung ohne Änderung. */
+    fun closeBackupDialog()
 }
 
 /**
@@ -537,6 +548,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
 
         // Hinweis „Bedienungshilfe für Gesten einschalten“ (Schritt 19), eigenes Fenster über allem.
         state.gestures.hint?.let { GestureHintDialog(it, actions) }
+        // Rückfrage und Fehler der Sicherung (Schritt 13), ebenso.
+        state.backup?.let { BackupPrompt(it, actions) }
     }
 }
 

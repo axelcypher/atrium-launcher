@@ -13,6 +13,13 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   App. Das geht nur, solange Atrium Standard-Startbildschirm ist; eine entfernte oder deaktivierte Verknüpfung lässt
   ihren Platz leer aussehen. Die Plätze werden jetzt in einem neuen Format gespeichert; die bisherige Belegung wird
   unverändert übernommen.
+- Sicherung (Schritt 13, wie in Nova): Die Einstellungen haben am Ende den Abschnitt „Sicherung“. „Sichern …“ legt die
+  ganze Einrichtung als Datei ab, wo der Nutzer will (Vorschlag `atrium-JJJJ-MM-TT.json`): Bereiche und versteckte
+  Apps, Plätze der Startseite, eigene Namen und Symbole, Layout und Hintergrund des App-Menüs, Kalender-Optionen und
+  Gesten. „Wiederherstellen …“ zeigt vorher eine kurze Übersicht (Datum, Inhalt) und ersetzt dann die jetzige
+  Einrichtung, sofort und ohne Neustart. Fremde, zu große oder neuere Dateien werden mit klarer Meldung abgelehnt,
+  nicht lesbare Teile übersprungen; Kalender gelten nur, wenn es sie auf dem Gerät gibt. Die Datei enthält nur Verweise
+  und Namen, keine Termine oder Benachrichtigungen; Atrium schickt nichts ins Netz, die System-Sicherung bleibt aus.
 - Gesten (Schritt 19, wie in Nova): Nach unten wischen auf der Startseite öffnet die Benachrichtigungen, Doppeltippen
   auf eine freie Stelle sperrt den Bildschirm. Beides lässt sich in den Einstellungen im neuen Abschnitt „Gesten“
   ausschalten (Standard an); dort steht auch, ob die Bedienungshilfe „Atrium-Gesten“ an ist, mit Sprung in die

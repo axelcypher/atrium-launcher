@@ -147,9 +147,64 @@
     <string name="gesture_service_summary">Benachrichtigungen öffnen und Bildschirm sperren</string>
     <string name="gesture_service_description">Atrium nutzt diese Bedienungshilfe nur für zwei Gesten auf seiner Startseite: Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen auf eine freie Stelle sperrt den Bildschirm. Sie liest keine Inhalte von Bildschirm, Apps oder Eingaben und reagiert auf nichts anderes. Beide Gesten lassen sich in den Einstellungen von Atrium ausschalten.</string>
     <string name="icon_original">Originalsymbol</string>
+    <string name="settings_backup">Sicherung</string>
+    <string name="backup_save">Sichern …</string>
+    <string name="backup_restore">Wiederherstellen …</string>
+    <string name="backup_confirm_title">Einrichtung wiederherstellen?</string>
+    <string name="backup_confirm">Wiederherstellen</string>
+    <string name="backup_from">Sicherung vom %1$s</string>
+    <string name="backup_from_version">Sicherung vom %1$s (Atrium %2$s)</string>
+    <string name="backup_undated">Sicherung ohne Datum</string>
+    <string name="backup_undated_version">Sicherung ohne Datum (Atrium %1$s)</string>
+    <string name="backup_contents">Enthält %1$s.</string>
+    <string name="backup_broken">Nicht lesbar, bleibt wie jetzt: %1$s.</string>
+    <string name="backup_missing">Nicht in der Sicherung, bleibt wie jetzt: %1$s.</string>
+    <string name="backup_newer_parts">Teile aus einer neueren Version von Atrium werden übersprungen.</string>
+    <string name="backup_replaces">Die jetzige Einrichtung wird dabei ersetzt.</string>
+    <string name="backup_saved">Sicherung gespeichert</string>
+    <string name="backup_restored">Einrichtung wiederhergestellt</string>
+    <string name="backup_save_failed">Sichern nicht möglich</string>
+    <string name="backup_restore_failed">Wiederherstellen nicht möglich</string>
+    <string name="backup_error_write">Die Datei lässt sich nicht schreiben.</string>
+    <string name="backup_error_save_too_large">Die Einrichtung ist zu groß für eine Sicherung.</string>
+    <string name="backup_error_read">Die Datei lässt sich nicht lesen.</string>
+    <string name="backup_error_too_large">Die Datei ist zu groß für eine Sicherung von Atrium.</string>
+    <string name="backup_error_foreign">Die Datei ist keine Sicherung von Atrium.</string>
+    <string name="backup_error_newer">Die Sicherung stammt aus einer neueren Version von Atrium. Nach einem Update lässt sie sich einspielen.</string>
+    <string name="backup_error_empty">Die Sicherung enthält nichts, was sich übernehmen lässt.</string>
+    <string name="backup_error_apply">Die Sicherung lässt sich gerade nicht einspielen.</string>
+    <string name="backup_unchanged">Die Einrichtung bleibt, wie sie ist.</string>
+    <string name="backup_close">OK</string>
+    <string name="backup_section_areas">Bereiche</string>
+    <string name="backup_section_home">Startseite</string>
+    <string name="backup_section_apps">eigene Namen und Symbole</string>
+    <string name="backup_section_layout">Layout des App-Menüs</string>
+    <string name="backup_section_backdrop">Hintergrund des App-Menüs</string>
+    <string name="backup_section_calendar">Kalender-Optionen</string>
+    <string name="backup_section_gestures">Gesten</string>
     <plurals name="app_count">
         <item quantity="one">%1$d App</item>
         <item quantity="other">%1$d Apps</item>
+    </plurals>
+    <plurals name="backup_areas">
+        <item quantity="one">%1$d Bereich</item>
+        <item quantity="other">%1$d Bereiche</item>
+    </plurals>
+    <plurals name="backup_hidden">
+        <item quantity="one">%1$d versteckte App</item>
+        <item quantity="other">%1$d versteckte Apps</item>
+    </plurals>
+    <plurals name="backup_slots">
+        <item quantity="one">%1$d Platz</item>
+        <item quantity="other">%1$d Plätze</item>
+    </plurals>
+    <plurals name="backup_names">
+        <item quantity="one">%1$d eigener Name</item>
+        <item quantity="other">%1$d eigene Namen</item>
+    </plurals>
+    <plurals name="backup_icons">
+        <item quantity="one">%1$d eigenes Symbol</item>
+        <item quantity="other">%1$d eigene Symbole</item>
     </plurals>
     <plurals name="area_error_too_long">
         <item quantity="one">Höchstens %1$d Zeichen</item>

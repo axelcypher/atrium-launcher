@@ -96,6 +96,12 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 - Auto-Update (Schritt 11): Prüfung nur beim Start des Startbildschirms, höchstens alle 6 Stunden, kein
   Hintergrunddienst; kein Hinweis während Prüfung, Download und Installation, ein Eintrag im Startmenü nur, wenn der Nutzer
   etwas tun kann. 0.1.0 hat noch kein Auto-Update, das erste Update kommt mit dem ersten Release danach.
+- Sicherung (Schritt 13): Was die Vorgabe offenlässt, steht in [design.md](design.md) („Sicherung“) und
+  [architecture.md](architecture.md) („Sicherung“). Kalender-IDs: Eine eigene Auswahl wird auf die Kalender des Geräts
+  gezogen, ohne Treffer oder ohne Kalender-Berechtigung gilt „Wie in der Kalender-App“; die leere Auswahl („keine
+  Kalender“) bleibt leer, weil sie keinen Kalender nennt. Eigene Namen und Symbole von Apps, die auf dem Gerät fehlen,
+  fallen wie seit Schritt 20 nach einer Minute weg („wie heute“); auf einem neuen Gerät also erst die Apps installieren.
+  Fehler stehen als Dialog da (lesbar), Erfolg als kurze Meldung.
 - Langes Drücken auf Apps (Schritt 16): Was die Vorgabe offenlässt, steht in [design.md](design.md) („Popup einer App“,
   „Plätze“, „Platz wählen“). Das Popup eines belegten Platzes zeigt wie im Schritt beschrieben kein „App wählen …“
   mehr (eine andere App kommt über „Auf die Startseite“ oder „Vom Platz entfernen“ und „App wählen …“); „Leeren“ heißt
@@ -126,7 +132,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 10 | ~~Import aus Nova~~ | entfällt: Bereiche richtet der Auftraggeber von Hand ein (Entscheidung vom 11.12.2026) | – | entfällt |
 | 11 | [Auto-Update](steps/11-auto-update.md) | Update aus den Releases des eigenen Repos (Standard aller Latinum-Apps, Vorgabe vom 12.12.2026): `releases/latest`, Prüfung von Größe, SHA-256, Paket, Versionscode und Signatur, Installation über `PackageInstaller`, Eintrag im Startmenü; einzige Nutzung des Internets | 01, 09 | bestanden (9.0) |
 | 12 | [Startseite nachbessern](steps/12-startseite-nachbessern.md) | Rückmeldung vom 12.12.2026: Kalender-Listen unten über dem Dock, Dock-Symbole 44 dp, Symbole per Ziehen verschieben, Tippen auf die Uhr öffnet die Uhr-App | 05, 06 | bestanden (9.0) |
-| 13 | [Sicherung](steps/13-sicherung.md) | Sichern und Wiederherstellen der ganzen Einrichtung als Datei (aus 08 ausgelagert), erweiterbar je Store | 08 | in Arbeit |
+| 13 | [Sicherung](steps/13-sicherung.md) | Sichern und Wiederherstellen der ganzen Einrichtung als Datei (aus 08 ausgelagert), erweiterbar je Store | 08 | Review |
 | 14 | [Bereiche verwalten](steps/14-bereiche-verwalten.md) | Reihenfolge (auch „Geschäftlich“), umbenennen, löschen, Symbol je Bereich aus Whicons oder einer App; in den Einstellungen und per langem Drücken im App-Menü | 03, 04, 08 | bestanden (9.0) |
 | 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | bestanden (9.0) |
 | 16 | [Langes Drücken auf Apps](steps/16-app-langdruck.md) | Menü wie in Nova: Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, auf die Startseite legen (Menü und Ziehen), dasselbe Menü auf der Startseite | 12, 14 | bestanden (8.9) |

@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures` und `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop`) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
 
 ## Startbildschirm
 
@@ -86,7 +86,8 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   jeder Änderung alle Plätze. Bis gelesen ist, ändert das ViewModel keinen Platz; bis Plätze, App-Liste und
   angeheftete Verknüpfungen zum ersten Mal geladen sind (`home` ist `null`), zeigt die Startseite keine Plätze, damit
   nach einem Kaltstart nicht kurz das „+“ leerer Plätze erscheint. Von der System-Sicherung ausgenommen
-  (`data_extraction_rules.xml`).
+  (`data_extraction_rules.xml`); Sichern als Datei über `HomeStore.BACKUP` (Abschnitt „Sicherung“), Lesen der Werte
+  (alte und neue Form) in `HomeStore.decode`.
 - **Verknüpfungen** (Schritt 17; `apps.AppShortcuts`, `LauncherViewModel`): Eine Verknüpfung liegt auf einem Platz, solange
   Atrium sie angeheftet hält (`LauncherApps.pinShortcuts`). Sie kommt aus dem Popup einer App (Punkt „Ziehen“ und
   Abschnitt „App-Menü“) oder aus der Anfrage einer anderen App (Punkt „Anfragen anderer Apps“). Aus dem Popup heftet
@@ -490,7 +491,7 @@ verschickt nichts davon.
     leer, zu lang) oder ein kaputtes Symbol nur sich selbst; über 1000 Einträge zählen die ersten. Kein JSON-Objekt oder
     eine andere `version` ergibt `null`; der Speicher hebt den Wert dann unter `overrides_unreadable` auf (nur den
     letzten) und geht leer weiter, damit die nächste Änderung ihn nicht unbesehen ersetzt. Von der System-Sicherung
-    ausgenommen wie die übrigen Einstellungen; Sichern als Datei kommt mit Schritt 13.
+    ausgenommen wie die übrigen Einstellungen; Sichern als Datei über `AppOverrideStore.BACKUP` (Abschnitt „Sicherung“).
   - **Verschwundene Apps:** Einträge zu Apps, die es nicht mehr gibt, fallen erst nach einem vollständigen Laden weg
     (`AppOverrides.sweep` in `LauncherViewModel.reload`): Als gelesen gilt ein Profil nur, wenn aus ihm mindestens eine
     App in der Liste steht, damit ein kurz fehlendes, gesperrtes oder leeres Profil (Arbeitsprofil pausiert, gerade
@@ -598,7 +599,8 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   die Nachbardatei `areas.json.new`, dann umbenennen; bricht das Schreiben ab, bleibt die vorige Fassung.
   Lesen und Schreiben laufen auf `Dispatchers.IO`, nie gleichzeitig (ein Mutex für den ganzen Prozess,
   auch wenn ein neues ViewModel liest, während das alte noch schreibt). Die Datei ist von der
-  System-Sicherung ausgenommen (`data_extraction_rules.xml`), nichts verlässt das Gerät.
+  System-Sicherung ausgenommen (`data_extraction_rules.xml`), nichts verlässt das Gerät außer in einer Sicherung, die der
+  Nutzer selbst ablegt (`AreaStore.BACKUP`, Abschnitt „Sicherung“).
 - **Ablauf im `LauncherViewModel`:** Beim Start liest es zuerst die Datei, dann lädt es die App-Liste;
   vorher zeigt das Menü keine App, es gibt also keine Änderung, die das Lesen überschriebe. Danach
   schreibt genau ein Sammler des `StateFlow` jede neue Fassung (bei schnellen Änderungen nur die
@@ -766,6 +768,9 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   Benachrichtigungen“ und „Doppeltippen: Bildschirm sperren“ (Schalter, Standard an, `setGestureSettings`), darunter
   „Bedienungshilfe“ mit dem Zustand „an“ oder „aus“ (`GestureBridge.connected`, wechselt sofort beim Ein- und
   Ausschalten); Tippen öffnet die Bedienungshilfen des Systems. Speicher und Wege: Abschnitt „Gesten“.
+- **Sicherung** (Schritt 13, `ui.backupSection` in `ui/BackupSection.kt`, am Ende der Seite nach den Kalendern): „Sichern
+  …“ und „Wiederherstellen …“ (Zeilen wie „Kalender freigeben“, für Bedienungshilfen Knöpfe). Ablauf, Rückfrage und
+  Fehler im Abschnitt „Sicherung“.
 - **Kalender:** zuerst die Zahlen „Tage voraus“ (1–31, Standard 7), „Ganztägig höchstens“ und „Mit Uhrzeit höchstens“
   (0–10, Standard 3 und 5) mit „−“ und „+“, dann die Auswahl der Kalender. Grenzen, Standardwerte und das Ziehen auf die
   Grenzen stehen in `AgendaOptions` (`core`, dort getestet); die Oberfläche schaltet „−“ bzw. „+“ an der Grenze aus. Ohne
@@ -800,7 +805,8 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   `Dispatchers.IO` (über `getAll`); bis dahin ändert das ViewModel keine Einstellung und liest keine Termine. Geschrieben
   wird bei jeder Änderung auf dem Main-Thread mit `apply`, alle vier Schlüssel (`calendar_ids` wird bei „Wie in der
   Kalender-App“ entfernt). Von der System-Sicherung ausgenommen
-  (`data_extraction_rules.xml`); Sichern und Wiederherstellen als Datei kommt in Schritt 13.
+  (`data_extraction_rules.xml`); Sichern und Wiederherstellen als Datei im Abschnitt „Sicherung“ (Kalender-IDs dort
+  auf das Gerät gezogen).
 - **Bedienungshilfen:** Titel und Abschnitte sind Überschriften, Layouts Auswahlknöpfe (`Role.RadioButton` in einer
   `selectableGroup`), „Wie in der Kalender-App“ und die Kalender Kontrollkästchen (`Role.Checkbox`, Konto mit
   vorgelesen). Bei den Zahlen liest der Name den Wert mit („Tage voraus: 7“, `liveRegion`, also auch nach jeder
@@ -808,6 +814,106 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   weniger“ und „Mit Uhrzeit mehr“ und sind an der Grenze deaktiviert. Der Haken „✓“ selbst wird nicht vorgelesen. Zeilen
   der Bereiche sind Knöpfe („Bereich bearbeiten“) mit den Aktionen „Nach oben verschieben“ und „Nach unten verschieben“
   statt des Ziehens (am Anfang bzw. Ende ohne); Griff, Kachel und Symbol sind stumm.
+
+## Sicherung
+
+Schritt 13 (wie in Nova): Die ganze Einrichtung lässt sich als Datei sichern und wiederherstellen (neues Handy,
+Neuinstallation). Die Datei legt der Nutzer selbst ab, über die Dateiauswahl des Systems; Atrium schickt nichts ins Netz,
+Android Auto Backup bleibt aus (`data_extraction_rules.xml`). Automatische Sicherung, Cloud und Import aus Nova gehören
+nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt „Sicherung“; Maße in docs/design.md.
+
+- **Format** (`Backup` in `core`, dort getestet): eine JSON-Datei in UTF-8, höchstens 1 MiB (`Backup.MAX_BYTES`).
+  Beispiel (erfundene Pakete, gekürzt):
+
+  ```json
+  {
+    "format": "atrium-backup",
+    "version": 1,
+    "appVersion": "0.2.0",
+    "appBuild": 42,
+    "created": "2026-12-12T13:05:00Z",
+    "sections": {
+      "areas": { "version": 1, "areas": [ { "id": "apps", "name": "Apps" } ], "assignments": {}, "hidden": [] },
+      "home": { "dock_0": "org.example.mail/org.example.mail.MainActivity#0" },
+      "app_overrides": { "version": 1, "apps": { "org.example.mail/org.example.mail.MainActivity#0": { "name": "Post" } } },
+      "menu_layout": { "menu_layout": "accordion" },
+      "menu_backdrop": { "menu_blur_dp": 48, "menu_dim_percent": 55 },
+      "calendar": { "calendar_days": 7, "calendar_ids": "3,7", "calendar_max_all_day": 3, "calendar_max_timed": 5 },
+      "gestures": { "gesture_double_tap": true, "gesture_swipe_down": true }
+    }
+  }
+  ```
+
+  `format` und `version` (Formatversion, `Backup.VERSION`) bleiben in jeder Fassung; eine neue Fassung bekommt eine neue
+  Nummer. `appVersion`, `appBuild` und `created` (UTC, auf die Sekunde) dienen nur der Übersicht; sind sie unlesbar,
+  fehlen sie dort. Je Store ein Abschnitt in **dessen** Speicherform (`BackupSection`: Name und ein Paar aus Schreiben und
+  Lesen, das der Store vorgibt): `areas` wie `areas.json` (`AreasJson`), `app_overrides` wie der Wert `overrides`
+  (`AppOverridesJson`), die Stores in SharedPreferences (`home`, `menu_layout`, `menu_backdrop`, `calendar`, `gestures`)
+  ihre Schlüssel und Werte als JSON-Objekt (`StoredValues`: Text, Wahrheitswert, ganze Zahl; zurück wie aus
+  `SharedPreferences.getAll`, gelesen mit dem Codec des Stores). Neue Felder eines Stores kommen so von selbst in die
+  Sicherung; die Sicherung selbst kennt kein Format eines Stores. Die Datei ist eingerückt, damit sie lesbar bleibt.
+- **Lesen** (`Backup.decode`, wirft nie): größer als 1 MiB: `TOO_LARGE` (die Datei wird nur bis 1 MiB und ein Byte
+  gelesen); kein UTF-8, kein JSON-Objekt, ohne `"format": "atrium-backup"` oder ohne ganze Zahl ab 1 als `version`:
+  `NOT_A_BACKUP`; eine größere `version`: `NEWER_VERSION`. Dann wird nichts übernommen. Sonst liest jeder bekannte
+  Abschnitt sich selbst, nachsichtig wie sein Store (kaputte Einträge fallen einzeln weg, kaputte Werte gelten als
+  Standard); ist er als Ganzes nicht lesbar (falscher Typ, andere Fassung seiner Speicherform, Ausnahme des Stores),
+  kostet das nur ihn (`broken`). Unbekannte Abschnitte aus neueren Versionen werden übersprungen (`unknown`), fehlende
+  (ältere Version) lassen den jetzigen Zustand stehen (`missing`). Bleibt kein lesbarer bekannter Abschnitt:
+  `NOTHING_TO_RESTORE`. Ein Byte-Order-Mark vorn ist erlaubt.
+- **Abschnitte** (`LauncherViewModel.backupEntries`, in der Reihenfolge der Übersicht): Bereiche und versteckte Apps
+  (`areas`), Plätze der Startseite (`home`), eigene Namen und Symbole (`app_overrides`), Layout des App-Menüs
+  (`menu_layout`), Hintergrund des App-Menüs (`menu_backdrop`), Kalender-Optionen (`calendar`), Gesten (`gestures`).
+  Nicht dabei, weil gerätebezogen oder nur im Speicher: ob nach der Kalender-Berechtigung gefragt wurde, offene Bereiche
+  im Akkordeon, Zustand des Auto-Updates.
+- **Erweitern** (z. B. Ordner, Schritt 18): Der neue Store bekommt in seinem Companion ein `BACKUP: BackupSection<T>`
+  mit festem Namen (Kleinbuchstaben, Ziffern, `_`; einmal vergeben, bleibt er) und seiner Speicherform (Text seines
+  JSON-Codecs wie `AreasJson` oder seine Werte über `StoredValues`) und meldet sich an **einer** Stelle an: ein
+  `BackupEntry` in `LauncherViewModel.backupEntries` mit Namen für die Übersicht (String-Ressource), Übersicht
+  (`BackupText`: Anzahl als Plural oder Name), jetzigem Zustand (wartet, bis der Store gelesen ist), bei Bedarf
+  `prepare` (an das Gerät anpassen, nur lesen) und Setzen wie eine Änderung in der Oberfläche (gilt sofort, wird
+  gespeichert). Format, Datei, Dialog und ihre Tests bleiben unverändert; ältere Sicherungen ohne den Abschnitt lassen
+  ihn, wie er ist. Ändert ein Store seine Speicherform, muss sein `BACKUP` alte Abschnitte lesen wie seine alten Daten
+  (etwa `HomeStore` nach Schritt 17: alte Plätze nur mit Apps); dafür nutzt `HomeStore.BACKUP` dieselben
+  `HomeStore.decode`/`encode` wie das Speichern.
+- **Kalender-IDs** sind gerätebezogen: Beim Einspielen zieht `CalendarChoice.restore` (`core`, dort getestet) eine eigene
+  Auswahl auf die Kalender des Geräts (`CalendarReader.calendars`, im `prepare` des Abschnitts); bleibt keine übrig oder
+  lassen sie sich nicht lesen (ohne Berechtigung), gilt „Wie in der Kalender-App“. „Wie in der Kalender-App“ und die
+  leere Auswahl (keine Termine) nennen keinen Kalender und bleiben, wie sie sind. Auf demselben Gerät mit Berechtigung
+  bleibt die Auswahl also gleich.
+- **Datenschutz:** Die Datei enthält nur Verweise, Namen der Bereiche, eigene Namen und Zahlen: Pakete, Activities und
+  Profilnummern (`AppKey`), Kennungen der Bereiche, Verweise auf Symbole, Kalender-IDs, Einstellungen, App-Version und
+  Zeitpunkt. Keine Termine, keine Namen oder Konten von Kalendern, keine Benachrichtigungen, keine Namen von
+  Verknüpfungen. Apps, die auf dem Gerät fehlen, bleiben wie sonst als Verweis stehen (Bereiche, versteckte Apps,
+  Plätze; kommen sie, stehen sie da). Eigene Namen und Symbole fehlender Apps fallen dagegen wie bisher nach einem
+  vollständigen Laden und einer Minute weg (Abschnitt „Apps“, „Verschwundene Apps“); auf einem neuen Gerät also erst die
+  Apps installieren, dann wiederherstellen. Weitere Profile (Arbeitsprofil, Klon) haben auf einem anderen Gerät meist
+  eine andere Profilnummer; deren Verweise passen dort nicht. Geloggt wird nur die Art eines Fehlers, nie Inhalt oder
+  Ort der Datei.
+- **Ablauf** (`backup.Backups`, im ViewModel `backups`; Datei in `backup.BackupFiles` auf `Dispatchers.IO`, Format auf
+  `Dispatchers.Default`): „Sichern …“ öffnet `ACTION_CREATE_DOCUMENT` (`application/json`, Vorschlag
+  `atrium-JJJJ-MM-TT.json`); Atrium sammelt den Zustand aller Abschnitte, schreibt ihn (Modus `wt`, sonst `w`) und meldet
+  „Sicherung gespeichert“. Scheitert es oder würde die Datei größer als 1 MiB, entfernt es die eben angelegte Datei
+  (soweit der Anbieter löscht) und zeigt „Sichern nicht möglich“ mit Grund. „Wiederherstellen …“ öffnet
+  `ACTION_OPEN_DOCUMENT` (JSON, dazu Text und `application/octet-stream`, weil manche Anbieter `.json` nicht erkennen),
+  liest die Datei ganz und zeigt die Rückfrage „Einrichtung wiederherstellen?“ mit Übersicht: Zeitpunkt (Zeitzone und
+  Sprache des Geräts) und App-Version, Inhalt („9 Bereiche, 2 versteckte Apps, 11 Plätze, 4 eigene Namen, …“), was nicht
+  lesbar ist oder fehlt und deshalb bleibt, ob Teile aus einer neueren Version übersprungen werden, und dass die jetzige
+  Einrichtung ersetzt wird. Lässt sich die Datei nicht einspielen, steht stattdessen „Wiederherstellen nicht möglich“ mit
+  Grund und „Die Einrichtung bleibt, wie sie ist.“. „Wiederherstellen“ bereitet erst jeden Abschnitt vor (wartet, bis
+  sein Store gelesen ist; Kalender-IDs); scheitert das, ändert sich nichts. Dann setzt ein Zug auf dem Main-Thread alle
+  Abschnitte wie Änderungen in der Oberfläche (dazwischen zeichnet nichts): Sie gelten sofort ohne Neustart, und jeder
+  Store speichert wie sonst. „Einrichtung wiederhergestellt“ meldet das Ende (Meldungen über einen Kanal, gezeigt erst,
+  wenn Atrium nach der Dateiauswahl wieder zu sehen ist). „Abbrechen“, Zurück und die Home-Taste (`goHome`) schließen
+  die Rückfrage ohne Änderung; ein zweiter Auftrag, während einer läuft, wird ignoriert.
+- **Grenzen:** Jeder Store speichert wie sonst (SharedPreferences mit `apply`, `areas.json` über den Sammler), nicht in
+  einem gemeinsamen Schritt: Endet der Prozess genau in diesen Millisekunden, kann ein Teil fehlen; die Sicherung lässt
+  sich dann erneut einspielen.
+- **Nur am Gerät prüfbar** (kein Gerät im Schritt): (1) „Sichern …“ schlägt `atrium-JJJJ-MM-TT.json` vor, die Datei
+  liegt danach am gewählten Ort (auch Google Drive) und ist lesbares JSON. (2) Nach Änderungen an Bereichen, Plätzen,
+  Namen, Layout, Hintergrund, Kalendern und Gesten bringt „Wiederherstellen …“ mit dieser Datei alles zurück, sofort und
+  ohne Neustart, die Übersicht nennt die richtigen Zahlen. (3) Eine fremde Datei (etwa ein Foto oder eine andere JSON)
+  zeigt „Die Datei ist keine Sicherung von Atrium.“, ohne dass sich etwas ändert. (4) Zurück und Home in der Rückfrage
+  ändern nichts.
 
 ## Hintergrund des App-Menüs
 
@@ -1062,6 +1168,9 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
 - `REQUEST_DELETE_PACKAGES` (Schritt 16): nur für „Deinstallieren“ im Popup einer App; ohne sie zeigt Android Apps ab
   targetSdk 28 den Dialog zu `ACTION_DELETE` nicht. Normale Berechtigung ohne Nachfrage; entfernt wird nur, was der
   Nutzer im Dialog des Systems bestätigt.
+- Sicherung (Schritt 13): keine `uses-permission`. Die Datei wählt der Nutzer in der Dateiauswahl des Systems
+  (`ACTION_CREATE_DOCUMENT`, `ACTION_OPEN_DOCUMENT`); Atrium bekommt nur Zugriff auf diese eine Datei, solange es sie
+  liest oder schreibt (Abschnitt „Sicherung“).
 - Verknüpfungen anderer Apps (Schritt 16): keine `uses-permission`. `LauncherApps` gibt sie nur dem
   Standard-Startbildschirm (`hasShortcutHostPermission`); ist Atrium es nicht, fehlen sie im Popup.
 - Verknüpfungen auf der Startseite (Schritt 17): ebenso keine `uses-permission`; Anheften, Abheften und Lesen der

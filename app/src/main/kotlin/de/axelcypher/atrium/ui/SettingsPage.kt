@@ -56,7 +56,7 @@ import de.axelcypher.atrium.settings.CalendarSettings
  * Abschnitt „Kalender“ mit Zeitraum, Höchstzahlen und der Auswahl der Kalender ([calendars], ohne Berechtigung
  * stattdessen „Kalender freigeben“; ließen sie sich nicht lesen, [calendarsUnreadable], ein Hinweis). Kalender ohne
  * Anzeigenamen heißen „(Ohne Namen)“. Nach „App-Menü“ steht der Abschnitt „Bereiche“ ([areaSettings], Schritt 14), danach
- * „Gesten“ ([gestures], Schritt 19).
+ * „Gesten“ ([gestures], Schritt 19); am Ende „Sicherung“ ([backupSection], Schritt 13).
  * Jede Änderung gilt sofort. Schließen: Zurück, Home-Taste oder am Listenanfang nach
  * unten ziehen.
  */
@@ -159,6 +159,7 @@ fun SettingsPage(
                     }
                 }
             }
+            backupSection(actions)
         }
     }
     AreaDialogs(areaEditor, areaSettings.areas, actions)

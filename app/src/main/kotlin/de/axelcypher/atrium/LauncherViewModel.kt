@@ -26,6 +26,9 @@ import de.axelcypher.atrium.apps.InstalledApps
 import de.axelcypher.atrium.apps.PopupShortcuts
 import de.axelcypher.atrium.apps.applyOverrides
 import de.axelcypher.atrium.areas.AreaStore
+import de.axelcypher.atrium.backup.BackupEntry
+import de.axelcypher.atrium.backup.BackupText
+import de.axelcypher.atrium.backup.Backups
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarReader
 import de.axelcypher.atrium.core.Agenda
@@ -137,6 +140,9 @@ import kotlinx.coroutines.withContext
  * Punkte ([dots]) und Musik-Karte ([nowPlaying]) gibt es nur mit Benachrichtigungs-Zugriff ([notificationAccess], in
  * jedem `onStart` neu über [refreshNotificationAccess]); auch sie liegen nur im Speicher (docs/architecture.md,
  * „Benachrichtigungen und Musik“).
+ *
+ * Sichern und Wiederherstellen als Datei ([backups], Schritt 13) gehen über die Abschnitte der Stores, angemeldet in
+ * [backupEntries] (docs/architecture.md, „Sicherung“).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -520,6 +526,94 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     val areasReady: StateFlow<Boolean> = _areasReady.asStateFlow()
 
+    /**
+     * Abschnitte der Sicherung (Schritt 13, docs/architecture.md, „Sicherung“), je Store einer, in der Reihenfolge der
+     * Übersicht vor dem Einspielen. Ein neuer Store meldet sich hier mit seinem Abschnitt an: Format vom Store
+     * (`BACKUP`), dazu jetziger Zustand (wartet, bis der Store gelesen ist), Übersicht und Setzen wie eine Änderung in der
+     * Oberfläche (gilt sofort, wird gespeichert).
+     */
+    private val backupEntries: List<BackupEntry<*>> = listOf(
+        BackupEntry(
+            AreaStore.BACKUP,
+            R.string.backup_section_areas,
+            summary = { areas ->
+                // „Geschäftlich“ nur mit Arbeitsprofil, wie in den Einstellungen.
+                val shown = areas.list.count { it.id != Areas.WORK_ID || workProfile.value }
+                listOfNotNull(
+                    BackupText.Count(R.plurals.backup_areas, shown),
+                    areas.hidden.size.takeIf { it > 0 }?.let { BackupText.Count(R.plurals.backup_hidden, it) },
+                )
+            },
+            current = {
+                _areasReady.first { it }
+                _areas.value
+            },
+            apply = { _areas.value = it },
+        ),
+        BackupEntry(
+            HomeStore.BACKUP,
+            R.string.backup_section_home,
+            summary = { slots -> listOf(BackupText.Count(R.plurals.backup_slots, HomeSlot.ALL.count { slots[it] != null })) },
+            current = { _slots.filterNotNull().first() },
+            apply = {
+                _slots.value = it
+                homeStore.replace(it)
+            },
+        ),
+        BackupEntry(
+            AppOverrideStore.BACKUP,
+            R.string.backup_section_apps,
+            summary = { stored ->
+                val icons = stored.entries.values.count { it.icon != null }
+                listOfNotNull(
+                    BackupText.Count(R.plurals.backup_names, stored.entries.values.count { it.name != null }),
+                    icons.takeIf { it > 0 }?.let { BackupText.Count(R.plurals.backup_icons, it) },
+                )
+            },
+            current = { overrides.filterNotNull().first() },
+            apply = {
+                overrides.value = it
+                overrideStore.write(it)
+            },
+        ),
+        BackupEntry(
+            MenuLayoutStore.BACKUP,
+            R.string.backup_section_layout,
+            summary = { listOf(BackupText.Name(R.string.backup_section_layout)) },
+            current = { _layout.filterNotNull().first() },
+            apply = ::setLayout,
+        ),
+        BackupEntry(
+            MenuBackdropStore.BACKUP,
+            R.string.backup_section_backdrop,
+            summary = { listOf(BackupText.Name(R.string.backup_section_backdrop)) },
+            current = { _menuBackdrop.filterNotNull().first() },
+            apply = ::setMenuBackdrop,
+        ),
+        BackupEntry(
+            CalendarSettingsStore.BACKUP,
+            R.string.backup_section_calendar,
+            summary = { listOf(BackupText.Name(R.string.backup_section_calendar)) },
+            current = { _calendarSettings.filterNotNull().first() },
+            // Kalender-IDs gelten nur auf dem Gerät, auf dem sie entstanden: nur, was es hier gibt, sonst „alle“.
+            prepare = { stored ->
+                val saved = stored.calendars
+                if (saved.isNullOrEmpty()) stored else stored.copy(calendars = CalendarChoice.restore(saved, deviceCalendarIds()))
+            },
+            apply = { restored -> updateCalendarSettings { restored } },
+        ),
+        BackupEntry(
+            GestureStore.BACKUP,
+            R.string.backup_section_gestures,
+            summary = { listOf(BackupText.Name(R.string.backup_section_gestures)) },
+            current = { _gestureSettings.filterNotNull().first() },
+            apply = ::setGestureSettings,
+        ),
+    )
+
+    /** Sichern und Wiederherstellen als Datei (Schritt 13); Dialog und Meldungen für die Oberfläche. */
+    val backups = Backups(application, viewModelScope, backupEntries)
+
     init {
         viewModelScope.launch {
             // Erst die gespeicherten Bereiche, dann die App-Liste: Bis die Liste steht, zeigt die Oberfläche keine App,
@@ -849,6 +943,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * das App-Menü selbst, sobald es ganz ausgeblendet ist, damit die Liste beim Ausblenden nicht springt.
      */
     fun goHome() {
+        backups.close()
         _menuOpen.value = false
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
@@ -1323,6 +1418,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             edit.areas
         }
         return error
+    }
+
+    /** IDs der Kalender des Geräts für das Einspielen einer Sicherung; `null`, wenn sie sich nicht lesen lassen. */
+    private suspend fun deviceCalendarIds(): Set<Long>? {
+        if (!calendar.hasPermission()) return null
+        return try {
+            withContext(Dispatchers.IO) { calendar.calendars().mapTo(HashSet()) { it.id } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // Auch SecurityException (Berechtigung gerade entzogen); nur die Art loggen, wie beim Lesen der Termine.
+            Log.w(TAG, "Kalender für die Sicherung nicht lesbar: ${e.javaClass.name}")
+            null
+        }
     }
 
     override fun onCleared() {
