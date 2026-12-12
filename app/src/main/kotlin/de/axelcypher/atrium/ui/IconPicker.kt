@@ -87,7 +87,8 @@ fun IconPicker(
     Column(
         modifier
             .fillMaxSize()
-            .background(LocalMenuScrim.current)
+            // Deckend: Die Auswahl liegt über App-Menü oder Einstellungsseite, die sonst durchscheinen.
+            .background(AtriumColors.Sheet.copy(alpha = 1f))
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         Text(

@@ -182,7 +182,8 @@ private fun AreaRows(settings: AreaSettings, editor: AreaEditor, actions: Launch
                                 drag = drag?.moveBy(amount.y, rowHeight)
                             },
                             onDragEnd = ::finish,
-                            onDragCancel = ::finish,
+                            // Abgebrochen: nichts speichern, die Zeile springt zurück.
+                            onDragCancel = { drag = null },
                         )
                     },
                 )

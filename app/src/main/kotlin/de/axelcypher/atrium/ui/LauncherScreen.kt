@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.IconChoices
@@ -285,7 +286,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 dots = state.dots,
                 nowPlaying = state.nowPlaying,
                 actions = actions,
-                modifier = Modifier.blockTouchesBelow(),
+                // Unter der offenen Symbol-Auswahl für TalkBack verborgen.
+                modifier = Modifier.blockTouchesBelow().hiddenUnder(state.iconPicker != null),
             )
         }
 
@@ -313,7 +315,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 calendarAllowed = state.calendarAllowed,
                 areaSettings = AreaSettings(state.areas, state.areasReady, state.workProfile, state.areaIcons, state.icons),
                 actions = actions,
-                modifier = Modifier.blockTouchesBelow(),
+                // Unter der offenen Symbol-Auswahl für TalkBack verborgen.
+                modifier = Modifier.blockTouchesBelow().hiddenUnder(state.iconPicker != null),
             )
         }
 
@@ -387,6 +390,9 @@ private class Kept<T>(var value: T)
  * (Titel, Ränder, „Keine App gefunden“) reichen ein Tippen sonst an die Plätze der Startseite darunter weiter. Wartet
  * nur und verbraucht nichts, die Bedienelemente der Ebene bekommen alles wie bisher.
  */
+/** Nimmt eine Ebene aus der Bedienungshilfe, solange eine andere Ebene sie ganz verdeckt. */
+private fun Modifier.hiddenUnder(covered: Boolean): Modifier = if (covered) clearAndSetSemantics {} else this
+
 private fun Modifier.blockTouchesBelow(): Modifier = pointerInput(Unit) {
     awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
 }
