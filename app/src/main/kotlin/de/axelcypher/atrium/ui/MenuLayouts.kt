@@ -358,8 +358,9 @@ private fun LetterColumn(letters: Set<Char>, onJump: (Char) -> Unit) {
 }
 
 /**
- * 4c Leiste links oder ([mirrored]) rechts (docs/architecture.md, „App-Menü“): je Bereich ein Knopf in der Leiste,
- * daneben die Apps des gewählten Bereichs ([selection], ohne Wahl der erste). Apps mit Benachrichtigungen ([dots])
+ * 4c Leiste links oder ([railOnRight]) rechts (docs/architecture.md, „App-Menü“): je Bereich ein Knopf in der Leiste,
+ * daneben die Apps des gewählten Bereichs ([selection], ohne Wahl der erste). Nur die Leiste wechselt die Seite; Liste
+ * und Überschrift bleiben linksbündig mit dem Symbol links (Auftraggeber 12.12.2026). Apps mit Benachrichtigungen ([dots])
  * tragen einen Punkt, die Knöpfe der Leiste nicht. Die Musik-Karte ([music]) steht oben über dem Namen des Bereichs,
  * nur wenn der erste Bereich gewählt ist.
  */
@@ -367,7 +368,7 @@ private fun LetterColumn(letters: Set<Char>, onJump: (Char) -> Unit) {
 internal fun RailLayout(
     sections: List<AreaSection<InstalledApp>>,
     selection: RailSelection,
-    mirrored: Boolean,
+    railOnRight: Boolean,
     icons: IconSource,
     dots: NotificationDots,
     music: MusicSlot?,
@@ -393,7 +394,7 @@ internal fun RailLayout(
                 modifier = Modifier
                     // Für Bedienungshilfen eine Reiterliste (Zahl und Lage der Reiter werden angesagt).
                     .selectableGroup()
-                    .padding(start = if (mirrored) 0.dp else 6.dp, end = if (mirrored) 6.dp else 0.dp)
+                    .padding(start = if (railOnRight) 0.dp else 6.dp, end = if (railOnRight) 6.dp else 0.dp)
                     .width(76.dp)
                     .fillMaxHeight(),
                 contentPadding = PaddingValues(vertical = 8.dp),
@@ -408,7 +409,6 @@ internal fun RailLayout(
         val area = @Composable {
             SelectedArea(
                 selected,
-                mirrored = mirrored,
                 icons = icons,
                 dots = dots,
                 music = music.takeIf { selected.key == sections.first().key },
@@ -417,7 +417,7 @@ internal fun RailLayout(
                 modifier = Modifier.weight(1f),
             )
         }
-        if (mirrored) {
+        if (railOnRight) {
             area()
             line()
             rail()
@@ -477,7 +477,6 @@ private fun RailButton(section: AreaSection<InstalledApp>, selected: Boolean, on
 @Composable
 private fun SelectedArea(
     section: AreaSection<InstalledApp>,
-    mirrored: Boolean,
     icons: IconSource,
     dots: NotificationDots,
     music: MusicSlot?,
@@ -485,7 +484,6 @@ private fun SelectedArea(
     appMenu: AppMenuItems,
     modifier: Modifier,
 ) {
-    val align = if (mirrored) TextAlign.End else TextAlign.Start
     val count = section.apps.size
     Column(modifier.fillMaxHeight()) {
         music?.invoke(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
@@ -497,14 +495,12 @@ private fun SelectedArea(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = align,
                 modifier = Modifier.fillMaxWidth().semantics { heading() },
             )
             Text(
                 if (section.isWork) stringResource(R.string.work_profile) else pluralStringResource(R.plurals.app_count, count, count),
                 color = AtriumColors.TextDim,
                 fontSize = 13.sp,
-                textAlign = align,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -524,7 +520,6 @@ private fun SelectedArea(
                         nameSize = 15.sp,
                         onLaunch = onLaunch,
                         menu = { dismiss -> appMenu(app, dismiss) },
-                        mirrored = mirrored,
                         horizontalPadding = 16.dp,
                         dot = dots.hasDot(app.entry.key),
                     )

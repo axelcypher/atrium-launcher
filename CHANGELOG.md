@@ -10,6 +10,8 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Braucht es die Freigabe „Unbekannte Apps installieren“ oder eine Bestätigung, steht im Startmenü „Update auf X.Y.Z
   installieren“. Dafür hat Atrium jetzt die Internet-Berechtigung, genutzt nur für die Releases auf GitHub
   (Schritt 11). Die APK im Release heißt `atrium-X.Y.Z-N-release.apk`.
+- App-Menü „Leiste rechts“: Nur die Leiste steht rechts; Überschrift und App-Zeilen sind wie bei „Leiste links“
+  linksbündig mit dem Symbol links (bisher war das ganze Layout gespiegelt).
 
 ## [0.1.0]
 

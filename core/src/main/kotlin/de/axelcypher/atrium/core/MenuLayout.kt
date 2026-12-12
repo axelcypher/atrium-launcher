@@ -16,7 +16,7 @@ public enum class MenuLayout(public val id: String) {
     /** 4c: Leiste der Bereiche links, daneben die Apps des gewählten Bereichs; Suchfeld unten. */
     RAIL_LEFT("rail-left"),
 
-    /** 4c gespiegelt: Leiste rechts, Zeilen mit Symbol rechts. */
+    /** 4c mit der Leiste rechts; Liste und Zeilen wie bei [RAIL_LEFT] (Symbol links, linksbündig). */
     RAIL_RIGHT("rail-right"),
     ;
 
