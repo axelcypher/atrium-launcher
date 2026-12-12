@@ -1,7 +1,9 @@
 # Review-Protokoll
 
 Jeder Schritt wird von einem unabhängigen Review-Agenten (Reasoning high) auf einer Skala von 1–10
-geprüft. Bestanden ist eine Prüfung ab **8.5**; darunter werden die Befunde behoben und erneut
+geprüft. Bestanden ist eine Prüfung ab **7** (Entscheidung des Auftraggebers vom
+12.12.2026, damit es schneller geht; vorher 8.5); Befunde mit Funktions- oder Sicherheitsrisiko werden trotzdem
+behoben. Darunter werden die Befunde behoben und erneut
 geprüft, höchstens in drei Nachbesserungsrunden. Reicht es danach nicht, gilt der Schritt als
 *abgenommen mit Mängeln*, die offenen Punkte stehen unten. Unabhängig davon bekommt jeder PR ein
 Code-Review mit Schulnote 1–6 als PR-Kommentar ([CLAUDE.md](../../CLAUDE.md)).
@@ -30,7 +32,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 2. Kriterientabelle mit Einzelnoten und gewichteter Rechnung.
 3. Status der Befunde früherer Versuche.
 4. Neue Befunde mit Kennung, Schweregrad, Datei:Zeile und Begründung.
-5. **Was für 8.5 fehlt**, auch bei bestandener Prüfung (dann „keine Punkte offen“).
+5. **Was für 8.5 fehlt** (Richtwert für gute Qualität), auch bei bestandener Prüfung (dann „keine Punkte offen“).
 
 ## Berichte
 
