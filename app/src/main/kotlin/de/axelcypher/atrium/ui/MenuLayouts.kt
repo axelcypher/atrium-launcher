@@ -438,7 +438,7 @@ private fun LetterColumn(letters: Set<Char>, onJump: (Char) -> Unit) {
  * daneben die Apps des gewählten Bereichs ([selection], ohne Wahl der erste). Nur die Leiste wechselt die Seite; Liste
  * und Überschrift bleiben linksbündig mit dem Symbol links (Auftraggeber 12.12.2026). Apps mit Benachrichtigungen ([dots])
  * tragen einen Punkt, die Knöpfe der Leiste nicht. Die Musik-Karte ([music]) steht oben über dem Namen des Bereichs,
- * nur wenn der erste Bereich gewählt ist. Langes Drücken auf einen Knopf öffnet das Menü des Bereichs ([areaMenu]);
+ * in jedem Bereich (Rückmeldung zu 0.3.0). Langes Drücken auf einen Knopf öffnet das Menü des Bereichs ([areaMenu]);
  * Bereiche mit Symbol ([areaIcons]) zeigen es statt des Kürzels. Ordner (Schritt 18) stehen in der Liste wie Apps
  * ([FolderRow]); Tippen öffnet sie über [actions].
  */
@@ -499,7 +499,7 @@ internal fun RailLayout(
                 selected,
                 icons = icons,
                 dots = dots,
-                music = music.takeIf { selected.key == sections.first().key },
+                music = music,
                 onLaunch = onLaunch,
                 hold = hold,
                 actions = actions,

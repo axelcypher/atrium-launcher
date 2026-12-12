@@ -148,7 +148,7 @@ internal typealias MusicSlot = @Composable (Modifier) -> Unit
  *
  * Apps mit Benachrichtigungen ([dots]) tragen einen Punkt, in jedem Layout und in den Treffern (Schritt 07). Die
  * Musik-Karte ([nowPlaying]) steht in 1b und 1c fest unter dem Suchfeld, auch beim Suchen; in 4c oben über dem Namen
- * des ersten Bereichs, wenn er gewählt ist, nicht bei Treffern.
+ * des gewählten Bereichs, in jedem Bereich (Rückmeldung zu 0.3.0), nicht bei Treffern.
  */
 @Composable
 fun AppMenu(
