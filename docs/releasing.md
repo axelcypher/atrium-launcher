@@ -49,8 +49,12 @@ an.
 
 1. Auf `dev` ist alles gemergt, was ins Release soll, und die CI ist grün.
 2. PR `release/vX.Y.Z` nach `dev`: `VERSION` auf `X.Y.Z`, in `CHANGELOG.md` den Abschnitt
-   `## [Unreleased]` zu `## [X.Y.Z]` machen und einen neuen leeren `## [Unreleased]` darüber anlegen.
+   `## [Unreleased]` zu `## [X.Y.Z] - JJJJ-MM-TT` machen und einen neuen leeren `## [Unreleased]` darüber anlegen.
+   `CHANGELOG.md` ist auf Englisch nach [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), unter einer
+   Version nur `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, `### Security` (in dieser
+   Reihenfolge, leere weglassen).
 3. PR `dev` → `main` (Merge-Commit, kein Squash). Dazwischen nichts anderes nach `dev` mergen.
 4. Der Lauf auf `main` baut, signiert und legt Tag `vX.Y.Z` und Release auf dem Merge-Commit an
-   (Text aus dem Abschnitt `## [X.Y.Z]` in `CHANGELOG.md`).
+   (Text aus dem Abschnitt `## [X.Y.Z]` in `CHANGELOG.md`, über den gemeinsamen Baustein `github-release` aus
+   axelcypher/ci-workflows; fehlt der Abschnitt oder ist er leer, bricht der Lauf vor dem Veröffentlichen ab).
    Gibt es den Tag schon, entsteht kein neues Release (Hinweis im Log des Laufs).
