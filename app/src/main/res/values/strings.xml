@@ -35,6 +35,8 @@
     <string name="settings_menu">App-Menü</string>
     <string name="settings_calendar">Kalender</string>
     <string name="settings_calendar_follow">Wie in der Kalender-App</string>
+    <string name="settings_calendar_unnamed">(Ohne Namen)</string>
+    <string name="settings_calendars_unreadable">Kalender lassen sich gerade nicht lesen</string>
     <string name="settings_days">Tage voraus</string>
     <string name="settings_days_less">Tage weniger</string>
     <string name="settings_days_more">Tage mehr</string>

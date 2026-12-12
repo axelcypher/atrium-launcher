@@ -253,6 +253,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     val calendars: StateFlow<List<DeviceCalendar>?> = _calendars.asStateFlow()
 
+    private val _calendarsUnreadable = MutableStateFlow(false)
+    /**
+     * Die Kalender des Geräts ließen sich nicht lesen, und es gibt noch keine Liste ([calendars] `null`): Die
+     * Einstellungsseite zeigt dann einen Hinweis statt einer leeren Liste. Beim Schließen der Seite zurückgesetzt.
+     */
+    val calendarsUnreadable: StateFlow<Boolean> = _calendarsUnreadable.asStateFlow()
+
     /**
      * Die beiden Kalender-Listen der Startseite; mit jeder Minute ([now]) und jeder Änderung der Einstellungen neu
      * gefiltert, ohne neu zu lesen.
@@ -420,15 +427,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         try {
             val list = withContext(Dispatchers.IO) { CalendarChoice.sorted(calendar.calendars()) }
             // Inzwischen geschlossen: nichts behalten.
-            if (_settingsOpen.value) _calendars.value = list
+            if (_settingsOpen.value) {
+                _calendars.value = list
+                _calendarsUnreadable.value = false
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: SecurityException) {
             forgetCalendar()
             _calendars.value = null
         } catch (e: RuntimeException) {
-            // Vorige Liste behalten; nur die Art des Fehlers loggen (Namen und Konten nie).
+            // Vorige Liste behalten, ohne Liste ein Hinweis; nur die Art des Fehlers loggen (Namen und Konten nie).
             Log.w(TAG, "Kalender des Geräts konnten nicht gelesen werden: ${e.javaClass.name}")
+            if (_settingsOpen.value && _calendars.value == null) _calendarsUnreadable.value = true
         }
     }
 
@@ -497,10 +508,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         calendarListReads.trySend(Unit)
     }
 
-    /** Schließt die Einstellungsseite und vergisst die Kalender des Geräts. */
+    /**
+     * Schließt die Einstellungsseite und vergisst die Kalender des Geräts; die Seite zeigt sie beim Ausblenden noch aus
+     * ihrer eigenen Composition (`LauncherScreen`, docs/architecture.md, „Einstellungen“).
+     */
     private fun closeSettings() {
         _settingsOpen.value = false
         _calendars.value = null
+        _calendarsUnreadable.value = false
     }
 
     /** Öffnet die Liste der versteckten Apps (Eintrag im Startmenü). */

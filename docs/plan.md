@@ -51,9 +51,13 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   Symbolgröße, Rand 1.5 dp in Schwarz 60 %; pausierte Apps zeigen ihn gedämpft wie ihr Symbol.
 - Startseite nach der Rückmeldung vom 12.12.2026 (Schritt 12): Was sie offenlässt, steht in [design.md](design.md)
   („Startseite“): Das angehobene Symbol behält seine Größe, der eigene Platz bleibt beim Ziehen leer und ist unter dem
-  Finger ebenfalls hervorgehoben; Loslassen zwischen zwei Knöpfen ändert nichts. Tippen auf die Uhr zeigt die Wecker
-  der Uhr-App; dafür braucht Atrium `SET_ALARM` (normale Berechtigung ohne Nachfrage, die Uhr-App von Android verlangt
-  sie, [architecture.md](architecture.md), „Berechtigungen“).
+  Finger ebenfalls hervorgehoben; Loslassen zwischen zwei Knöpfen ändert nichts.
+- `SET_ALARM` für „Tippen auf die Uhr öffnet die Uhr-App“ (Schritt 12): Die Uhr-App von Android nimmt
+  `ACTION_SHOW_ALARMS` nur von Apps mit dieser Berechtigung an; sie ist normal (ohne Nachfrage erteilt), Atrium stellt
+  damit keine Wecker ([architecture.md](architecture.md), „Berechtigungen“). Ohne Einzelfrage aufgenommen, weil der
+  Auftraggeber am 12.12.2026 vorgegeben hat, Grundfunktionen eines Launchers ohne Einzelfragen umzusetzen. Gilt, bis er
+  anders entscheidet; lehnt er sie ab, öffnet Tippen auf die Uhr die Uhr-App ohne Berechtigung über ihren Start-Intent
+  (dann auf ihrer zuletzt genutzten Seite statt sicher bei den Weckern).
 - Was der Entwurf für Punkt und Musik-Karte offenlässt, steht in [design.md](design.md) („Punkte und Musik-Karte“):
   Rand des Punkts außen um die weiße Fläche, Innenabstände der Karte, „(Ohne Titel)“ bei fehlendem Titel; die App der
   Karte heißt wie in den Einstellungen des Systems (Name aus dem Paket).
@@ -72,11 +76,11 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 05 | [Startseite](steps/05-startseite.md) | Datum und Uhrzeit in Hiragana (Logik in `core`), Schnellzugriffe, Dock 2 × 5, einstellbare Apps; Datumswechsel auch bei sichtbarem Startbildschirm (dann auch Tag der Kalendersymbole, bisher nur in `onStart`) | 02 | bestanden (9.2) |
 | 06 | [Kalender-Listen](steps/06-kalender.md) | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender über „sichtbar“ im Kalender des Geräts, Aktualisierung bei Änderungen | 05 | bestanden (8.85) |
 | 07 | [Benachrichtigungspunkte und Musik](steps/07-punkte-und-musik.md) | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04, 05 | bestanden (9.15) |
-| 08 | [Einstellungen und Kalender-Optionen](steps/08-einstellungen.md) | Einstellungsseite (Startmenü → „Einstellungen“) mit Layout des App-Menüs und Kalender-Optionen: Kalenderauswahl, Zeitraum, Anzahl je Liste (Wahl des Auftraggebers vom 12.12.2026) | 04, 06 | Review |
+| 08 | [Einstellungen und Kalender-Optionen](steps/08-einstellungen.md) | Einstellungsseite (Startmenü → „Einstellungen“) mit Layout des App-Menüs und Kalender-Optionen: Kalenderauswahl, Zeitraum, Anzahl je Liste (Wahl des Auftraggebers vom 12.12.2026) | 04, 06 | bestanden (9.1) |
 | 09 | Erstes Release und Installation | Release 0.1.0 (auf Wunsch des Auftraggebers am 12.12.2026 vorgezogen, Stand 01–07), Installation auf dem Handy, Updates | 01–08 | offen |
 | 10 | ~~Import aus Nova~~ | entfällt: Bereiche richtet der Auftraggeber von Hand ein (Entscheidung vom 11.12.2026) | – | entfällt |
 | 11 | [Auto-Update](steps/11-auto-update.md) | Update aus den Releases des eigenen Repos (Standard aller Latinum-Apps, Vorgabe vom 12.12.2026): `releases/latest`, Prüfung von Größe, SHA-256, Paket, Versionscode und Signatur, Installation über `PackageInstaller`, Eintrag im Startmenü; einzige Nutzung des Internets | 01, 09 | bestanden (9.0) |
-| 12 | [Startseite nachbessern](steps/12-startseite-nachbessern.md) | Rückmeldung vom 12.12.2026: Kalender-Listen unten über dem Dock, Dock-Symbole 44 dp, Symbole per Ziehen verschieben, Tippen auf die Uhr öffnet die Uhr-App | 05, 06 | Review |
+| 12 | [Startseite nachbessern](steps/12-startseite-nachbessern.md) | Rückmeldung vom 12.12.2026: Kalender-Listen unten über dem Dock, Dock-Symbole 44 dp, Symbole per Ziehen verschieben, Tippen auf die Uhr öffnet die Uhr-App | 05, 06 | bestanden (9.0) |
 | 13 | Sicherung | Sichern und Wiederherstellen der Einstellungen als Datei (aus 08 ausgelagert) | 08 | offen |
 
 04 und 05 können parallel laufen; jeder ändert nur seine eigenen Dateien. 08 und 12 laufen ebenso parallel (12: `ui/HomeScreen.kt`, `AgendaPlacement`, `HomeSlots`;

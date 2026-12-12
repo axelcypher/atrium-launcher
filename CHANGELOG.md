@@ -14,7 +14,9 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   stehen die vier Layouts des App-Menüs und die Kalender-Optionen: welche Kalender die Listen zeigen (Standard wie in
   der Kalender-App), wie viele Tage voraus (1–31, Standard 7) und wie viele Termine je Liste (0–10, Standard 3 und 5;
   0 blendet eine Liste aus). Jede Änderung gilt sofort und bleibt über Neustarts erhalten; gespeichert werden nur
-  Kalender-IDs und Zahlen (Schritt 08).
+  Kalender-IDs und Zahlen (Schritt 08). Kalender ohne Namen heißen „(Ohne Namen)“; lässt sich die Liste der Kalender
+  nicht lesen, steht dort ein Hinweis statt einer leeren Liste. Beim Schließen verschwinden die Kalender nicht mehr vor
+  dem Ende der Animation.
 - App-Menü „Leiste rechts“: Nur die Leiste steht rechts; Überschrift und App-Zeilen sind wie bei „Leiste links“
   linksbündig mit dem Symbol links (bisher war das ganze Layout gespiegelt).
 - Startseite nachgebessert (Schritt 12): Die Kalender-Listen sitzen unten und enden 16 dp über dem Dock. Die Symbole im
@@ -22,7 +24,9 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Langes Drücken auf eine App der Startseite hebt sie an; gezogen auf einen anderen Platz verschiebt sie sich dorthin
   oder tauscht mit der App dort, auch zwischen Dock und Schnellzugriffen (Bedienungshilfen: „Nach vorn verschieben“ und
   „Nach hinten verschieben“). Ohne Ziehen öffnet sich wie bisher das Menü des Platzes, jetzt beim Loslassen. Tippen auf
-  die Uhr öffnet die Wecker der Uhr-App; dafür braucht Atrium die Berechtigung `SET_ALARM`.
+  die Uhr öffnet die Wecker der Uhr-App; dafür braucht Atrium die Berechtigung `SET_ALARM`. Solange eine App gezogen
+  wird, öffnet nichts anderes ein Menü oder startet eine App, auch kein zweiter Finger; nach dem Loslassen steht sie
+  sofort am neuen Platz, ohne kurz zurückzuspringen.
 
 ## [0.1.0]
 

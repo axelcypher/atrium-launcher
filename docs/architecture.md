@@ -93,9 +93,19 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   (`SlotDragState`: Lage je Platz in der Wurzel, aus `onGloballyPositioned`). Das angehobene Symbol zeichnet
   `HomeScreen` über allem (`LiftedIcon`, gleich groß, folgt dem Finger um dessen Versatz; die Lage liest erst das
   Setzen), der eigene Platz bleibt so lange leer, der Platz unter dem Finger ist hervorgehoben (auch der eigene).
-  `SlotDragState` lebt in `LauncherScreen`: Solange gezogen wird, öffnen Wischen und langes Drücken der Fläche nichts,
-  auch nicht mit einem zweiten Finger; ein zweites langes Drücken auf einen Platz bewirkt dann nichts (auch kein
-  Tippen). Bedienungshilfen bekommen an einem belegten Platz „Nach vorn verschieben“ und „Nach hinten verschieben“
+  `SlotDragState` lebt in `LauncherScreen`. Fläche und Startseite bekommen die Aktionen dort nur über
+  `HomeDragActions` (`ui/SlotDrag.kt`): Solange gezogen wird, nehmen sie nichts an, was eine Berührung auslöst
+  (`openMenu`, `openHomeMenu`, `openSlotMenu`, `launch`, `openEvent`, `openClock`, `allowCalendar`, `moveSlot`). So
+  öffnet auch ein zweiter Finger weder App-Menü noch Startmenü, über Uhrzeit, Terminzeilen und „Kalender freigeben“
+  ebenso wenig wie über die Fläche, und startet weder App noch Termin noch Uhr; ein zweites langes Drücken auf einen
+  Platz bewirkt nichts (auch kein Tippen). Das Ziehen beendet sich deshalb vor seiner Folge (Menü des Platzes oder
+  Verschieben). Nach dem Verschieben zeigen die Plätze die neue Belegung sofort: `home` kommt über
+  `combine(…).flowOn(Dispatchers.Default)` erst einen Wechsel der Threads später an, bis dahin spränge das Symbol kurz
+  zurück. `HomeDragActions.moveSlot` merkt die Verschiebung deshalb in `SlotDragState` (`core.PendingMove`, dort
+  getestet), und `LauncherScreen` zeigt den Stand, auf dem verschoben wurde, schon verschoben (`HomeApps.moved`, gleich
+  dem neu aufgelösten Stand); jeder neue Stand aus dem ViewModel ersetzt die Vorschau (verglichen wird die Instanz, so
+  bekommt ein späterer, gleicher Stand die Verschiebung nicht ein zweites Mal). Das gilt auch für die Aktionen der
+  Bedienungshilfen. Bedienungshilfen bekommen an einem belegten Platz „Nach vorn verschieben“ und „Nach hinten verschieben“
   (Tausch mit `HomeSlot.previous` bzw. `next`, am ersten bzw. letzten Platz fehlt die Aktion).
 - **Uhr öffnen** (Schritt 12): Tippen auf die Uhrzeit ruft `LauncherActions.openClock`; `MainActivity` startet
   `AlarmClock.ACTION_SHOW_ALARMS` in eigener Aufgabe (`FLAG_ACTIVITY_NEW_TASK`, wie beim Termin), ohne App dafür (oder
@@ -134,7 +144,9 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   ganztägiger Termine; Instances liefert auch Termine, die vorher begannen und noch laufen). Ohne eigene Auswahl nur
   Kalender mit `VISIBLE = 1` (wie in der Kalender-App), mit eigener Auswahl genau `CALENDAR_ID IN (…)` (die IDs stehen
   als Zahlen in der Abfrage, ohne Grenze für Platzhalter; eine leere Auswahl liest nichts). Immer ohne `STATUS_CANCELED`
-  und ohne `SELF_ATTENDEE_STATUS` abgelehnt; fehlt ein Status (`NULL`), zählt der Termin. Gelesen werden nur `EVENT_ID`, Anfang und Ende der Instanz, Titel und „ganztägig“
+  und ohne `SELF_ATTENDEE_STATUS` abgelehnt; fehlt ein Status (`NULL`), zählt der Termin. Die Bedingung baut die reine
+  Funktion `calendar.eventSelection` (ohne Gerät getestet: sichtbare, leere Auswahl, eine und mehrere IDs, nur Ziffern
+  und Kommas, Klammern der Status). Gelesen werden nur `EVENT_ID`, Anfang und Ende der Instanz, Titel und „ganztägig“
   (`CalendarEvent`).
 - **Wann gelesen wird** (`LauncherViewModel.refreshCalendar`): in `onStart`, nach der Antwort auf die Frage nach der
   Berechtigung, bei jeder Meldung der `calendar.CalendarSource` (`ContentObserver` auf `CalendarContract.CONTENT_URI`
@@ -443,10 +455,16 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   `CALENDAR_DISPLAY_NAME`, `ACCOUNT_NAME` und `VISIBLE` (`DeviceCalendar`). Gelesen nur, solange die Seite offen ist:
   beim Öffnen und bei jeder Meldung der `CalendarSource` (sie beobachtet `CalendarContract.CONTENT_URI` mit Nachfahren,
   also auch die Kalender), auf `Dispatchers.IO` über einen eigenen Kanal mit `CONFLATED`. Beim Schließen vergisst das
-  ViewModel die Liste (`calendars` ist dann `null`); ein Lesen, das erst danach fertig wird, wird verworfen. Ein Fehler
-  wird nur mit der Klasse der Ausnahme geloggt.
+  ViewModel die Liste (`calendars` ist dann `null`); ein Lesen, das erst danach fertig wird, wird verworfen. Damit die
+  Kalenderzeilen nicht mitten in der Ausblend-Animation verschwinden, zeigt die Seite beim Ausblenden die zuletzt
+  gezeigte Liste weiter (`keptWhileClosing` in `LauncherScreen`); gemerkt wird sie nur im Inhalt der Ebene und mit ihm
+  vergessen, sobald das Ausblenden endet. Ein Fehler wird nur mit der Klasse der Ausnahme geloggt; die vorige Liste
+  bleibt, gibt es noch keine, meldet `calendarsUnreadable` das der Seite („Kalender lassen sich gerade nicht lesen“
+  statt einer leeren Liste, zurückgesetzt beim nächsten gelungenen Lesen und beim Schließen). Ein Kalender ohne
+  Anzeigenamen heißt „(Ohne Namen)“.
 - **Wirkung:** Jede Änderung gilt sofort. Höchstzahlen rechnet `agenda` ohne neues Lesen neu; Zeitraum und Auswahl
-  lesen die Termine neu (das Fenster hängt am Zeitraum).
+  lesen die Termine neu (das Fenster hängt am Zeitraum). Höchstzahlen sind Obergrenzen: Was über dem Dock keinen Platz
+  hat, entfällt von unten her (Abschnitt „Kalender“, „Lage“), bei hohen Zahlen also zuerst Termine mit Uhrzeit.
 - **Speicher** (`settings.CalendarSettingsStore`, Speicherform in `CalendarSettingsCodec`, ohne Gerät getestet):
   SharedPreferences `settings` wie `MenuLayoutStore`; `calendar_days`, `calendar_max_all_day` und `calendar_max_timed`
   als Zahl, `calendar_ids` als Text mit den IDs aufsteigend, durch Kommas getrennt (leerer Text: keine Kalender); fehlt
@@ -559,7 +577,8 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
   Die Freigabe „Unbekannte Apps installieren“ erteilt der Nutzer in den Einstellungen, nie beim Start.
 - `SET_ALARM` (Schritt 12): nur, damit Tippen auf die Uhr die Wecker der Uhr-App zeigen darf
   (`ACTION_SHOW_ALARMS`); die Uhr-App von Android nimmt diese Aktion nur von Apps mit dieser Berechtigung an. Normale
-  Berechtigung, ohne Nachfrage erteilt; Atrium stellt keine Wecker.
+  Berechtigung, ohne Nachfrage erteilt; Atrium stellt keine Wecker. Als Annahme geführt (docs/plan.md,
+  „Annahmen“), bis der Auftraggeber anders entscheidet.
 
 ## Auto-Update
 

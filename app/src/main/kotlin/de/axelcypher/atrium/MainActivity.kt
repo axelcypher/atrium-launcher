@@ -229,6 +229,7 @@ class MainActivity : ComponentActivity() {
             val calendarAllowed by model.calendarAllowed.collectAsStateWithLifecycle()
             val calendarSettings by model.calendarSettings.collectAsStateWithLifecycle()
             val calendars by model.calendars.collectAsStateWithLifecycle()
+            val calendarsUnreadable by model.calendarsUnreadable.collectAsStateWithLifecycle()
             val notificationAccess by model.notificationAccess.collectAsStateWithLifecycle()
             val dots by model.dots.collectAsStateWithLifecycle()
             val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
@@ -260,6 +261,7 @@ class MainActivity : ComponentActivity() {
                         calendarAllowed = calendarAllowed,
                         calendarSettings = calendarSettings,
                         calendars = calendars,
+                        calendarsUnreadable = calendarsUnreadable,
                         notificationAccess = notificationAccess,
                         dots = dots,
                         nowPlaying = nowPlaying,

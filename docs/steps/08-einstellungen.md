@@ -1,6 +1,6 @@
 # 08 – Einstellungen und Kalender-Optionen
 
-Status: Review
+Status: bestanden (Review 9.1, Versuch 1)
 Abhängig von: 04 (Layouts), 06 (Kalender-Listen)
 Komplexität: komplex
 

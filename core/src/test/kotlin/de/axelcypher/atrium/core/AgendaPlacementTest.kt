@@ -37,7 +37,8 @@ class AgendaPlacementTest {
     }
 
     @Test
-    fun `zu wenig Platz - Listen beginnen am Boden, die letzte Zeile endet noch am Limit`() {
+    fun `viele Zeilen mit knapp genug Platz - sie beginnen ueber dem Boden, die letzte endet am Limit`() {
+        // 10 × 30 bei Limit 600 beginnen bei 300, über dem Boden 222: Er greift hier nicht (dazu „grosse Schrift“).
         val spots = rows(List(10) { 30 }, limit = 600)
         assertEquals(300, spots.first()?.y)
         assertEquals(570, spots.last()?.y)

@@ -1,6 +1,6 @@
 # 12 – Startseite nachbessern
 
-Status: Review
+Status: bestanden (Review 9.0, Versuch 1)
 Abhängig von: 05 (Startseite), 06 (Kalender-Listen)
 Komplexität: komplex
 
@@ -50,9 +50,13 @@ behebt das. Die Kalender-Optionen (welche Kalender, Zeitraum, Anzahl) macht Schr
      letzten Platz fehlt die jeweilige Aktion).
 4. **Tippen auf die Uhr** öffnet die Uhr-App des Systems (`AlarmClock.ACTION_SHOW_ALARMS`, eigene Aufgabe wie beim
    Termin). Gibt es keine App dafür, kommt der Hinweis „Die Uhr lässt sich gerade nicht öffnen“ (wie beim Termin).
-   Ist im Manifest dafür eine `<queries>`-Angabe nötig, nur genau diese. Langes Drücken auf die Uhr öffnet wie bisher das
-   Startmenü, Wischen nach oben das App-Menü. Bedienungshilfen: Die Uhr selbst bleibt stumm; das Datum (das Datum und
-   Uhrzeit vorliest) bekommt die Aktion „Uhr öffnen“. Das Datum selbst bekommt kein Tippen (nicht gewünscht).
+   Ist im Manifest dafür eine `<queries>`-Angabe nötig, nur genau diese. *Nachtrag nach dem Review (R2):* Nötig ist
+   keine `<queries>`-Angabe, sondern `SET_ALARM` (die Uhr-App von Android verlangt sie für `ACTION_SHOW_ALARMS`, normale
+   Berechtigung ohne Nachfrage). Aufgenommen nach der Vorgabe des Auftraggebers vom 12.12.2026, Grundfunktionen ohne
+   Einzelfragen umzusetzen; als Annahme in `docs/plan.md` geführt, bis er anders entscheidet.
+   Langes Drücken auf die Uhr öffnet wie bisher das Startmenü, Wischen nach oben das App-Menü. Bedienungshilfen: Die
+   Uhr selbst bleibt stumm; das Datum (das Datum und Uhrzeit vorliest) bekommt die Aktion „Uhr öffnen“. Das Datum selbst
+   bekommt kein Tippen (nicht gewünscht).
 
 Nicht dazu: Kalender-Optionen und Einstellungsseite (Schritt 08), Ziehen aus dem App-Menü auf die Startseite, andere
 Größen der Schnellzugriffe, Ändern von Datum und Uhrzeit.

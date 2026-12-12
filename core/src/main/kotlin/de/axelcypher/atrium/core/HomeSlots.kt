@@ -103,4 +103,16 @@ public data class HomeApps<T>(val slots: HomeSlots, val apps: Map<HomeSlot, T>) 
 
     /** `true`, wenn [slot] belegt ist, auch wenn seine App gerade fehlt. */
     public fun isAssigned(slot: HomeSlot): Boolean = slots[slot] != null
+
+    /**
+     * Die Plätze nach [HomeSlots.move] von [from] nach [to], ohne neu aufzulösen: Die Apps der beiden Plätze wandern
+     * mit (eine fehlende bleibt fehlend). Ergibt dasselbe wie [HomeSlots.resolve] der verschobenen Belegung gegen
+     * dieselben Apps; ändert die Verschiebung nichts, `this`. Für [PendingMove] (Schritt 12).
+     */
+    public fun moved(from: HomeSlot, to: HomeSlot): HomeApps<T> {
+        val next = slots.move(from, to)
+        if (next == slots) return this
+        val swapped = listOfNotNull(apps[from]?.let { to to it }, apps[to]?.let { from to it })
+        return HomeApps(next, apps - from - to + swapped)
+    }
 }

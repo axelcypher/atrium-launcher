@@ -44,6 +44,8 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 06-kalender | 1 | 8.85 | bestanden | [06-kalender-attempt-1.md](06-kalender-attempt-1.md) |
 | 07-punkte-und-musik | 1 | 9.15 | bestanden | [07-punkte-und-musik-attempt-1.md](07-punkte-und-musik-attempt-1.md) |
 | 11-auto-update | 1 | 9.0 | bestanden | [11-auto-update-attempt-1.md](11-auto-update-attempt-1.md) |
+| 12-startseite-nachbessern | 1 | 9.0 | bestanden | [12-startseite-nachbessern-attempt-1.md](12-startseite-nachbessern-attempt-1.md) |
+| 08-einstellungen | 1 | 9.1 | bestanden | [08-einstellungen-attempt-1.md](08-einstellungen-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -82,3 +84,20 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   (gesperrter Versionscode nach dauerhaftem Fehler), R3 (Bestätigung nur, solange Atrium vorn ist), R4 (Adresse mit `URI`
   zerlegt) und R5 (Tippen nach gescheitertem Download installiert gleich) sind behoben; die Review-Tests stehen in
   `core/src/test` (`UpdateEdgeCaseTest`).
+- 12-startseite-nachbessern: R4 offen als Prüfpunkt am Gerät (App-Menü 40 dp und Dock 44 dp zeichnen jetzt aus
+  48-dp-Bitmaps verkleinert; auf dem Handy des Auftraggebers prüfen, ob Kanten weicher wirken, sonst je Größe laden oder
+  `FilterQuality.High`). R1 (während des Ziehens nehmen die Aktionen der Startseite nichts an, zentral über
+  `HomeDragActions` in `LauncherScreen`, auch für einen zweiten Finger auf Uhrzeit, Terminzeilen, „Kalender freigeben“
+  und Plätze), R3 (kein Zurückspringen nach dem Loslassen: `PendingMove` und `HomeApps.moved` in `core`, getestet in
+  `PendingMoveTest`) und R5 (Testname in `AgendaPlacementTest`) sind behoben. R2 (`SET_ALARM`) steht als begründete
+  Annahme in `docs/plan.md` (Vorgabe des Auftraggebers vom 12.12.2026, Grundfunktionen ohne Einzelfragen), bis er anders
+  entscheidet. `moveSlot` im `LauncherViewModel`, `HomeStore.write(Map)` und die Compose-Verdrahtung des Ziehens bleiben
+  ohne Tests, wie 01 R7 und 05 R3. Die Review-Tests stehen in `core/src/test` (`HomeMoveEdgeCaseTest`,
+  `AgendaBottomEdgeCaseTest`).
+- 08-einstellungen: R1 teilweise offen (die Bedingung der Abfrage steht jetzt als reine Funktion
+  `calendar.eventSelection` mit Tests in `app/src/test`, `EventSelectionTest`; `updateCalendarSettings` und
+  `readCalendarList` im `LauncherViewModel` bleiben ohne Tests, wie 01 R7). R2 (Kalenderzeilen bleiben bis zum Ende der
+  Ausblend-Animation, nur im Inhalt der Ebene gemerkt), R3 („(Ohne Namen)“ und Hinweis „Kalender lassen sich gerade
+  nicht lesen“) und R4 (Satz zur Platzgrenze in `docs/architecture.md`, „Einstellungen“) sind behoben; ob bei Platzmangel
+  beide Listen gleichmäßig gekürzt werden sollen, ist nicht auf Verdacht umgesetzt. Die Review-Tests stehen in
+  `core/src/test` (`SettingsEdgeCaseTest`) und `app/src/test` (`CalendarSettingsCodecEdgeCaseTest`).

@@ -19,7 +19,8 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Dialog „Neuer Bereich“ | Fläche wie das Blatt (`#0C0C0C`, 95 %), Ecken 24 dp; Feld wie das Suchfeld; Fehler 13 sp darunter |
 | Versteckte Apps | wie das App-Menü (Abdunklung, Zeilen), Titel 20 sp statt Suchfeld |
 | Einstellungen | wie „Versteckte Apps“ (Abdunklung, Titel 20 sp); Überschrift eines Abschnitts 13 sp mittel, gedämpft, 20 Einzug, 16 oben, 4 unten; Zeilen mindestens 56 hoch, 20 Einzug, Text 16 sp; Haken „✓“ 16 sp rechts in einer 24 breiten Spalte, 12 Abstand zum Text |
-| Kalender in den Einstellungen | Name 16 sp, darunter Konto 13 sp gedämpft, je eine Zeile mit „…“; 8 oben und unten |
+| Kalender in den Einstellungen | Name 16 sp, darunter Konto 13 sp gedämpft, je eine Zeile mit „…“; 8 oben und unten; ohne Anzeigenamen „(Ohne Namen)“ |
+| Hinweis in den Einstellungen | „Kalender lassen sich gerade nicht lesen“ an der Stelle der Kalender, wenn das Lesen scheitert: Zeile wie die anderen, Text 16 sp gedämpft, ohne Bedienung |
 | Zahl in den Einstellungen | Name 16 sp links; rechts „−“ und „+“ (20 sp) in runden Knöpfen 48 × 48, dazwischen der Wert (16 sp, Ziffern gleich breit, 32 breit, mittig), 8 zum Rand; Knopf an der Grenze `#6F6F6F` |
 | Status- und Navigationsleiste | durchsichtig, helle Symbole |
 
@@ -92,7 +93,10 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Vorgabe offenlässt: Die Zahlen stehen vor der Liste der Kalender, weil die Liste lang werden kann; gewählt und
   angehakt ist wie bisher an einem „✓“ zu erkennen, ohne Kästchen. Bedienungshilfen lesen Name und Wert einer Zahl
   zusammen („Tage voraus: 7“), auch nach jeder Änderung; die Knöpfe heißen „Tage weniger“, „Tage mehr“, „Ganztägige
-  weniger“ usw. Die Höchstzahlen der Kalender-Listen der Startseite (3 und 5) sind seitdem die Standardwerte.
+  weniger“ usw. Die Höchstzahlen der Kalender-Listen der Startseite (3 und 5) sind seitdem die Standardwerte. Ein
+  Kalender ohne Anzeigenamen heißt „(Ohne Namen)“ (wie „(Ohne Titel)“ bei Terminen), auch für Bedienungshilfen; lässt
+  sich die Liste der Kalender nicht lesen, steht dort „Kalender lassen sich gerade nicht lesen“ statt einer leeren
+  Liste. Beim Schließen blendet die Seite mit ihren Kalenderzeilen aus; diese verschwinden nicht vorher.
 - Schrift: Systemschrift. Für die Hiragana-Uhr (Schritt 05) die japanische Systemschrift.
 - Symbole: aus dem Icon-Pack Whicons, unverändert; ohne Whicons-Symbol weiß (einfarbige Ebene der App,
   sonst ihre Silhouette). Während ein Symbol lädt, bleibt die Fläche leer. Das Kürzel aus zwei Zeichen

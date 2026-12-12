@@ -51,14 +51,16 @@ import de.axelcypher.atrium.settings.CalendarSettings
 /**
  * Einstellungsseite (Eintrag „Einstellungen“ im Startmenü, docs/architecture.md, „Einstellungen“), im Stil der versteckten
  * Apps: Abschnitt „App-Menü“ mit den vier Layouts, Abschnitt „Kalender“ mit Zeitraum, Höchstzahlen und der Auswahl der
- * Kalender ([calendars], ohne Berechtigung stattdessen „Kalender freigeben“). Jede Änderung gilt sofort. Schließen:
- * Zurück, Home-Taste oder am Listenanfang nach unten ziehen.
+ * Kalender ([calendars], ohne Berechtigung stattdessen „Kalender freigeben“; ließen sie sich nicht lesen,
+ * [calendarsUnreadable], ein Hinweis). Kalender ohne Anzeigenamen heißen „(Ohne Namen)“. Jede Änderung gilt sofort.
+ * Schließen: Zurück, Home-Taste oder am Listenanfang nach unten ziehen.
  */
 @Composable
 fun SettingsPage(
     layout: MenuLayout,
     calendarSettings: CalendarSettings,
     calendars: List<DeviceCalendar>?,
+    calendarsUnreadable: Boolean,
     calendarAllowed: Boolean,
     actions: LauncherActions,
     modifier: Modifier = Modifier,
@@ -132,8 +134,13 @@ fun SettingsPage(
                         if (it) actions.followCalendarApp()
                     }
                 }
+                if (calendars == null && calendarsUnreadable) {
+                    item(key = "unreadable") { NoteRow(stringResource(R.string.settings_calendars_unreadable)) }
+                }
                 items(calendars.orEmpty(), key = { "calendar_${it.id}" }) { calendar ->
-                    CheckRow(calendar.name, calendar.account, checked = CalendarChoice.isChecked(selection, calendar)) {
+                    // Der Anzeigename darf fehlen (manche lokalen Kalender); dann ein Ersatz wie bei Terminen.
+                    val name = calendar.name.ifBlank { stringResource(R.string.settings_calendar_unnamed) }
+                    CheckRow(name, calendar.account, checked = CalendarChoice.isChecked(selection, calendar)) {
                         actions.toggleCalendar(calendar.id)
                     }
                 }
@@ -213,6 +220,20 @@ private fun ActionRow(text: String, onClick: () -> Unit) {
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(text, color = AtriumColors.Text, fontSize = 16.sp)
+    }
+}
+
+/** Ein Hinweis ohne Bedienung an der Stelle einer Liste („Kalender lassen sich gerade nicht lesen“), gedämpft. */
+@Composable
+private fun NoteRow(text: String) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(text, color = AtriumColors.TextDim, fontSize = 16.sp)
     }
 }
 

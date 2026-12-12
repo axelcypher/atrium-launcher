@@ -49,3 +49,21 @@ public sealed interface HomeDrop {
     /** Über dem eigenen Platz oder außerhalb aller Plätze losgelassen: nichts ändert sich. */
     public data object None : HomeDrop
 }
+
+/**
+ * Verschiebung, die die Startseite sofort zeigt (Schritt 12): Nach dem Loslassen kommt die neue Belegung aus dem
+ * ViewModel erst einen Wechsel der Threads später an; bis dahin zeigten die Plätze den alten Stand, und das Symbol
+ * spränge kurz an seinen Platz zurück. [shown] zeigt den Stand [before], auf dem verschoben wurde, schon mit der
+ * Verschiebung ([HomeApps.moved]); jeder neue Stand ersetzt die Vorschau, ob er die Verschiebung trägt oder eine
+ * andere Änderung.
+ *
+ * „Derselbe Stand“ heißt dieselbe Instanz, nicht ein gleicher Wert: Ein späterer Stand kann dem alten gleichen (etwa
+ * zurückgeschoben über Bedienungshilfen) und bekäme sonst die Verschiebung ein zweites Mal. Ein neuer Stand ist immer
+ * eine neue Instanz; ändert die Verschiebung nichts (dieselbe App auf beiden Plätzen), bleibt der alte, und die
+ * Vorschau zeigt ihn unverändert.
+ */
+public class PendingMove(private val before: HomeApps<*>, public val from: HomeSlot, public val to: HomeSlot) {
+    /** Was die Plätze zeigen: [home] mit der Verschiebung, solange es noch der Stand [before] ist, sonst [home]. */
+    public fun <T> shown(home: HomeApps<T>?): HomeApps<T>? =
+        if (home != null && home === before) home.moved(from, to) else home
+}

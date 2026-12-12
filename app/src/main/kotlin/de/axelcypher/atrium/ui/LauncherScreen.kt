@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,6 +108,8 @@ data class LauncherState(
     val calendarSettings: CalendarSettings,
     /** Kalender des Geräts für die Einstellungsseite; `null`, solange sie zu ist oder noch liest. */
     val calendars: List<DeviceCalendar>?,
+    /** Die Kalender des Geräts ließen sich nicht lesen (und es gibt keine Liste): Hinweis statt leerer Liste. */
+    val calendarsUnreadable: Boolean,
     /** Benachrichtigungs-Zugriff freigeschaltet; sonst steht im Startmenü „Benachrichtigungen freigeben“. */
     val notificationAccess: Boolean,
     /** Benachrichtigungspunkte je Paket und Profil (ohne Zugriff keine). */
@@ -195,25 +198,25 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         state.slotMenu != null || state.pickerSlot != null
     BackHandler(enabled = anyOpen) { actions.goHome() }
 
-    // Ziehen auf der Startseite (Schritt 12): Solange ein Symbol angehoben ist, öffnet die Fläche nichts.
+    // Ziehen auf der Startseite (Schritt 12): Fläche und Startseite bekommen die Aktionen nur über HomeDragActions, die
+    // nichts annehmen, solange ein Symbol angehoben ist; nach dem Loslassen zeigen die Plätze die Verschiebung sofort.
     val slotDrag = remember { SlotDragState() }
+    val home by rememberUpdatedState(state.home)
+    val homeActions = remember(actions, slotDrag) { HomeDragActions(actions, slotDrag) { home } }
     Box(Modifier.fillMaxSize()) {
-        HomeSurface(
-            onOpenMenu = { if (!slotDrag.active) actions.openMenu() },
-            onHomeMenu = { if (!slotDrag.active) actions.openHomeMenu() },
-        ) { openApps ->
+        HomeSurface(onOpenMenu = homeActions::openMenu, onHomeMenu = homeActions::openHomeMenu) { openApps ->
             HomeScreen(
                 now = state.now,
                 use24Hour = state.use24Hour,
                 covered = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null,
-                home = state.home,
+                home = slotDrag.shown(state.home),
                 icons = state.icons,
                 slotMenu = state.slotMenu,
                 agenda = state.agenda,
                 calendarAllowed = state.calendarAllowed,
                 dots = state.dots,
                 slotDrag = slotDrag,
-                actions = actions,
+                actions = homeActions,
                 openApps = openApps,
             )
         }
@@ -253,7 +256,10 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             SettingsPage(
                 layout = state.layout,
                 calendarSettings = state.calendarSettings,
-                calendars = state.calendars,
+                // Beim Schließen vergisst das ViewModel die Kalender sofort; beim Ausblenden zeigt die Seite die
+                // zuletzt gezeigten weiter, sonst verschwänden ihre Zeilen mitten in der Animation.
+                calendars = keptWhileClosing(state.calendars, open = state.settingsOpen),
+                calendarsUnreadable = state.calendarsUnreadable,
                 calendarAllowed = state.calendarAllowed,
                 actions = actions,
                 modifier = Modifier.blockTouchesBelow(),
@@ -290,6 +296,20 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         }
     }
 }
+
+/**
+ * [value], solange die Ebene [open] ist; beim Ausblenden danach der zuletzt gezeigte Wert. Gemerkt wird er nur im
+ * Inhalt der Ebene (nicht im ViewModel, nicht in Dateien) und mit ihm vergessen, sobald das Ausblenden endet.
+ */
+@Composable
+private fun <T> keptWhileClosing(value: T, open: Boolean): T {
+    val shown = remember { Kept(value) }
+    SideEffect { if (open) shown.value = value }
+    return if (open) value else shown.value
+}
+
+/** Hält einen Wert über Compositions hinweg, ohne neu zu zeichnen ([keptWhileClosing]). */
+private class Kept<T>(var value: T)
 
 /**
  * Macht eine Ebene über der Startseite auf ihrer ganzen Fläche zum Ziel für Berührungen: Teile ohne eigene Bedienung
