@@ -1,6 +1,6 @@
 # 19 – Gesten
 
-Status: Review
+Status: bestanden (Review 8.9, Versuch 1)
 Abhängig von: 08 (Einstellungen)
 Komplexität: komplex
 
@@ -45,6 +45,16 @@ abschaltbar, standardmäßig an.
    (*Unreleased*).
 
 Nicht dazu: weitere Gesten (Wischen mit zwei Fingern, Wischen auf dem Dock), Gesten im App-Menü.
+
+## Nachtrag nach Review 1 (12.12.2026)
+
+Bestanden mit 8.9 ([Bericht](../reviews/19-gesten-attempt-1.md)). Behoben: R1 (kein Gerätename in der Doku), R4
+(Begründung für `exported="false"` in `docs/architecture.md` und im Manifest), R5 (Kommentar zur Lint-Prüfung
+richtiggestellt, fehlende Berechtigung als `InvocationTargetException` gefangen, toter Zweig entfernt), R6 (Datei
+`ui/GestureSection.kt`, Funktion `gestureSection`) und R3 teilweise (`GestureBridge` kennt den Dienst nur als
+`GlobalActions` und ist in `app/src/test` getestet, `GestureBridgeTest`; `runGesture` und `GestureStore` bleiben ohne
+Tests, wie 01 R7). Die Review-Tests stehen in `core/src/test` (`GestureReviewTest`). R2 (Hinweis bei jedem
+Doppeltippen ohne Dienst statt „einmalig“) bleibt wie in `docs/plan.md` begründet, als Frage an den Auftraggeber.
 
 ## Akzeptanzkriterien
 

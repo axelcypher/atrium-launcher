@@ -104,7 +104,9 @@
           Bedienungshilfe „Atrium-Gesten“ (Schritt 19): öffnet auf Anforderung der Startseite das Benachrichtigungsfeld
           oder sperrt den Bildschirm, sonst nichts; liest keine Inhalte (res/xml/gesture_service.xml). Einschalten kann
           sie nur der Nutzer in den Bedienungshilfen; binden darf sie nur das System (BIND_ACCESSIBILITY_SERVICE), für
-          andere Apps ist sie nicht exportiert. Läuft im Prozess von Atrium.
+          andere Apps ist sie nicht exportiert. Läuft im Prozess von Atrium. exported="false" ist Absicht (anders als im
+          Beispiel der Android-Anleitung): Das System bindet auch nicht exportierte Dienste und prüft nur
+          BIND_ACCESSIBILITY_SERVICE (docs/architecture.md, „Gesten“).
         -->
         <service
             android:name=".gestures.GestureService"

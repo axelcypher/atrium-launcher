@@ -50,6 +50,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 15-menue-hintergrund | 1 | 8.4 | durchgefallen | [15-menue-hintergrund-attempt-1.md](15-menue-hintergrund-attempt-1.md) |
 | 15-menue-hintergrund | 2 | 9.0 | bestanden | [15-menue-hintergrund-attempt-2.md](15-menue-hintergrund-attempt-2.md) |
 | 16-app-langdruck | 1 | 8.9 | bestanden | [16-app-langdruck-attempt-1.md](16-app-langdruck-attempt-1.md) |
+| 19-gesten | 1 | 8.9 | bestanden | [19-gesten-attempt-1.md](19-gesten-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -133,3 +134,10 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   R2 (`PopupPlacement` mit in den Bereich geklemmter App, nie höher als der Bereich) und R3 (KDocs und docs/design.md)
   sind behoben. Die Review-Tests stehen in `core/src/test` (`AppLongPressReviewTest`). Gesten, TalkBack und der
   System-Dialog im Arbeitsprofil sind nur am Code geprüft, ohne Gerät.
+- 19-gesten: R3 teilweise offen (`GestureBridge` kennt den Dienst nur noch als `GlobalActions` und ist in `app/src/test`
+  getestet, `GestureBridgeTest`; `MainActivity.runGesture`, `GestureStore` und `NotificationPanel` bleiben ohne Tests,
+  wie 01 R7). R2 offen als Frage an den Auftraggeber: Ohne Bedienungshilfe zeigt Doppeltippen den Hinweis bei jedem Mal
+  statt „einmalig“ wie in der Schritt-Datei, begründet in `docs/plan.md` („Annahmen“, „Offene Punkte“). R1 (kein
+  Gerätename in der Doku), R4 (Begründung für `exported="false"`), R5 (Lint prüft `getMethod` nicht; fehlende
+  Berechtigung als `InvocationTargetException`) und R6 (`ui/GestureSection.kt`) sind behoben. Am Gerät zu prüfen:
+  Prüfpunkte in `docs/architecture.md` („Gesten“). Review-Tests in `core/src/test` (`GestureReviewTest`).

@@ -18,7 +18,7 @@ import java.lang.ref.WeakReference
  * exportiert); einschalten nur der Nutzer in den Bedienungshilfen. Läuft im Prozess von Atrium und spricht nur über
  * [GestureBridge] mit dem Startbildschirm, ohne Broadcasts oder Schnittstellen für andere Apps.
  */
-class GestureService : AccessibilityService() {
+class GestureService : AccessibilityService(), GlobalActions {
     override fun onServiceConnected() {
         super.onServiceConnected()
         GestureBridge.attach(this)
@@ -41,6 +41,16 @@ class GestureService : AccessibilityService() {
 }
 
 /**
+ * Was [GestureBridge] vom verbundenen Dienst braucht: eine globale Aktion ausführen. [GestureService] erfüllt es mit
+ * `AccessibilityService.performGlobalAction`; die Tests (`app/src/test`, `GestureBridgeTest`) mit einem Ersatz ohne
+ * Android.
+ */
+fun interface GlobalActions {
+    /** Führt die globale Aktion [action] aus (`AccessibilityService.GLOBAL_ACTION_*`); `false`, wenn das System ablehnt. */
+    fun performGlobalAction(action: Int): Boolean
+}
+
+/**
  * Verbindung zwischen Startbildschirm und [GestureService] im Prozess von Atrium. Alles auf dem Main-Thread: Das System
  * ruft die Methoden des Dienstes dort auf, die Oberfläche ihre Aktionen ebenso. Der Dienst wird nur schwach gehalten
  * (solange er verbunden ist, hält ihn das System) und beim Trennen vergessen.
@@ -51,16 +61,16 @@ object GestureBridge {
     /** Der Dienst ist verbunden, also in den Bedienungshilfen eingeschaltet (Zustand „an“ in den Einstellungen). */
     val connected: StateFlow<Boolean> = _connected.asStateFlow()
 
-    private var service: WeakReference<GestureService>? = null
+    private var service: WeakReference<GlobalActions>? = null
 
     /** Der Dienst [service] ist verbunden. */
-    internal fun attach(service: GestureService) {
+    internal fun attach(service: GlobalActions) {
         this.service = WeakReference(service)
         _connected.value = true
     }
 
     /** Der Dienst [service] ist getrennt oder beendet; ein neuerer, schon verbundener bleibt. */
-    internal fun detach(service: GestureService) {
+    internal fun detach(service: GlobalActions) {
         if (this.service?.get() !== service) return
         this.service = null
         _connected.value = false

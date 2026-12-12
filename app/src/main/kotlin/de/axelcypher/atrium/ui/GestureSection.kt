@@ -40,7 +40,7 @@ data class Gestures(
  * „Doppeltippen: Bildschirm sperren“ (Haken wie bei den Kalendern, für Bedienungshilfen Schalter), darunter
  * „Bedienungshilfe“ mit dem Zustand des Dienstes („an“/„aus“); Tippen öffnet die Bedienungshilfen des Systems.
  */
-internal fun LazyListScope.gestureSettings(gestures: Gestures, actions: LauncherActions) {
+internal fun LazyListScope.gestureSection(gestures: Gestures, actions: LauncherActions) {
     val settings = gestures.settings
     item(key = "gestures_heading") { SectionHeading(stringResource(R.string.settings_gestures)) }
     item(key = "gesture_swipe_down") {

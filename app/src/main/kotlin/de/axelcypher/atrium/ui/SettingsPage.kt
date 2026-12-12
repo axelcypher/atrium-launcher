@@ -108,7 +108,7 @@ fun SettingsPage(
             }
             item(key = "backdrop") { BackdropRows(menuBackdrop, actions::setMenuBackdrop) }
             areaSettings(areaSettings, areaEditor, actions, list)
-            gestureSettings(gestures, actions)
+            gestureSection(gestures, actions)
             item(key = "calendar") { SectionHeading(stringResource(R.string.settings_calendar)) }
             // Zahlen vor der Liste der Kalender: Die Liste kann lang werden, so bleiben sie ohne Scrollen erreichbar.
             item(key = "days") {

@@ -7,7 +7,7 @@ Oberfläche mit Jetpack Compose.
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
 | `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs, nur ein Verweis), `AreasJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `apps.AppShortcuts` (Verknüpfungen), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `gestures.GestureService`, `gestures.GestureBridge`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.IconPicker` (Symbol-Auswahl), `ui.GestureSettings` (Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop`) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `apps.AppShortcuts` (Verknüpfungen), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.sPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.IconPicker` (Symbol-Auswahl), `ui.GestureSettings` und `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop`) |
 
 ## Startbildschirm
 
@@ -170,9 +170,16 @@ freie Stelle sperrt den Bildschirm. Beides ist in den Einstellungen abschaltbar,
   Ereignisse ohnehin nur aus Atrium (`packageNames`), `isAccessibilityTool="false"` (Atrium ist kein Hilfsmittel).
   `onAccessibilityEvent` und `onInterrupt` tun nichts. Kurztext und Beschreibung im System sagen genau, was sie tut und
   dass sie nichts liest. Nicht exportiert, mit `BIND_ACCESSIBILITY_SERVICE`: Binden darf sie nur das System (wie den
-  `NotificationService`), einschalten nur der Nutzer. Sie läuft im Prozess von Atrium; `GestureBridge` hält den
-  verbundenen Dienst schwach (`onServiceConnected` bis `onUnbind`/`onDestroy`, alles auf dem Main-Thread), meldet
-  `connected` (Zustand in den Einstellungen, Wahl des Wegs) und führt mit `perform` nur die zwei Aktionen aus. Keine
+  `NotificationService`), einschalten nur der Nutzer. `exported="false"` ist Absicht, auch wenn die Anleitung von
+  Android im Beispiel `exported="true"` zeigt: `system_server` darf nicht exportierte Komponenten binden, und die
+  Bedienungshilfen des Systems (`AccessibilityManagerService`) listen und binden Dienste ohne Blick auf `exported`;
+  geprüft wird nur die Berechtigung `BIND_ACCESSIBILITY_SERVICE` (Lawnchair deklariert seinen Dienst ebenso). So
+  bleiben fremde Apps ganz draußen, bei `exported="true"` schützte sie nur die Berechtigung. Fehlt „Atrium-Gesten“ am
+  Gerät in der Liste der Bedienungshilfen, liegt es also nicht an `exported` (Prüfpunkt unten). Sie läuft im Prozess
+  von Atrium; `GestureBridge` hält den verbundenen Dienst schwach (`onServiceConnected` bis `onUnbind`/`onDestroy`,
+  alles auf dem Main-Thread), meldet `connected` (Zustand in den Einstellungen, Wahl des Wegs) und führt mit `perform`
+  nur die zwei Aktionen aus. Sie kennt den Dienst nur als `GlobalActions` (eine Methode `performGlobalAction`), damit
+  Zuordnung der Aktionen und Trennen ohne Android getestet sind (`app/src/test`, `GestureBridgeTest`). Keine
   Broadcasts, kein Binder für andere Apps.
 - **Speicher** (`settings.GestureStore`): SharedPreferences `settings` wie `MenuBackdropStore`, `gesture_swipe_down` und
   `gesture_double_tap` als Boolean. Schlüssel, Standard (an) und das Lesen kaputter Werte (anderer Typ: an) stehen in
@@ -190,7 +197,7 @@ freie Stelle sperrt den Bildschirm. Beides ist in den Einstellungen abschaltbar,
   Bedienungshilfe aktiv ist, und manche Apps (etwa Banking-Apps) warnen, solange eine an ist, die kein Hilfsmittel ist.
   Gesperrt wird wie mit der Ein/Aus-Taste: Fingerabdruck und Gesicht entsperren weiter (anders als
   `DevicePolicyManager.lockNow`, das eine Geräteadministrator-App bräuchte und danach die PIN verlangt).
-- **Prüfpunkte am Gerät** (Galaxy S24, One UI): Wischen nach unten öffnet ohne Bedienungshilfe das Benachrichtigungsfeld
+- **Prüfpunkte am Gerät** des Auftraggebers (One UI): Wischen nach unten öffnet ohne Bedienungshilfe das Benachrichtigungsfeld
   (Reflection) und mit ihr ebenso (bei getrennten Feldern von One UI das der Benachrichtigungen, nicht die
   Schnelleinstellungen); Doppeltippen sperrt mit Bedienungshilfe, Fingerabdruck entsperrt danach; ohne sie kommt der
   Hinweis, „Zur Einstellung“ öffnet die Bedienungshilfen, dort steht „Atrium-Gesten“ (One UI: unter „Installierte
@@ -637,7 +644,7 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   (derselbe Dialog wie im App-Menü, ohne App). Dialoge außerhalb der Liste (`ui.AreaDialogs`), damit sie beim Scrollen
   bleiben. Jede Änderung gilt sofort in allen Layouts und wird wie jede andere Änderung der Bereiche gespeichert. Bis die
   Bereiche gelesen sind (`areasReady`, Kaltstart), steht nur die Überschrift da.
-- **Gesten** (Schritt 19, `ui.gestureSettings` in `ui/GestureSettings.kt`, nach „Bereiche“): „Nach unten wischen:
+- **Gesten** (Schritt 19, `ui.gestureSection` in `ui/GestureSection.kt`, nach „Bereiche“): „Nach unten wischen:
   Benachrichtigungen“ und „Doppeltippen: Bildschirm sperren“ (Schalter, Standard an, `setGestureSettings`), darunter
   „Bedienungshilfe“ mit dem Zustand „an“ oder „aus“ (`GestureBridge.connected`, wechselt sofort beim Ein- und
   Ausschalten); Tippen öffnet die Bedienungshilfen des Systems. Speicher und Wege: Abschnitt „Gesten“.
