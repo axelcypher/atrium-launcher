@@ -81,7 +81,8 @@ class CalendarReader(context: Context) {
     /**
      * Geprüfte URLs ([EventUrl.of]) der Termine mit den IDs [eventIds], in einer Abfrage auf `ExtendedProperties` mit dem
      * Namen [EXTNAME_URL] (Bedingung: [urlSelection]). Termine ohne gültige URL fehlen in der Zuordnung; hat ein Termin
-     * mehrere Zeilen, gilt die erste gültige. Schlägt die Abfrage fehl (außer ohne Berechtigung), bleiben die Termine
+     * mehrere Zeilen, gilt die erste gültige nach `_ID` (die zuerst abgelegte). [eventIds] sind alle gelesenen Termine des
+     * Zeitraums, nicht nur die gezeigten; auch Tausende bleiben eine Abfrage weit unter den Grenzen von SQLite. Schlägt die Abfrage fehl (außer ohne Berechtigung), bleiben die Termine
      * ohne URL und öffnen sich wie bisher; geloggt wird nur die Art des Fehlers, nie ein Wert.
      */
     private fun urls(eventIds: Set<Long>): Map<Long, String> {
@@ -92,7 +93,8 @@ class CalendarReader(context: Context) {
                 URL_PROJECTION,
                 selection,
                 arrayOf(EXTNAME_URL),
-                null,
+                // Feste Reihenfolge für „die erste gültige“ (Review 23 R5): in der Reihenfolge des Ablegens.
+                "${ExtendedProperties._ID} ASC",
             ) ?: return emptyMap()
             cursor.use {
                 buildMap {

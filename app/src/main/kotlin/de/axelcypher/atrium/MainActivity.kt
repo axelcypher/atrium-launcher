@@ -517,8 +517,9 @@ class MainActivity : ComponentActivity() {
         // Verknüpfungen der Plätze (Schritt 17): Ist Atrium inzwischen Standard-Startbildschirm oder ein Profil wieder
         // aktiv, erscheinen sie; andere Änderungen meldet das System.
         model.refreshShortcuts()
-        // Schritt 21: Hat der Nutzer das Hintergrundbild inzwischen anders gesetzt, gilt Atriums Kopie nicht mehr.
-        model.wallpaper.refresh()
+        // Schritt 21: Hat der Nutzer das Hintergrundbild inzwischen anders gesetzt, gilt Atriums Kopie nicht mehr; bis
+        // onStop prüft sie auch ein neues Bild, das eine andere App setzt, während Atrium zu sehen ist (Review 21 R1).
+        model.wallpaper.start()
         // Auto-Update (Schritt 11): prüft, wenn fällig; eine bereite APK installiert es erst nach onStop.
         AtriumUpdates.onStart(this)
     }
@@ -529,6 +530,7 @@ class MainActivity : ComponentActivity() {
         media.stop()
         calendarChanges.stop()
         clock.stop()
+        model.wallpaper.stop()
         super.onStop()
     }
 

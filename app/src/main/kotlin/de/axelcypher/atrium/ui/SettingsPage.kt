@@ -283,7 +283,8 @@ private fun NoteRow(text: String) {
  * „−“ und „+“ in den Schritten von [MenuBackdrop], darunter „Standard“ für beide Werte (ohne Wirkung gedämpft). Zeigt
  * das Gerät gerade keine Unschärfe zwischen Fenstern (ausgeschaltet oder nicht unterstützt, [LocalMenuWallpaper]), steht
  * unter „Unschärfe“ ein Hinweis ([WallpaperHint], Schritt 21) und „Hintergrundbild wählen …“ ([onChooseWallpaper]):
- * Atrium verwischt dann das hier gewählte Bild selbst. Jede Änderung gilt sofort.
+ * Atrium verwischt dann das hier gewählte Bild selbst (bei Unschärfe 0 erst, wenn sie über 0 steht). Jede Änderung gilt
+ * sofort.
  */
 @Composable
 private fun BackdropRows(backdrop: MenuBackdrop, onChange: (MenuBackdrop) -> Unit, onChooseWallpaper: () -> Unit) {
@@ -302,9 +303,9 @@ private fun BackdropRows(backdrop: MenuBackdrop, onChange: (MenuBackdrop) -> Uni
             Text(
                 when (hint) {
                     WallpaperHint.OWN -> stringResource(R.string.settings_blur_own)
-                    WallpaperHint.CHOOSE_DIMMED ->
-                        stringResource(R.string.settings_blur_choose_dimmed, BackdropWay.MIN_DIM_PERCENT_SHARP)
-                    else -> stringResource(R.string.settings_blur_choose)
+                    WallpaperHint.OFF_OWN -> stringResource(R.string.settings_blur_off_own)
+                    WallpaperHint.OFF_CHOOSE -> stringResource(R.string.settings_blur_off_choose)
+                    else -> stringResource(R.string.settings_blur_choose_dimmed, BackdropWay.MIN_DIM_PERCENT_SHARP)
                 },
                 color = AtriumColors.TextDim,
                 fontSize = 13.sp,

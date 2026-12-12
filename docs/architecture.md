@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `BackdropWay`, `WallpaperHint`, `WallpaperCopyFile`, `WallpaperCrop` mit `PixelRect` und `PixelSize`, `GaussBlur` (Unschärfe ohne System-Blur), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen, Lesen mit dem Speicher zusammenführen), `Handoff` (Übergabe einer Anfrage im Prozess), `HomeDrag`, `AppDrag`, `DropHover`, `PendingMove`, `PendingPlace`, `PendingClear` (Ziehen und Ablegen), `Folders`, `AppFolder`, `MenuItem` (Ordner), `FoldersJson` (Speicherform), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `wallpaper.OwnWallpaper` (in Atrium gewähltes Hintergrundbild und seine Kopie), `settings.GestureStore`, `settings.HomeStore`, `folders.FolderStore`, `folders.FolderView` (offener Ordner und seine Dialoge), `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.Folders` (Ordner-Symbol, offener Ordner, Menü und Dialoge eines Ordners), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `BackdropWay`, `WallpaperHint`, `WallpaperCopyFile` mit `CopyChoice`, `WallpaperCrop` mit `PixelRect` und `PixelSize`, `GaussBlur` (Unschärfe ohne System-Blur), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `LucideCatalog`, `LucideSymbol` (Lucide-Symbole und ihre Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen, Lesen mit dem Speicher zusammenführen), `Handoff` (Übergabe einer Anfrage im Prozess), `HomeDrag`, `AppDrag`, `DropHover`, `HoldTimer` mit `HoldStep` (Haltezeit für „kurz halten“), `PendingMove`, `PendingPlace`, `PendingClear` (Ziehen und Ablegen), `Folders`, `AppFolder`, `MenuItem` (Ordner), `FoldersJson` (Speicherform), `HomeLayout` mit `HomeLayoutEdit` (Übergänge zwischen Plätzen und Ordnern), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `EventUrl` (geprüfte URL eines Termins), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `wallpaper.OwnWallpaper` (in Atrium gewähltes Hintergrundbild und seine Kopie), `settings.GestureStore`, `settings.HomeStore`, `folders.FolderStore`, `folders.FolderView` (offener Ordner und seine Dialoge), `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `icons.LucideIcons` (Lucide-Symbole zeichnen), `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.LicenseDialog` (in `ui/LicenseSection.kt`: „Lizenzen“), `ui.Folders` (Ordner-Symbol, offener Ordner, Menü und Dialoge eines Ordners), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
 
 ## Startbildschirm
 
@@ -201,8 +201,10 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   wie `launch` nur ohne Ziehen und Platz-Wählen an.
   Ordner (Schritt 18, `HomeDrag.release` mit der Belegung, dort getestet): Eine App, die über einem Ordner losgelassen
   wird, wandert in ihn (`HomeDrop.IntoFolder`, `moveIntoFolder`; ihr Platz zeigt sofort leer, `core.PendingClear`). Steht
-  der Finger mit einer App über einer anderen App `HomeDrag.FOLDER_HOLD_MILLIS` (500 ms) still (`core.DropHover`; die
-  Zeitmessung wartet mit `withTimeoutOrNull` auf das nächste Ereignis), wird deren Platz „scharf“
+  der Finger mit einer App über einer anderen App `HomeDrag.FOLDER_HOLD_MILLIS` (500 ms) still (`core.HoldTimer` mit
+  `DropHover`, dort getestet; eine Warte-Schleife `awaitHolding` in `ui/SlotDrag.kt` für alle drei Gesten wartet mit
+  `withTimeoutOrNull` auf das nächste Ereignis und macht scharf, sobald die Haltezeit um ist, auch wenn das erst ein
+  Ereignis zeigt, das vor dem Zeitgeber ankam, Review 18 R2), wird deren Platz „scharf“
   (`SlotDragState.armed`, Haptik, stärker hervorgehoben); Loslassen dort legt mit beiden einen Ordner „Ordner“ an
   (`HomeDrop.NewFolder`, `mergeIntoFolder`; die gehaltene App zuerst), ein anderer Platz nimmt die Schärfe zurück.
   Dasselbe gilt für eine App, die aus dem App-Menü oder aus einem offenen Ordner der Startseite kommt (`AppHold.canMerge`,
@@ -327,7 +329,12 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   `https`-Adressen mit Host, höchstens 2048 Zeichen (`EventUrl.MAX_LENGTH`), die `java.net.URI` ohne Fehler liest;
   Leerraum am Rand fällt weg, das Schema wird klein geschrieben (Android vergleicht es beim Öffnen genau). Alles andere
   (andere Schemata wie `mailto`, `file`, `intent`, `javascript`, relative oder kaputte Werte, zu lang) gilt als „keine
-  URL“; ein Host mit Umlauten nur als Punycode. Hat ein Termin mehrere Zeilen, gilt die erste gültige. Links aus
+  URL“. Grenze (Review 23 R1): `java.net.URI` erkennt Hosts mit Nicht-ASCII-Zeichen (IDN, etwa ein Host mit Umlauten)
+  und mit Unterstrich nicht als Host; solche Adressen gelten als „keine URL“, Tippen öffnet dann still den Termin. Ein
+  Host mit Umlauten gilt nur als Punycode (`xn--…`). Hat ein Termin mehrere Zeilen, gilt die erste gültige nach `_ID`
+  (`ORDER BY _ID`, die zuerst abgelegte; bitfire legt nur eine je Termin ab). Abgefragt werden die URLs aller gelesenen
+  Termine des Zeitraums, nicht nur der gezeigten (höchstens 20): auch Tausende IDs bleiben eine Abfrage weit unter den
+  Grenzen von SQLite und Binder (Review 23 R5). Links aus
   Beschreibung oder Ort spielen nie eine Rolle (Vorgabe des Auftraggebers). Schlägt nur diese Abfrage fehl, bleiben die
   Termine ohne URL (geloggt wird nur die Klasse der Ausnahme); fehlt die Berechtigung, gilt der Punkt „Berechtigung“.
 - **Wann gelesen wird** (`LauncherViewModel.refreshCalendar`): in `onStart`, nach der Antwort auf die Frage nach der
@@ -375,6 +382,12 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   Datum (`EEEEdMMMM`) bzw. Uhrzeit (`Hm`/`hm` nach der 24-Stunden-Einstellung) und Titel; Tippen heißt dort „Termin
   öffnen“, langes Drücken „Startmenü öffnen“, dazu „Apps öffnen“ wie an den Plätzen. Langes Drücken öffnet das
   Startmenü (die Zeile nimmt es selbst, weil sie das Tippen verbraucht), Wischen nach oben geht an `HomeSurface` weiter.
+- **Nur am Gerät prüfbar** (Schritt 23, Review 23 R4): (1) Ein Abo in ICSx5 mit einem Termin mit `URL`: Tippen auf die
+  Zeile öffnet den Browser mit dieser Adresse; TalkBack sagt als Aktion „Link öffnen“. (2) Ein Termin ohne URL öffnet
+  weiter die Kalender-App. (3) Ein geänderter Einzeltermin einer Serie (Ausnahme): Ältere Versionen von ical4android legen
+  dort keine URL ab (`AndroidEvent.kt` schreibt bei Ausnahmen nur Erinnerungen und Teilnehmer), erst synctools je
+  Ausnahme; mit einer älteren Sync-App öffnet eine solche Ausnahme also den Termin. (4) Ohne Browser bzw. mit
+  abgeschalteter Browser-App kommt „Der Link lässt sich gerade nicht öffnen“.
 
 ## Benachrichtigungen und Musik
 
@@ -694,9 +707,22 @@ Ordnern und eine aufgeklappte Kachel gehören nicht dazu. Maße und Aussehen in 
   rechts ihr Bereich. Die Suche (`Results`) findet Apps in Ordnern wie alle anderen und zeigt die App, nicht den Ordner;
   der Name eines Ordners ist kein Treffer.
 - **Auf der Startseite:** `LauncherViewModel.home` löst `HomeItem.Folder` gegen die Ordner auf (`HomeTile.Folder` mit den
-  Apps, die es gibt, auch versteckten; ohne eine leer). Ein Ordner der Startseite besteht, solange ein Platz ihn trägt:
-  Wird er ersetzt, vom Platz entfernt oder anders verdrängt, verschwindet er (`updateSlots` mit `keepHome`); verschwindet
-  ein Ordner (leer, aufgelöst, nicht in einer eingespielten Sicherung), wird sein Platz leer (`setFolders`).
+  Apps, die es gibt, auch versteckten; ohne eine leer). Ein Ordner der Startseite besteht, solange ein Platz ihn trägt,
+  und kein Platz verweist auf einen Ordner, den es nicht gibt (`core.HomeLayout.settled`). Alle Übergänge zwischen
+  Plätzen und Ordnern sind reine Funktionen von `HomeLayout` in `core` (dort getestet: `moveToFolder`, `createFolder`,
+  `dissolveFolder`, `moveIntoFolder`, `mergeIntoFolder`, `placeAsFolder`, `takeOutOfFolder`, dazu `withSlots` und
+  `withFolders` für einfache Änderungen) und ändern beide in einem Zug; das ViewModel schreibt nur das Ergebnis
+  (`editHome`, `updateSlots`, `editFolders`, alle über `commitHome`). So bleibt ein neuer Ordner auch, wenn er die einzige
+  App eines anderen Ordners nimmt und dieser samt Platz verschwindet (Review 18 R1; vorher lief das über Zwischenstände,
+  in denen der neue Ordner noch auf keinem Platz lag). Von der Startseite verschwindet ein Ordner durch „Auflösen“ (seine
+  Apps auf Plätze) oder wenn er leer wird; „Vom Platz entfernen“ bietet sein Popup nicht (nur „Umbenennen …“ und
+  „Auflösen“, wie in der Schritt-Datei), Ablegen auf ihm legt eine App hinein, eine Verknüpfung wird dort abgewiesen
+  (Review 18 R4). Beim Einspielen einer Sicherung setzen die Abschnitte `home` und `folders` ihren Stand unverändert;
+  erst danach stellt `settleHome` die Regel her (`Backups.afterRestore`), auch wenn die Datei keinen lesbaren Abschnitt
+  `folders` hat (vor Schritt 18 erstellt oder kaputt): Ordner der Startseite ohne Platz verschwinden, Plätze ohne Ordner
+  werden leer (Review 18 R6). Ein Ordner-Platz, dessen Apps gerade alle fehlen, sieht leer aus; eine dorthin gezogene App
+  landet trotzdem in ihm, der Platz zeigt dann einen Ordner mit einer App (bewusst: die fehlenden Apps können
+  zurückkommen).
 - **Anlegen:** Im Popup einer App „In Ordner …“: an derselben Stelle die Ordner desselben Orts (im App-Menü die des
   Bereichs der App, auf der Startseite alle der Startseite; der aktuelle mit Haken) und „Neuer Ordner …“ (Dialog wie
   „Neuer Bereich“, `FolderDialog.New`; im App-Menü im Bereich der App, auf einem Platz an der Stelle der App).
@@ -1003,7 +1029,8 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   `NOTHING_TO_RESTORE`. Ein Byte-Order-Mark vorn ist erlaubt.
 - **Abschnitte** (`LauncherViewModel.backupEntries`, in der Reihenfolge der Übersicht): Bereiche und versteckte Apps
   (`areas`), Plätze der Startseite (`home`), Ordner im App-Menü und auf der Startseite (`folders`, Schritt 18; die Plätze
-  verweisen aus `home` auf ihre Ordner), eigene Namen und Symbole (`app_overrides`), Layout des App-Menüs
+  verweisen aus `home` auf ihre Ordner, beide werden unverändert gesetzt und erst nach allen Abschnitten abgeglichen,
+  `Backups.afterRestore`, Abschnitt „Ordner“), eigene Namen und Symbole (`app_overrides`), Layout des App-Menüs
   (`menu_layout`), Hintergrund des App-Menüs (`menu_backdrop`), Kalender-Optionen (`calendar`), Gesten (`gestures`).
   Nicht dabei, weil gerätebezogen oder nur im Speicher: ob nach der Kalender-Berechtigung gefragt wurde, offene Bereiche
   im Akkordeon, Zustand des Auto-Updates, das in Atrium gewählte Hintergrundbild und seine Kopie (Schritt 21: ein Bild,
@@ -1171,23 +1198,31 @@ Einstellungsseite liegt seitdem immer auf einer fast deckenden Fläche (unten ab
 - **Hintergrundbild wählen** (`wallpaper.OwnWallpaper.choose`, Zeile „Hintergrundbild wählen …“ in den Einstellungen,
   nur ohne Unschärfe zwischen Fenstern): Photo Picker des Systems (`PickVisualMedia`, nur Bilder), keine Berechtigung;
   Atrium bekommt nur das eine Bild. Auf `Dispatchers.IO`: `ImageDecoder` dekodiert es gleich auf die Größe aus `plan`
-  und schneidet zu (dreht nach EXIF, Bitmap in Software), `WallpaperManager.setBitmap(…, FLAG_SYSTEM)` setzt es als
-  Hintergrund des Startbildschirms (`SET_WALLPAPER`; der Sperrbildschirm behält sein Bild) und liefert die Nummer des
-  neuen Hintergrundbilds. Dann wird es auf die Größe der Kopie verkleinert (`copySize`) und als WebP (Qualität 90) in
+  und schneidet zu (dreht nach EXIF, Bitmap in Software), `WallpaperManager.setBitmap(…, allowBackup = false,
+  FLAG_SYSTEM)` setzt es als Hintergrund des Startbildschirms (`SET_WALLPAPER`; der Sperrbildschirm behält sein Bild) und
+  liefert die Nummer des neuen Hintergrundbilds. `allowBackup` ist aus (Review 21 R4): Das gewählte Foto geht nicht in
+  die Sicherung des Systems, wie Atrium sonst nichts dorthin gibt; auf einem anderen Gerät wählt man es neu. Dann wird es auf die Größe der Kopie verkleinert (`copySize`) und als WebP (Qualität 90) in
   `noBackupFilesDir/wallpaper/copy-<Nummer>.webp` geschrieben: erst als `.tmp`, dann umbenannt, dann alles andere im
   Ordner gelöscht. Scheitert Lesen oder Setzen, bleibt alles, wie es war, mit kurzer Meldung; scheitert nur das
   Schreiben der Kopie, gilt sie bis zum nächsten Prozessstart im Speicher. Alles läuft nacheinander (ein `Mutex`).
 - **Gültigkeit der Kopie** (`WallpaperCopyFile` in `core`, dort getestet): Atrium kann das Bild des Systems nicht lesen,
-  also nicht vergleichen; es vergleicht die Nummer. Beim Start und in jedem `onStart` (`OwnWallpaper.refresh`) liest es
-  `WallpaperManager.getWallpaperId(FLAG_SYSTEM)` (ohne Berechtigung); meldet das System eine andere positive Nummer, hat
+  also nicht vergleichen; es vergleicht die Nummer. Beim Start, in jedem `onStart` (`OwnWallpaper.start`) und bis
+  `onStop` bei jeder Meldung neuer Farben des Hintergrundbilds (`WallpaperManager.OnColorsChangedListener` mit
+  `FLAG_SYSTEM`, ohne Berechtigung; so auch, wenn eine andere App das Bild tauscht, während Atrium zu sehen ist, Review
+  21 R1) liest es `WallpaperManager.getWallpaperId(FLAG_SYSTEM)` (ohne Berechtigung); meldet das System eine andere positive Nummer, hat
   der Nutzer das Bild inzwischen anders gesetzt („Hintergrund ändern“ im Startmenü, Einstellungen des Systems, eine
   andere App), und die Kopie wird gelöscht: Weg `SHARP` und wieder der Hinweis in den Einstellungen. Lässt sich die
   Nummer nicht lesen oder meldet das System keine (0 oder negativ), bleibt die Kopie (ohne Nummer ist ein Wechsel nicht
-  zu erkennen; Annahme, Prüfpunkt 10). Dekodiert wird die Kopie nur einmal je Prozess.
+  zu erkennen; Annahme, Prüfpunkt 10). Dekodiert wird die Kopie nur einmal je Prozess. Welche Datei gilt, wählt
+  `WallpaperCopyFile.select` (Review 21 R3): die höchste Nummer, wenn sie passt; die Kopie im Speicher bleibt, wenn sie
+  passt und keine andere gültige Datei da ist, und ohne Nummer vom System immer (sie ist die zuletzt gewählte, auch wenn
+  ihre Datei nicht geschrieben werden konnte); alle übrigen Dateien werden gelöscht. Ein Bild mit gleichen Farben meldet
+  das System womöglich nicht; dann gilt die Prüfung beim nächsten `onStart`.
 - **Hinweis in den Einstellungen** (`WallpaperHint` in `core`, dort getestet): Zeigt das Gerät Unschärfe zwischen
   Fenstern, kein Hinweis und keine Zeile „Hintergrundbild wählen …“ (wie in Schritt 15). Sonst steht unter „Unschärfe“,
   was gilt: mit Kopie, dass Atrium das gewählte Bild selbst verwischt; ohne, dass ein Bild in Atrium zu wählen ist und
-  Atrium bis dahin mindestens 75 % abdunkelt (mit Unschärfe 0 ohne diesen Teil). Texte in docs/design.md. Er stimmt
+  Atrium bis dahin mindestens 75 % abdunkelt. Mit Unschärfe 0 verwischt Atrium nichts; der Hinweis sagt dann, dass es
+  das Bild erst verwischt, wenn Unschärfe über 0 steht (`OFF_OWN`, `OFF_CHOOSE`, Review 21 R2). Texte in docs/design.md. Er stimmt
   für beide Fälle („gerade nicht“), ersetzt den Hinweis aus Schritt 15 („Für das Hintergrundbild am Gerät gerade nicht
   verfügbar“), der nicht sagte, was zu tun ist.
 - **Einstellungen:** im Abschnitt „App-Menü“ unter den Layouts „Unschärfe“ und „Abdunklung“ mit „−“ und „+“ (wie die
@@ -1236,7 +1271,10 @@ Einstellungsseite liegt seitdem immer auf einer fast deckenden Fläche (unten ab
   Sperrbildschirm ändern lässt sie). Bleibt sie trotz anderem Bild, meldet One UI keine Nummer des Hintergrundbilds;
   dann reicht ein Neuwählen in Atrium. (11) Im Querformat (falls der Startbildschirm dreht) liegt das verwischte Bild
   wie das scharfe. (12) Fällt das Wählen aus (etwa ein defektes Bild), kommt „Das Hintergrundbild ließ sich nicht
-  setzen“, und alles bleibt, wie es war.
+  setzen“, und alles bleibt, wie es war. (13) Review 21 R1: Setzt eine andere App (etwa eine mit wechselnden
+  Hintergrundbildern) ein neues Bild, während Atrium zu sehen ist, liegt hinter dem App-Menü danach nicht mehr die alte
+  verwischte Kopie (meldet One UI dabei keine neuen Farben, gilt das erst nach dem nächsten Zurückkehren). (14) Mit
+  Unschärfe 0 sagt der Hinweis, dass Atrium erst mit Unschärfe über 0 verwischt.
 
 ## Symbole
 
@@ -1348,12 +1386,20 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
 - **Lucide** (Schritt 22, Wunsch des Auftraggebers vom 12.12.2026): allgemeine Strich-Symbole für Bereiche („Shopping“,
   „ÖPNV“, „Travel“) und eigene Symbole von Apps, fest in Atrium. Quelle ist das npm-Paket `lucide-static` in der
   gepinnten Fassung **1.91.0** (2184 Symbole, Lizenz ISC; die aus Feather übernommenen Symbole MIT).
-  - **Skript** `tools/lucide/build_lucide.py` (Python 3, ohne fremde Module; Aufruf `python3 -I
+  - **Skript** `tools/lucide/build_lucide.py` (Python ab 3.10, ohne fremde Module; Aufruf `python3 -I
     tools/lucide/build_lucide.py`, mit `--tarball` für ein schon geladenes Archiv): lädt das Archiv der gepinnten
     Fassung aus der npm-Registry, prüft dessen SHA-512 (`dist.integrity`), liest im Speicher nur `icon-nodes.json` (die
     Elemente aller SVGs als JSON, ohne Aliasnamen), `tags.json`, `package.json` und `LICENSE` (nichts wird entpackt oder
-    ausgeführt) und schreibt `app/src/main/assets/lucide/icons.txt` und `LICENSE.txt`. Neue Fassung: `VERSION` und
-    `INTEGRITY` im Skript ändern, Skript laufen lassen, Datei und Doku (Zahl, Größe) mit einchecken.
+    ausgeführt) und schreibt `app/src/main/assets/lucide/icons.txt` und `LICENSE.txt`, immer mit `\n` als Zeilenende
+    (auch unter Windows byte-gleich, Review 22 R6). Neue Fassung: `VERSION` und `INTEGRITY` im Skript ändern, Skript
+    laufen lassen, die Umwandlung prüfen (nächster Punkt), Datei und Doku (Zahl, Größe) mit einchecken.
+  - **Prüfung der Umwandlung** (aus Review 22 R4, läuft nicht in Gradle): `tools/lucide/check_conversion.py` mit
+    `geomcheck_lib.py` vergleicht je Element die Pfaddaten des Skripts mit dem Original aus `icon-nodes.json`: `path`
+    exakt (absolut umgerechnet), die übrigen Elemente geometrisch (dicht abgetastet, größte Abweichung in
+    Rastereinheiten). Braucht numpy, dauert etwa 7 Minuten. Aufruf aus dem Repo mit dem geladenen Archiv:
+    `python3 -I tools/lucide/check_conversion.py lucide-static-<VERSION>.tgz tools/lucide/build_lucide.py`. Erwartet:
+    „Pfade abweichend: 0“ und eine größte Abweichung um 0,02 (Abtastgenauigkeit); für 1.91.0 so geprüft. `polygon` kommt
+    in 1.91.0 nicht vor und ist damit nur am Code geprüft.
   - **Datei** `icons.txt`: Zeilen mit `#` vorn sind Kommentare (Fassung, Herkunft), sonst je Symbol
     `name<TAB>suchbegriffe<TAB>pfaddaten`, Suchbegriffe durch Kommas, Pfaddaten im 24er Raster. Das Skript macht aus
     allen Elementen einen Pfad (`circle` und `ellipse` als zwei Bögen, `rect` mit runden Ecken als Linien und Bögen,
@@ -1364,8 +1410,10 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
   - **Lesen** (`LucideCatalog.parse` in `core`, dort getestet, auch mit der mitgelieferten Datei): wirft nie; eine Zeile,
     die nicht passt (andere Zahl an Feldern, ungültiger Name, keine Pfaddaten), fällt allein weg, bei doppelten Namen
     gilt die erste. `icons.LucideIcons.catalog` liest die Datei einmal je Prozess, wenn sie zuerst gebraucht wird
-    (Auswahl geöffnet oder ein Symbol gezeichnet), immer im Hintergrund, und hält den Katalog samt Vergleichsformen der
-    Suche danach im Speicher. Ist sie nicht lesbar (darf nicht vorkommen), gibt es keine Lucide-Symbole.
+    (Auswahl geöffnet oder ein Symbol gezeichnet), immer im Hintergrund, und hält den Katalog danach im Speicher (grob
+    auf der JVM gemessen rund 2,8 MB: Namen, Suchbegriffe, Pfaddaten). Die Vergleichsformen der Suche (rund 1 MB mehr)
+    bildet er erst bei der ersten Suche (`by lazy`, Review 22 R1); wer nur zeichnet, hält sie nicht. Ist die Datei nicht
+    lesbar (darf nicht vorkommen), gibt es keine Lucide-Symbole.
   - **Zeichnen** (`LucideIcons.render`): wie die Lucide-Vorgabe weißer Strich, 24er Raster auf die Größe skaliert,
     Strichbreite 2 im Raster, runde Enden und Ecken, Kantenglättung; als Bitmap in 48 dp wie alle Symbole, also passend
     skaliert in Kopfzeile (20 dp), Leiste (24 dp), Einstellungen, Raster der Auswahl, App-Menü und Startseite. Die

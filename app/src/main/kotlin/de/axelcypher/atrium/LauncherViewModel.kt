@@ -55,6 +55,7 @@ import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeDrag
 import de.axelcypher.atrium.core.HomeGesture
 import de.axelcypher.atrium.core.HomeItem
+import de.axelcypher.atrium.core.HomeLayout
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
 import de.axelcypher.atrium.core.IconChoice
@@ -261,7 +262,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     var query: String by mutableStateOf("")
 
     // null, bis die Ordner gelesen sind (Schritt 18): Vorher rechnen App-Menü und Startseite nicht, damit Apps nach einem
-    // Kaltstart nicht kurz außerhalb ihrer Ordner stehen. Ändern nur über setFolders (auch editFolders, updateSlots).
+    // Kaltstart nicht kurz außerhalb ihrer Ordner stehen. Ändern nur über commitHome (editHome, editFolders, updateSlots).
     private val _folders = MutableStateFlow<Folders?>(null)
 
     /** Ordner im App-Menü und auf der Startseite (Schritt 18); leer, bis sie gelesen sind. */
@@ -625,7 +626,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 listOfNotNull(folders.list.size.takeIf { it > 0 }?.let { BackupText.Count(R.plurals.backup_folders, it) })
             },
             current = { _folders.filterNotNull().first() },
-            apply = ::setFolders,
+            // Unverändert gesetzt; die Regel zu den Plätzen stellt settleHome nach allen Abschnitten her (Review 18 R6).
+            apply = {
+                _folders.value = it
+                folderStore.write(it)
+            },
         ),
         BackupEntry(
             AppOverrideStore.BACKUP,
@@ -683,7 +688,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     )
 
     /** Sichern und Wiederherstellen als Datei (Schritt 13); Dialog und Meldungen für die Oberfläche. */
-    val backups = Backups(application, viewModelScope, backupEntries)
+    val backups = Backups(application, viewModelScope, backupEntries, afterRestore = ::settleHome)
 
     /** In Atrium gewähltes Hintergrundbild und seine Kopie für die eigene Unschärfe (Schritt 21, nicht in der Sicherung). */
     val wallpaper = OwnWallpaper(application, viewModelScope)
@@ -1328,13 +1333,41 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     private fun updateSlots(change: (HomeSlots) -> HomeSlots) {
         val current = _slots.value ?: return
+        val folders = _folders.value
+        val before = HomeLayout(current, folders ?: Folders.EMPTY)
         val next = change(current)
-        if (next == current) return
-        _slots.value = next
-        homeStore.write(next)
-        current.droppedShortcuts(next).forEach(::unpinLater)
-        // Schritt 18: Ein Ordner der Startseite besteht, solange ein Platz ihn trägt (ersetzt, aufgelöst, leer geworden).
-        _folders.value?.let { folders -> folders.keepHome(next.folders).takeIf { it != folders }?.let(::setFolders) }
+        // Schritt 18: Ein Ordner der Startseite besteht, solange ein Platz ihn trägt (ersetzt, aufgelöst, leer geworden);
+        // vor dem Lesen der Ordner ändern sich nur die Plätze.
+        commitHome(before, if (folders == null) HomeLayout(next, before.folders) else before.withSlots(next))
+    }
+
+    /**
+     * Ändert Plätze und Ordner in einem Zug ([HomeLayout], Review 18 R1 und R3), erst nachdem beide gelesen sind (sonst
+     * `false`, nichts ändert sich). [change] liefert den neuen Stand oder `null`, wenn der Übergang nicht geht. `true`, wenn
+     * er ging.
+     */
+    private fun editHome(change: (HomeLayout) -> HomeLayout?): Boolean {
+        val slots = _slots.value ?: return false
+        val folders = _folders.value ?: return false
+        val before = HomeLayout(slots, folders)
+        commitHome(before, change(before) ?: return false)
+        return true
+    }
+
+    /**
+     * Übernimmt [next] nach [before] und schreibt, was sich geändert hat. Verknüpfungen, die danach auf keinem Platz mehr
+     * liegen, heftet Atrium ab ([HomeSlots.droppedShortcuts]).
+     */
+    private fun commitHome(before: HomeLayout, next: HomeLayout) {
+        if (next.folders != before.folders) {
+            _folders.value = next.folders
+            folderStore.write(next.folders)
+        }
+        if (next.slots != before.slots) {
+            _slots.value = next.slots
+            homeStore.write(next.slots)
+            before.slots.droppedShortcuts(next.slots).forEach(::unpinLater)
+        }
     }
 
     /** Startet [app] und schließt das Menü; `false`, wenn das System ablehnt. */
@@ -1410,8 +1443,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _slotMenu.value = null
         val folder = _folders.value?.find(id) ?: return
         if (folder.inMenu && Folders.areaOf(folder, _areas.value) != menuAreaOf(app)) return
-        if (editFolders { it.add(id, app.entry.key) }?.error != null) return
-        if (slot != null && _slots.value?.get(slot) == HomeItem.App(app.entry.key)) updateSlots { it.clear(slot) }
+        editHome { it.moveToFolder(app.entry.key, id, slot) }
     }
 
     /** „Neuer Ordner …“ im Popup von [app] (im App-Menü oder auf dem Platz [slot]): öffnet den Dialog für den Namen. */
@@ -1427,12 +1459,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * Liegt die App inzwischen nicht mehr auf [slot], ändert sich ebenfalls nichts (der Dialog schließt).
      */
     fun createFolder(app: InstalledApp, name: String, slot: HomeSlot?): FolderError? {
-        if (slot != null && _slots.value?.get(slot) != HomeItem.App(app.entry.key)) return null
-        val area = if (slot == null) menuAreaOf(app) else null
-        val edit = editFolders { it.create(name, listOf(app.entry.key), area) } ?: return null
-        val created = edit.created ?: return edit.error
-        if (slot != null) updateSlots { it.set(slot, HomeItem.Folder(created.id)) }
-        return null
+        var error: FolderError? = null
+        editHome { layout ->
+            val edit = layout.createFolder(app.entry.key, name, menuAreaOf(app), slot)
+            error = edit.error
+            edit.layout
+        }
+        return error
     }
 
     /**
@@ -1467,14 +1500,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     fun dissolveFolder(id: String) {
         _slotMenu.value = null
-        val folder = _folders.value?.find(id) ?: return
-        val slot = if (folder.inMenu) null else _slots.value?.slotOf(id)
-        if (slot != null) {
-            val present = loaded.value.apps.mapTo(HashSet()) { it.entry.key }
-            // Der Ordner verlässt damit seinen Platz und verschwindet (updateSlots).
-            updateSlots { slots -> slots.spread(slot, folder.apps.filter { it in present }.map { HomeItem.App(it) }) }
-        }
-        editFolders { it.dissolve(id) }
+        val present = loaded.value.apps.mapTo(HashSet()) { it.entry.key }
+        editHome { it.dissolveFolder(id, present) }
     }
 
     /** Ziehen im offenen Ordner [id]: [app] rückt an die Stelle von [target] (dieser zur alten Stelle hin). */
@@ -1487,11 +1514,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Ziehen auf der Startseite: die App auf [from] wandert in den Ordner auf [to], [from] wird leer. */
     fun moveIntoFolder(from: HomeSlot, to: HomeSlot) {
-        val slots = _slots.value ?: return
-        val app = slots[from] as? HomeItem.App ?: return
-        val folder = slots[to] as? HomeItem.Folder ?: return
-        if (editFolders { it.add(folder.id, app.key) }?.error != null) return
-        updateSlots { it.clear(from) }
+        editHome { it.moveIntoFolder(from, to) }
     }
 
     /**
@@ -1499,39 +1522,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * einen neuen Ordner auf [to] (Name „Ordner“), [from] wird leer.
      */
     fun mergeIntoFolder(from: HomeSlot, to: HomeSlot) {
-        val slots = _slots.value ?: return
-        val moving = slots[from] as? HomeItem.App ?: return
-        val target = slots[to] as? HomeItem.App ?: return
-        if (!HomeDrag.makesFolder(moving, target)) return
-        val created = editFolders { it.create(defaultFolderName(), listOf(target.key, moving.key)) }?.created ?: return
-        updateSlots { it.clear(from).set(to, HomeItem.Folder(created.id)) }
+        editHome { it.mergeIntoFolder(from, to, defaultFolderName()) }
     }
 
     /**
      * Wie [place], aber über der App auf [slot] kurz gehalten (Ziehen aus App-Menü oder Ordner): Beide kommen in einen neuen
-     * Ordner auf [slot]. Liegt dort keine andere App, legt es [tile] ab wie [place]. `false`, wenn nichts abgelegt wurde.
+     * Ordner auf [slot], Plätze und Ordner in einem Zug: Leert das einen anderen Ordner, bleibt der neue trotzdem (Review 18
+     * R1). Liegt dort keine andere App, legt es [tile] ab wie [place]. `false`, wenn nichts abgelegt wurde.
      */
     fun placeAsFolder(tile: HomeTile, slot: HomeSlot): Boolean {
         val target = _slots.value?.get(slot)
         if (tile !is HomeTile.App || !HomeDrag.makesFolder(tile.item, target)) return place(tile, slot)
         stopPlacing()
-        val key = (target as HomeItem.App).key
-        val created = editFolders { it.create(defaultFolderName(), listOf(key, tile.app.entry.key)) }?.created ?: return false
-        updateSlots { it.set(slot, HomeItem.Folder(created.id)) }
-        return true
+        return editHome { it.placeAsFolder(tile.app.entry.key, slot, defaultFolderName()) }
     }
 
     /**
-     * Aus dem offenen Ordner [id] der Startseite auf den Platz [slot] gezogen: [app] liegt danach dort ([place], mit
-     * [asFolder] wie [placeAsFolder]) und verlässt den Ordner. Auf dem Platz des Ordners selbst ändert sich nichts.
+     * Aus dem offenen Ordner [id] der Startseite auf den Platz [slot] gezogen: [app] liegt danach dort (auf einem Ordner in
+     * ihm, mit [asFolder] wie [placeAsFolder]) und verlässt den Ordner, alles in einem Zug ([HomeLayout.takeOutOfFolder]).
+     * Auf dem Platz des Ordners selbst ändert sich nichts.
      */
     fun takeOutOfFolder(id: String, app: InstalledApp, slot: HomeSlot, asFolder: Boolean): Boolean {
-        val slots = _slots.value ?: return false
-        if (slots[slot] == HomeItem.Folder(id)) return false
-        val tile = HomeTile.App(app)
-        if (!(if (asFolder) placeAsFolder(tile, slot) else place(tile, slot))) return false
-        editFolders { it.remove(id, app.entry.key) }
-        return true
+        stopPlacing()
+        return editHome { it.takeOutOfFolder(id, app.entry.key, slot, asFolder, defaultFolderName()) }
     }
 
     /** Legt [app] in den Ordner [id] der Startseite (auf seinen Platz gezogen oder dort abgelegt). */
@@ -1557,20 +1570,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun editFolders(change: (Folders) -> FolderEdit): FolderEdit? {
         val current = _folders.value ?: return null
         val edit = change(current)
-        if (edit.error == null && edit.folders != current) setFolders(edit.folders)
+        if (edit.error != null || edit.folders == current) return edit
+        val slots = _slots.value
+        val before = HomeLayout(slots ?: HomeSlots.EMPTY, current)
+        // Ein Platz, dessen Ordner es danach nicht mehr gibt (leer geworden), wird leer; vor dem Lesen der Plätze ändern sich
+        // nur die Ordner.
+        commitHome(before, if (slots == null) HomeLayout(before.slots, edit.folders) else before.withFolders(edit.folders))
         return edit
     }
 
     /**
-     * Setzt und schreibt die Ordner (auch beim Einspielen einer Sicherung). Ein Platz, dessen Ordner es danach nicht mehr
-     * gibt (leer geworden, aufgelöst, nicht in der Sicherung), wird leer.
+     * Stellt nach dem Einspielen einer Sicherung die Regel zwischen Plätzen und Ordnern her ([HomeLayout.settled], Review
+     * 18 R6): Beide Abschnitte setzen ihren Stand unverändert, erst danach wird ein Platz ohne Ordner leer und ein Ordner
+     * der Startseite ohne Platz verschwindet, auch wenn die Sicherung keinen lesbaren Abschnitt `folders` hat.
      */
-    private fun setFolders(folders: Folders) {
-        _folders.value = folders
-        folderStore.write(folders)
-        val slots = _slots.value ?: return
-        val gone = slots.items.filterValues { it is HomeItem.Folder && folders.find(it.id)?.inMenu != false }.keys
-        if (gone.isNotEmpty()) updateSlots { gone.fold(it, HomeSlots::clear) }
+    private fun settleHome() {
+        editHome { it.settled() }
     }
 
     /** Versteckt [app]: fehlt danach im App-Menü und in der Suche, steht in den versteckten Apps. */
@@ -1603,7 +1618,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * „Symbol …“: öffnet die Symbol-Auswahl für den Bereich [id] und liest dafür im Hintergrund die Zeichnungen des Packs
-     * (nur im Speicher, beim Schließen vergessen). Ohne Pack bietet sie nur App-Symbole. Vor dem Lesen der Bereiche
+     * (nur im Speicher, beim Schließen vergessen). Ohne Pack bietet sie Lucide- und App-Symbole. Vor dem Lesen der Bereiche
      * ([areasReady]) öffnet sie nicht; die Oberfläche bietet „Symbol …“ dann ohnehin nicht an.
      */
     fun openIconPicker(id: String) {

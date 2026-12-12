@@ -74,9 +74,9 @@ import de.axelcypher.atrium.core.AppDrag
 import de.axelcypher.atrium.core.AppFolder
 import de.axelcypher.atrium.core.AppKey
 import de.axelcypher.atrium.core.Areas
-import de.axelcypher.atrium.core.DropHover
 import de.axelcypher.atrium.core.FolderError
 import de.axelcypher.atrium.core.Folders
+import de.axelcypher.atrium.core.HoldTimer
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuItem
 import de.axelcypher.atrium.core.NotificationDots
@@ -630,20 +630,12 @@ private fun Modifier.folderHold(
         var gesture = AppDrag(at.x, at.y)
         var inside = false
         var out = false
-        var hover = DropHover()
-        var last = down.uptimeMillis
+        val timer = HoldTimer(down.uptimeMillis)
         try {
             while (true) {
                 // Über den Plätzen: Steht der Finger still über einer anderen App, meldet sich nach kurzer Zeit der Ordner.
-                val wait = if (out) hover.remaining(last)?.takeIf { it > 0 && hold.canMerge(tile, hover.slot) } else null
-                val event = if (wait != null) withTimeoutOrNull(wait) { awaitPointerEvent() } else awaitPointerEvent()
-                if (event == null) {
-                    if (hold.arm(hover.slot)) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    last += wait ?: 0L
-                    continue
-                }
+                val event = awaitHolding(timer, haptics, canArm = { out && hold.canMerge(tile, it) }, arm = hold::arm)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                last = change.uptimeMillis
                 val point = coordinates.localToRoot(change.position)
                 val wasDragging = gesture.dragging
                 gesture = gesture.moveTo(point.x, point.y, viewConfiguration.touchSlop)
@@ -658,8 +650,8 @@ private fun Modifier.folderHold(
                     drag.end()
                 }
                 if (out) {
-                    hover = hover.at(hold.slotAt(point), change.uptimeMillis)
-                    hold.disarmUnless(hover.slot)
+                    timer.moved(hold.slotAt(point), change.uptimeMillis)
+                    hold.disarmUnless(timer.slot)
                 }
                 if (change.pressed) {
                     change.consume()

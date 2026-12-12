@@ -32,9 +32,15 @@ import java.time.Instant
  * erst [confirm] spielt sie ein. Dabei wird zuerst jeder Abschnitt vorbereitet; scheitert das, ändert sich nichts. Dann
  * setzt ein Zug auf dem Main-Thread alle Abschnitte, ohne Pause dazwischen, und jeder Store speichert wie bei einer
  * Änderung in der Oberfläche; wirft ein Abschnitt dabei, gehen die schon gesetzten auf den Stand vorher zurück
- * ([applyAll]). Fehler zeigt [dialog], Erfolg eine kurze Meldung ([notices]).
+ * ([applyAll]). Danach gleicht [afterRestore] ab, was zwischen Abschnitten gilt (Plätze und Ordner, Schritt 18). Fehler
+ * zeigt [dialog], Erfolg eine kurze Meldung ([notices]).
  */
-class Backups(context: Context, private val scope: CoroutineScope, private val entries: List<BackupEntry<*>>) {
+class Backups(
+    context: Context,
+    private val scope: CoroutineScope,
+    private val entries: List<BackupEntry<*>>,
+    private val afterRestore: () -> Unit = {},
+) {
     private val resolver = context.applicationContext.contentResolver
     private val sections = entries.map { it.section }
 
@@ -112,6 +118,8 @@ class Backups(context: Context, private val scope: CoroutineScope, private val e
                 _dialog.value = BackupDialog.Failed(BackupProblem.APPLY_FAILED)
                 return@launch
             }
+            // Abschnitte, die voneinander abhängen (Plätze und Ordner), erst jetzt abgleichen (Review 18 R6).
+            afterRestore()
             noticeChannel.trySend(BackupNotice.RESTORED)
         }
     }

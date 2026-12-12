@@ -7,6 +7,8 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -39,8 +41,8 @@ import java.io.IOException
  * Kopie ([copy]) in `noBackupFilesDir`, die die Oberfläche verwischt.
  *
  * Die Kopie gilt nur, solange das System noch dieses Bild zeigt: Ihr Dateiname trägt die Nummer, die das System beim
- * Setzen vergeben hat ([WallpaperCopyFile]); [refresh] (in `onStart`) vergleicht sie mit der jetzigen und löscht eine
- * veraltete Kopie. Alles läuft nacheinander (ein [Mutex]) auf `Dispatchers.IO` in [scope] (dem des ViewModels).
+ * Setzen vergeben hat ([WallpaperCopyFile]); [refresh] (in `onStart` über [start] und, solange Atrium gestartet ist, bei
+ * jedem neuen Hintergrundbild) vergleicht sie mit der jetzigen und löscht eine veraltete Kopie. Alles läuft nacheinander (ein [Mutex]) auf `Dispatchers.IO` in [scope] (dem des ViewModels).
  */
 class OwnWallpaper(context: Context, private val scope: CoroutineScope) {
     private val context: Context = context.applicationContext
@@ -59,15 +61,41 @@ class OwnWallpaper(context: Context, private val scope: CoroutineScope) {
     /** Kurze Meldungen (Bild nicht gesetzt); die Activity zeigt sie, sobald sie zu sehen ist. */
     val notices: Flow<WallpaperNotice> = noticeChannel.receiveAsFlow()
 
+    // Setzt eine andere App das Hintergrundbild, während Atrium zu sehen ist, meldet das System neue Farben (Review 21 R1).
+    private val colorsChanged = WallpaperManager.OnColorsChangedListener { _, which ->
+        if ((which and WallpaperManager.FLAG_SYSTEM) != 0) refresh()
+    }
+    private var watching = false
+
     init {
         // Beim Start die gespeicherte Kopie lesen, wenn sie noch zum Hintergrundbild passt.
         refresh()
     }
 
     /**
-     * Prüft, ob die Kopie noch zum Hintergrundbild des Systems passt (in `onStart`: Der Nutzer kann es inzwischen in den
-     * Einstellungen des Systems oder über „Hintergrund ändern“ getauscht haben), und liest sie, falls noch nicht geschehen.
-     * Eine veraltete Kopie wird gelöscht.
+     * In `onStart`: prüft die Kopie ([refresh]) und prüft sie danach bei jedem neuen Hintergrundbild des Startbildschirms
+     * erneut, bis [stop], auch wenn eine andere App es tauscht, während Atrium zu sehen ist (das System meldet dann neue
+     * Farben, `OnColorsChangedListener`, ohne Berechtigung). Nur auf dem Main-Thread.
+     */
+    fun start() {
+        if (!watching) {
+            watching = true
+            manager.addOnColorsChangedListener(colorsChanged, Handler(Looper.getMainLooper()))
+        }
+        refresh()
+    }
+
+    /** In `onStop`: keine Meldungen über neue Hintergrundbilder mehr; in [start] wird ohnehin neu geprüft. */
+    fun stop() {
+        if (!watching) return
+        watching = false
+        manager.removeOnColorsChangedListener(colorsChanged)
+    }
+
+    /**
+     * Prüft, ob die Kopie noch zum Hintergrundbild des Systems passt (über [start] in `onStart` und bei neuen Farben des
+     * Hintergrundbilds: Der Nutzer oder eine andere App kann es inzwischen getauscht haben), und liest sie, falls noch
+     * nicht geschehen. Eine veraltete Kopie wird gelöscht; welche Datei gilt, wählt [WallpaperCopyFile.select].
      */
     fun refresh() {
         scope.launch {
@@ -111,24 +139,20 @@ class OwnWallpaper(context: Context, private val scope: CoroutineScope) {
      * gelesene oder eben gewählte Kopie bleibt, ohne neu zu dekodieren (auch wenn ihre Datei nicht geschrieben werden konnte).
      */
     private fun readValid(): ImageBitmap? {
-        val current = currentId()
-        val files = dir.listFiles().orEmpty()
-        val stored = files.mapNotNull { file -> WallpaperCopyFile.idOf(file.name)?.let { it to file } }.maxByOrNull { it.first }
-        // Übrig gebliebene Dateien (halb geschrieben, ältere Kopien) und eine veraltete Kopie weg.
-        val valid = stored?.takeIf { WallpaperCopyFile.isCurrent(it.first, current) }
-        files.filter { it != valid?.second }.forEach { it.delete() }
         val shown = _copy.value
-        if (shown != null && WallpaperCopyFile.isCurrent(shownId, current) && (valid == null || valid.first == shownId)) {
-            return shown
-        }
+        val files = dir.listFiles().orEmpty()
+        // Auswahl als reine Funktion in core (Review 21 R3); hier nur Dateien und Dekodieren.
+        val choice = WallpaperCopyFile.select(files.map { it.name }, currentId(), if (shown != null) shownId else 0)
+        // Übrig gebliebene Dateien (halb geschrieben, ältere Kopien) und eine veraltete Kopie weg.
+        files.filter { it.name in choice.delete }.forEach { it.delete() }
+        if (choice.keepShown) return shown
         shownId = 0
-        if (valid == null) return null
-        val (id, file) = valid
+        val file = choice.decode?.let { File(dir, it) } ?: return null
         val bitmap = BitmapFactory.decodeFile(file.path) ?: run {
             file.delete()
             return null
         }
-        shownId = id
+        shownId = choice.decodeId
         return bitmap.asImageBitmap()
     }
 
@@ -151,8 +175,10 @@ class OwnWallpaper(context: Context, private val scope: CoroutineScope) {
             // Software: Das System komprimiert das Bild beim Setzen, und die Kopie wird verkleinert.
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        // Nur der Startbildschirm: Den Sperrbildschirm ersetzt Atrium nicht (docs/plan.md, „Nicht geplant“).
-        val id = manager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
+        // Nur der Startbildschirm: Den Sperrbildschirm ersetzt Atrium nicht (docs/plan.md, „Nicht geplant“). Ohne
+        // System-Sicherung des Bilds (allowBackup false, Review 21 R4): Auf einem anderen Gerät wählt man es neu, wie
+        // Atrium sonst nichts in die System-Sicherung gibt.
+        val id = manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_SYSTEM)
         if (id <= 0) return null
         val size = WallpaperCrop.copySize(bitmap.width, bitmap.height, screen.width)
         val copy = bitmap.scale(size.width, size.height)

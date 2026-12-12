@@ -56,6 +56,10 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 20-app-name-und-symbol | 1 | 9.0 | bestanden | [20-app-name-und-symbol-attempt-1.md](20-app-name-und-symbol-attempt-1.md) |
 | 13-sicherung | 1 | 8.85 | bestanden | [13-sicherung-attempt-1.md](13-sicherung-attempt-1.md) |
 | 17-angeheftete-verknuepfungen | 1 | 8.3 | bestanden (Schwelle 7) | [17-angeheftete-verknuepfungen-attempt-1.md](17-angeheftete-verknuepfungen-attempt-1.md) |
+| 18-ordner | 1 | 7.95 | bestanden (Schwelle 7) | [18-ordner-attempt-1.md](18-ordner-attempt-1.md) |
+| 21-unschaerfe-ohne-system | 1 | 8.8 | bestanden | [21-unschaerfe-ohne-system-attempt-1.md](21-unschaerfe-ohne-system-attempt-1.md) |
+| 22-lucide-symbole | 1 | 9.1 | bestanden | [22-lucide-symbole-attempt-1.md](22-lucide-symbole-attempt-1.md) |
+| 23-termin-url | 1 | 9.05 | bestanden | [23-termin-url-attempt-1.md](23-termin-url-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -174,3 +178,36 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   Manifest-Kommentar richtiggestellt), R2 (Annehmen auf `pinWork`, nacheinander mit dem An- und Abheften) und R5
   (`ShortcutPins` in eigener Datei) sind behoben. Die Review-Tests (`HomeSlotsJsonReviewTest`) gingen mit dem Worktree
   verloren. Anheften, Annehmen und die Anfrage einer anderen App sind nur am Code geprüft, ohne Gerät.
+- 18-ordner: 7.95, nach der Schwelle 7 bestanden; R1 und R2 (Funktionsrisiko) trotzdem behoben. R1 (ein neuer Ordner der
+  Startseite, der die einzige App eines anderen Ordners nimmt, verschwand sofort wieder und sein Platz zeigte ins Leere:
+  jetzt ändern alle Übergänge Plätze und Ordner in einem Zug, `core.HomeLayout`, die Regel stellt `settled` her), R2
+  („kurz halten“ wird auch scharf, wenn erst ein Ereignis den Ablauf der Haltezeit zeigt: `core.HoldTimer`, eine
+  Warte-Schleife `awaitHolding` statt drei Kopien), R4 (Doku: ein Ordner verschwindet von der Startseite nur durch
+  „Auflösen“ oder Leeren) und R6 (a: nach dem Einspielen einer Sicherung gleicht `settleHome` Plätze und Ordner ab, auch
+  ohne lesbaren Abschnitt `folders`; b: Ordner-Platz mit lauter fehlenden Apps nimmt Apps weiter an, bewusst und
+  dokumentiert) sind behoben. R3 teilweise offen (die Übergänge sind reine Funktionen in `core` mit Tests,
+  `HomeLayoutTest`; `FolderChoice.of` und die Verdrahtung im `LauncherViewModel`, `editHome`/`commitHome`, bleiben ohne
+  Tests, wie 01 R7). R5 offen (Umordnen im Ordner nur durch Ziehen, ohne Aktionen der Bedienungshilfen; das Raster scrollt
+  beim Ziehen nicht mit). Die Review-Tests stehen in `core/src/test` (`FoldersReviewTest`, auf `HomeLayout` und
+  `HoldTimer` umgestellt, dieselben Aussagen, alle grün). Gesten, Haptik und TalkBack sind nur am Code geprüft, ohne
+  Gerät; Prüfpunkte in `docs/architecture.md` („Ordner“).
+- 21-unschaerfe-ohne-system: R1 (die Kopie wird auch geprüft, wenn eine andere App das Hintergrundbild tauscht, während
+  Atrium zu sehen ist: `OnColorsChangedListener` von `onStart` bis `onStop`), R2 (Hinweis bei Unschärfe 0 ohne
+  Versprechen, `WallpaperHint.OFF_OWN`/`OFF_CHOOSE`), R3 (Auswahl der Kopie als `WallpaperCopyFile.select` in `core` mit
+  Tests in `OwnWallpaperBlurTest`; ohne Nummer vom System geht die Kopie im Speicher vor) und R4 (`setBitmap` mit
+  `allowBackup = false`, wie die Doku sagt) sind behoben. Offen bleiben die Prüfpunkte 8–14 am Gerät in
+  `docs/architecture.md` („Hintergrund des App-Menüs“), darunter ob One UI eine Nummer des Hintergrundbilds und neue
+  Farben meldet. Die Review-Tests stehen in `core/src/test` (`OwnWallpaperReviewTest`, der Test zu R2 prüft jetzt den
+  Hinweis ohne Versprechen).
+- 22-lucide-symbole: R1 (Vergleichsformen der Suche erst bei der ersten Suche, Speicherbedarf in der Doku), R2 (veraltete
+  KDocs), R3 (Modultabelle), R4 (Prüfskript `tools/lucide/check_conversion.py` mit `geomcheck_lib.py` übernommen,
+  Aufruf in `docs/architecture.md`, „Lucide“; läuft nicht in Gradle, `polygon` kommt in 1.91.0 nicht vor und bleibt nur
+  am Code geprüft) und R6 (`newline="\n"`, unbenutzter Parameter) sind behoben. Offen: R5 (Aliasnamen kommen nicht mit;
+  nach einem Update von Lucide verliert ein umbenanntes Symbol still seinen Verweis, dokumentiert) und R7 (Prüfpunkt am
+  Gerät wie 12 R4: Lucide-Symbole aus 48-dp-Bitmaps verkleinert). `LucideIcons.render`, die Reiterwahl und der
+  Lucide-Weg in `AppIcons` bleiben ohne Tests, wie 01 R7. Die Review-Tests stehen in `core/src/test` (`LucideReviewTest`).
+- 23-termin-url: R1 (Grenze dokumentiert: Hosts mit Umlauten (IDN) oder Unterstrich gelten nicht als URL, Tippen öffnet
+  dann den Termin), R3 (Modultabelle), R4 (Prüfpunkte am Gerät in `docs/architecture.md`, „Kalender“, mit dem Hinweis zu
+  Ausnahmen einer Serie) und R5 (`ORDER BY _ID` für „die erste gültige“, Grenze der Abfrage dokumentiert) sind behoben.
+  R2 offen (die Zuordnung der Zeilen in `CalendarReader.urls` ist nur am Code geprüft, wie 01 R7). Die Review-Tests
+  stehen in `core/src/test` (`EventUrlReviewTest`). Ob die URL eines echten Abos ankommt, ist nur am Gerät zu prüfen.

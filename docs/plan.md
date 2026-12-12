@@ -49,7 +49,9 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   (Kalender, Zeitraum 1–31 Tage, je Liste 0–10; Wahl des Auftraggebers vom 12.12.2026).
 - Tippen auf einen Termin öffnet ihn in der Kalender-App; hat er eine URL (Feld `URL` aus ICSx5 und ähnlichen
   Sync-Apps, Schritt 23), öffnet Tippen stattdessen diese, nie Links aus Beschreibung oder Ort. Es gelten nur `http`
-  und `https` mit Host; öffnet keine App die URL, kommt eine Meldung statt des Termins.
+  und `https` mit Host; öffnet keine App die URL, kommt eine Meldung statt des Termins. Hosts mit Umlauten (nicht als
+  Punycode) oder Unterstrich gelten nicht als URL, dann öffnet Tippen den Termin (Review 23 R1, als Grenze dokumentiert);
+  offen ist nur R2 (Zuordnung der URL-Zeilen ohne Test, wie 01 R7).
 - Ohne Berechtigung fragt Atrium erst auf Tippen, nicht beim Start.
 - Musik-Karte nur, solange eine App eine Mediensitzung hat (spielt oder pausiert); danach verschwindet sie.
 - Benachrichtigungs-Zugriff nur über den Eintrag „Benachrichtigungen freigeben“ im Startmenü, kein Hinweis im App-Menü.
@@ -104,7 +106,9 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   nur gerade aus (Energiesparmodus) und eine Kopie da, verwischt Atrium die Kopie. Ohne Kopie dunkelt Atrium mindestens
   75 % ab (Richtwert der Schritt-Datei), mit Unschärfe 0 nicht (dann will der Nutzer das Bild scharf). Die
   Einstellungsseite hat immer die Fläche `AtriumColors.Sheet` (95 %), unabhängig von Unschärfe und Abdunklung; diese
-  wirken weiter auf App-Menü, „Versteckte Apps“ und „App wählen …“. Das gewählte Bild gehört nicht in die Sicherung.
+  wirken weiter auf App-Menü, „Versteckte Apps“ und „App wählen …“. Das gewählte Bild gehört nicht in die Sicherung,
+  auch nicht in die des Systems (Review 21 R4). Review 21 (8.8): R1–R4 behoben; offen sind die Prüfpunkte 8–14 am Gerät
+  ([architecture.md](architecture.md), „Hintergrund des App-Menüs“).
 - Was der Entwurf für Punkt und Musik-Karte offenlässt, steht in [design.md](design.md) („Punkte und Musik-Karte“):
   Rand des Punkts außen um die weiße Fläche, Innenabstände der Karte, „(Ohne Titel)“ bei fehlendem Titel; die App der
   Karte heißt wie in den Einstellungen des Systems (Name aus dem Paket).
@@ -156,12 +160,17 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   leer zeigen würde. Namen von Ordnern dürfen sich wiederholen. Auf der Startseite entsteht ein Ordner aus zwei Apps,
   wenn die gezogene App 0,5 s über der anderen ruht; Verknüpfungen kommen nicht in Ordner. „Aus Ordner entfernen“ in
   einem Ordner der Startseite nimmt die App nur heraus (wie in Nova); „Auflösen“ legt die Apps auf den Platz des
-  Ordners und freie Plätze, was nicht passt, bleibt im App-Menü.
+  Ordners und freie Plätze, was nicht passt, bleibt im App-Menü. Review 18 (7.95): R1, R2, R4 und R6 behoben (Übergänge
+  zwischen Plätzen und Ordnern in einem Zug in `core.HomeLayout`, Haltezeit in `core.HoldTimer`); offen R3 teilweise
+  (`FolderChoice.of` und die Verdrahtung im ViewModel ohne Tests) und R5 (Umordnen im Ordner nur durch Ziehen, ohne
+  Aktionen der Bedienungshilfen und ohne Mitscrollen), siehe [reviews/README.md](reviews/README.md).
 - Lucide-Symbole (Schritt 22): Lucide 1.91.0 hat 2184 Symbole (die Schritt-Datei schätzt rund 1.500); alle kommen mit.
   Die Reiter stehen in der Reihenfolge „Whicons“, „Lucide“, „Apps“; die Auswahl beginnt beim Reiter des aktuellen
   Symbols, sonst beim ersten, ohne Pack also bei „Lucide“, für Apps wie für Bereiche (die Schritt-Datei nennt nur
   Bereiche). „Lizenzen“ in den Einstellungen ist ein Dialog mit dem Lizenztext. Das Skript liest `icon-nodes.json` des
-  Pakets (dieselben Elemente wie die SVG-Dateien, ohne Aliasnamen) statt der einzelnen SVG-Dateien.
+  Pakets (dieselben Elemente wie die SVG-Dateien, ohne Aliasnamen) statt der einzelnen SVG-Dateien. Review 22 (9.1):
+  R1–R4 und R6 behoben; offen R5 (ohne Aliasnamen verliert ein in Lucide umbenanntes Symbol nach einem Update still
+  seinen Verweis) und R7 (Schärfe der verkleinerten Bitmaps, Prüfpunkt am Gerät wie 12 R4).
 
 ## Schritte
 
@@ -184,12 +193,12 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | bestanden (9.0) |
 | 16 | [Langes Drücken auf Apps](steps/16-app-langdruck.md) | Menü wie in Nova: Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, auf die Startseite legen (Menü und Ziehen), dasselbe Menü auf der Startseite | 12, 14 | bestanden (8.9) |
 | 17 | [Verknüpfungen auf der Startseite](steps/17-angeheftete-verknuepfungen.md) | Verknüpfungen, die andere Apps anheften (`CONFIRM_PIN_SHORTCUT`), und aus dem Popup auf Plätze der Startseite; Plätze tragen `HomeItem` | 16 | bestanden (8.3) |
-| 18 | [Ordner](steps/18-ordner.md) | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 13, 14, 16, 17 | Review |
+| 18 | [Ordner](steps/18-ordner.md) | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 13, 14, 16, 17 | bestanden (7.95) |
 | 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | bestanden (8.9) |
 | 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | bestanden (9.0) |
-| 21 | [Unschärfe ohne System-Blur, Kontrast der Einstellungen](steps/21-unschaerfe-ohne-system.md) | Rückmeldung vom 12.12.2026: Atrium verwischt das Hintergrundbild selbst, wo das System es nicht erlaubt; Einstellungsseite fast deckend | 15 | Review |
-| 22 | [Lucide-Symbole](steps/22-lucide-symbole.md) | Wunsch vom 12.12.2026: rund 1.500 allgemeine Strich-Symbole (ISC) fest in Atrium, als Reiter der Symbol-Auswahl für Bereiche und Apps | 14, 20 | Review |
-| 23 | [Termin mit URL öffnet die URL](steps/23-termin-url.md) | Wunsch vom 12.12.2026: Tippen auf einen Termin öffnet sein URL-Feld (ICSx5), sonst den Termin; nie Links aus der Beschreibung | 06, 08 | Review |
+| 21 | [Unschärfe ohne System-Blur, Kontrast der Einstellungen](steps/21-unschaerfe-ohne-system.md) | Rückmeldung vom 12.12.2026: Atrium verwischt das Hintergrundbild selbst, wo das System es nicht erlaubt; Einstellungsseite fast deckend | 15 | bestanden (8.8) |
+| 22 | [Lucide-Symbole](steps/22-lucide-symbole.md) | Wunsch vom 12.12.2026: rund 1.500 allgemeine Strich-Symbole (ISC) fest in Atrium, als Reiter der Symbol-Auswahl für Bereiche und Apps | 14, 20 | bestanden (9.1) |
+| 23 | [Termin mit URL öffnet die URL](steps/23-termin-url.md) | Wunsch vom 12.12.2026: Tippen auf einen Termin öffnet sein URL-Feld (ICSx5), sonst den Termin; nie Links aus der Beschreibung | 06, 08 | bestanden (9.05) |
 
 04 und 05 konnten parallel laufen; jeder ändert nur seine eigenen Dateien. Ebenso liefen 08 und 12 parallel (12:
 `ui/HomeScreen.kt`, `AgendaPlacement`, `HomeSlots`; 08: `Agenda`, `CalendarReader`, Einstellungsseite, Startmenü) und

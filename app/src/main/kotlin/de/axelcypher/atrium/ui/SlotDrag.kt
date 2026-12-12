@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
@@ -25,7 +26,8 @@ import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.core.AppDrag
-import de.axelcypher.atrium.core.DropHover
+import de.axelcypher.atrium.core.HoldStep
+import de.axelcypher.atrium.core.HoldTimer
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeDrag
 import de.axelcypher.atrium.core.HomeDrop
@@ -294,31 +296,24 @@ internal fun Modifier.slotDrag(
         }
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         var drag: HomeDrag = lifted
-        var hover = DropHover()
-        var last = down.uptimeMillis
+        val timer = HoldTimer(down.uptimeMillis)
         try {
             while (true) {
                 // Steht der Finger still über einer anderen App, wird ihr Platz nach kurzer Zeit scharf (Schritt 18).
-                val wait = if (drag.dragging) {
-                    hover.remaining(last)?.takeIf { it > 0 && HomeDrag.makesFolder(slots()?.get(slot), hover.slot?.let { slots()?.get(it) }) }
-                } else {
-                    null
-                }
-                val event = if (wait != null) withTimeoutOrNull(wait) { awaitPointerEvent() } else awaitPointerEvent()
-                if (event == null) {
-                    if (state.arm(hover.slot)) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    last += wait ?: 0L
-                    continue
-                }
+                val event = awaitHolding(
+                    timer,
+                    haptics,
+                    canArm = { drag.dragging && HomeDrag.makesFolder(slots()?.get(slot), slots()?.get(it)) },
+                    arm = state::arm,
+                )
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                last = change.uptimeMillis
                 val point = coordinates.localToRoot(change.position)
                 val wasDragging = drag.dragging
                 drag = drag.moveTo(point.x, point.y, viewConfiguration.touchSlop)
                 // Ab hier wird gezogen: Das Popup schließt, das Symbol folgt dem Finger wie in Schritt 12.
                 if (drag.dragging && !wasDragging) actions.closeSlotMenu()
                 val target = state.slotAt(point)
-                hover = hover.at(target, change.uptimeMillis)
+                timer.moved(target, change.uptimeMillis)
                 state.disarmUnless(target)
                 if (change.pressed) {
                     change.consume()
@@ -566,27 +561,19 @@ internal fun Modifier.tileHold(
         onLongPress(coordinates.boundsInRoot())
         var drag = AppDrag(at.x, at.y)
         var started = false
-        var hover = DropHover()
-        var last = down.uptimeMillis
+        val timer = HoldTimer(down.uptimeMillis)
         try {
             while (true) {
                 // Über einer anderen App kurz still gehalten, wird ihr Platz scharf (Schritt 18): Loslassen legt einen Ordner an.
-                val wait = if (started) hover.remaining(last)?.takeIf { it > 0 && hold.canMerge(tile, hover.slot) } else null
-                val event = if (wait != null) withTimeoutOrNull(wait) { awaitPointerEvent() } else awaitPointerEvent()
-                if (event == null) {
-                    if (hold.arm(hover.slot)) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    last += wait ?: 0L
-                    continue
-                }
+                val event = awaitHolding(timer, haptics, canArm = { started && hold.canMerge(tile, it) }, arm = hold::arm)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                last = change.uptimeMillis
                 val point = coordinates.localToRoot(change.position)
                 val wasDragging = drag.dragging
                 drag = drag.moveTo(point.x, point.y, viewConfiguration.touchSlop)
                 if (drag.dragging && !wasDragging) started = hold.start(tile, drag, down.id)
                 if (started) {
-                    hover = hover.at(hold.slotAt(point), change.uptimeMillis)
-                    hold.disarmUnless(hover.slot)
+                    timer.moved(hold.slotAt(point), change.uptimeMillis)
+                    hold.disarmUnless(timer.slot)
                 }
                 if (change.pressed) {
                     change.consume()
@@ -605,6 +592,31 @@ internal fun Modifier.tileHold(
         } finally {
             if (started) hold.cancel()
             hold.disarmUnless(null)
+        }
+    }
+}
+
+/**
+ * Nächstes Ereignis eines Ziehens über die Plätze, mit der Haltezeit für „kurz halten“ (Schritt 18): Ruht der Finger lange
+ * genug über einem Platz, der scharf werden kann ([canArm]), wird er scharf ([arm]; `true`, wenn er es eben erst wurde,
+ * dann Haptik), auch wenn erst ein Ereignis zeigt, dass die Haltezeit um ist. Eine Schleife für alle drei Gesten (Platz,
+ * App-Menü, offener Ordner; Review 18 R2), die Logik in [HoldTimer]; jedes Ereignis meldet der Aufrufer mit
+ * [HoldTimer.moved].
+ */
+internal suspend fun AwaitPointerEventScope.awaitHolding(
+    timer: HoldTimer,
+    haptics: HapticFeedback,
+    canArm: (HomeSlot) -> Boolean,
+    arm: (HomeSlot) -> Boolean,
+): PointerEvent {
+    while (true) {
+        when (val step = timer.next(canArm = timer.slot?.let(canArm) == true)) {
+            HoldStep.Await -> return awaitPointerEvent()
+            is HoldStep.Arm -> if (arm(step.slot)) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            is HoldStep.Wait -> {
+                withTimeoutOrNull(step.millis) { awaitPointerEvent() }?.let { return it }
+                timer.elapsed(step.millis)
+            }
         }
     }
 }

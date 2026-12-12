@@ -227,7 +227,7 @@ def element(tag, attrs):
     raise ValueError(f"Element nicht vorgesehen: {tag}")
 
 
-def tags_of(name, tags):
+def tags_of(tags):
     seen = set()
     result = []
     for tag in tags:
@@ -264,12 +264,12 @@ def main():
         d = "".join(element(tag, attrs) for tag, attrs in nodes[name])
         if "\t" in d or "\n" in d:
             sys.exit(f"Trennzeichen in Pfaddaten: {name}")
-        lines.append(f"{name}\t{','.join(tags_of(name, tags.get(name, [])))}\t{d}")
+        lines.append(f"{name}\t{','.join(tags_of(tags.get(name, [])))}\t{d}")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUT_DIR / "icons.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (OUT_DIR / "icons.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     license_text = members["package/LICENSE"].decode("utf-8").rstrip() + "\n"
-    (OUT_DIR / "LICENSE.txt").write_text(license_text, encoding="utf-8")
+    (OUT_DIR / "LICENSE.txt").write_text(license_text, encoding="utf-8", newline="\n")
     print(f"{len(lines) - 2} Symbole, {(OUT_DIR / 'icons.txt').stat().st_size} Bytes")
 
 

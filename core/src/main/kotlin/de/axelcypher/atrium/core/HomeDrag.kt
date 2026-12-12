@@ -73,6 +73,66 @@ public data class DropHover(val slot: HomeSlot? = null, val since: Long = 0L) {
     public fun remaining(now: Long): Long? = slot?.let { (since + HomeDrag.FOLDER_HOLD_MILLIS - now).coerceAtLeast(0L) }
 }
 
+/**
+ * Warte-Schleife für „kurz halten“ beim Ziehen über die Plätze (Schritt 18, Review 18 R2), als reine Logik für alle
+ * Gesten, die einen Ordner anlegen können (Platz, App-Menü, offener Ordner): Die Geste meldet jedes Ereignis mit
+ * [moved] und fragt vor dem Warten auf das nächste [next]. Gilt für einen Finger; [start] ist die Zeit des Aufsetzens.
+ *
+ * Die Zeit ist die der Ereignisse (`uptimeMillis`); läuft der Zeitgeber aus [HoldStep.Wait] ab, rückt sie um seine Dauer
+ * vor ([elapsed]). Scharf wird ein Platz, sobald die Haltezeit erreicht ist, auch wenn das erst ein Ereignis zeigt, das
+ * vor dem Zeitgeber ankam (leichtes Zittern des Fingers); vorher wartete die Schleife dann nie mehr.
+ */
+public class HoldTimer(start: Long) {
+    private var hover = DropHover()
+    private var now = start
+
+    // Platz, der zuletzt scharf wurde, solange der Finger über ihm bleibt: nicht zweimal.
+    private var fired: HomeSlot? = null
+
+    /** Platz unter dem Finger; `null` außerhalb aller Plätze. */
+    public val slot: HomeSlot? get() = hover.slot
+
+    /** Ein Ereignis mit dem Zeitstempel [at] über [target] (`null`: über keinem Platz); ein anderer Platz beginnt neu. */
+    public fun moved(target: HomeSlot?, at: Long) {
+        hover = hover.at(target, at)
+        now = maxOf(now, at)
+        if (fired != target) fired = null
+    }
+
+    /** Der Zeitgeber aus [HoldStep.Wait] lief nach [millis] ab, ohne dass ein Ereignis kam. */
+    public fun elapsed(millis: Long) {
+        now += millis
+    }
+
+    /**
+     * Was die Geste jetzt tut, wenn der Platz unter dem Finger scharf werden kann ([canArm], etwa zwei verschiedene
+     * Apps): [HoldStep.Arm], sobald die Haltezeit ([HomeDrag.FOLDER_HOLD_MILLIS]) erreicht ist (danach nicht wieder, bis
+     * der Finger den Platz wechselt), sonst [HoldStep.Wait] mit der Restzeit oder, ohne Platz, ohne [canArm] oder schon
+     * scharf, [HoldStep.Await].
+     */
+    public fun next(canArm: Boolean): HoldStep {
+        val slot = hover.slot
+        if (slot == null || !canArm || fired == slot) return HoldStep.Await
+        if (hover.armed(now)) {
+            fired = slot
+            return HoldStep.Arm(slot)
+        }
+        return HoldStep.Wait(hover.remaining(now) ?: HomeDrag.FOLDER_HOLD_MILLIS)
+    }
+}
+
+/** Schritt der Warte-Schleife ([HoldTimer.next]). */
+public sealed interface HoldStep {
+    /** Jetzt wird [slot] scharf (einmal je Platz, solange der Finger über ihm bleibt). */
+    public data class Arm(val slot: HomeSlot) : HoldStep
+
+    /** Höchstens [millis] (immer über 0) auf das nächste Ereignis warten, danach [HoldTimer.elapsed]. */
+    public data class Wait(val millis: Long) : HoldStep
+
+    /** Ohne Zeitgeber auf das nächste Ereignis warten. */
+    public data object Await : HoldStep
+}
+
 /** Ergebnis des Loslassens ([HomeDrag.release]). */
 public sealed interface HomeDrop {
     /** Nicht gezogen (unter der Touch-Schwelle): das Menü des Platzes öffnet sich. */

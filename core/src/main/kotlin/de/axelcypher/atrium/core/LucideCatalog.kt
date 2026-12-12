@@ -11,22 +11,29 @@ public class LucideSymbol(public val name: String, public val tags: List<String>
 
 /**
  * Die Lucide-Symbole, die Atrium mitbringt (Schritt 22, docs/architecture.md, „Symbole“), und die Suche darin. Gebaut
- * wird der Katalog einmal im Hintergrund ([parse]); dabei bildet er die Vergleichsformen von Namen und Suchbegriffen,
- * damit [filter] bei jeder Eingabe nur noch vergleicht.
+ * wird der Katalog einmal im Hintergrund ([parse]). Die Vergleichsformen von Namen und Suchbegriffen bildet er erst bei
+ * der ersten Suche ([filter], danach vergleicht jede Eingabe nur noch): Wer nur zeichnet ([find]), hält sie nicht im
+ * Speicher (Review 22 R1).
  */
 public class LucideCatalog private constructor(public val symbols: List<LucideSymbol>) {
     private val byName = symbols.associateBy { it.name }
 
-    /** Namen in Vergleichsform ([AppSearch.normalize], `-` als Leerzeichen) und ohne Leerzeichen. */
-    private val names = symbols.map { AppSearch.normalize(it.name) }
-    private val compactNames = names.map { it.replace(" ", "") }
+    // Erst bei der ersten Suche gebildet, threadsicher (lazy).
+    private val forms by lazy { SearchForms(symbols) }
 
-    /**
-     * Suchbegriffe je Symbol in Vergleichsform, mit „ | “ verbunden und vorn ein Leerzeichen: So findet „ suche“ jeden
-     * Wortanfang in jedem Begriff, aber nie über zwei Begriffe hinweg (die Vergleichsform enthält kein `|`).
-     */
-    private val tagWords = symbols.map { s -> s.tags.joinToString(" | ", prefix = " ") { AppSearch.normalize(it) } }
-    private val compactTags = symbols.map { s -> s.tags.joinToString("|") { AppSearch.normalize(it).replace(" ", "") } }
+    /** Vergleichsformen für [filter]. */
+    private class SearchForms(symbols: List<LucideSymbol>) {
+        /** Namen in Vergleichsform ([AppSearch.normalize], `-` als Leerzeichen) und ohne Leerzeichen. */
+        val names = symbols.map { AppSearch.normalize(it.name) }
+        val compactNames = names.map { it.replace(" ", "") }
+
+        /**
+         * Suchbegriffe je Symbol in Vergleichsform, mit „ | “ verbunden und vorn ein Leerzeichen: So findet „ suche“ jeden
+         * Wortanfang in jedem Begriff, aber nie über zwei Begriffe hinweg (die Vergleichsform enthält kein `|`).
+         */
+        val tagWords = symbols.map { s -> s.tags.joinToString(" | ", prefix = " ") { AppSearch.normalize(it) } }
+        val compactTags = symbols.map { s -> s.tags.joinToString("|") { AppSearch.normalize(it).replace(" ", "") } }
+    }
 
     /** Symbol mit dem Namen [name]; `null`, wenn es diese Fassung von Lucide nicht kennt (dann gilt: kein Symbol). */
     public fun find(name: String): LucideSymbol? = byName[name]
@@ -44,13 +51,14 @@ public class LucideCatalog private constructor(public val symbols: List<LucideSy
         val word = " $q"
         val compactQuery = q.replace(" ", "")
         val stages = List(STAGES) { ArrayList<LucideSymbol>() }
+        val f = forms
         for (i in symbols.indices) {
             val stage = when {
-                names[i].startsWith(q) -> 0
-                " ${names[i]}".contains(word) -> 1
-                compactNames[i].contains(compactQuery) -> 2
-                tagWords[i].contains(word) -> 3
-                compactTags[i].contains(compactQuery) -> 4
+                f.names[i].startsWith(q) -> 0
+                " ${f.names[i]}".contains(word) -> 1
+                f.compactNames[i].contains(compactQuery) -> 2
+                f.tagWords[i].contains(word) -> 3
+                f.compactTags[i].contains(compactQuery) -> 4
                 else -> continue
             }
             stages[stage] += symbols[i]

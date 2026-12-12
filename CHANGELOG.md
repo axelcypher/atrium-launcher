@@ -23,9 +23,10 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Das dort gewählte Bild (Photo Picker, ohne Berechtigung) setzt Atrium als Hintergrund des Startbildschirms (neue
   normale Berechtigung `SET_WALLPAPER`) und verwischt eine kleine Kopie davon selbst: Hinter App-Menü, „Versteckte
   Apps“, Einstellungen und „App wählen …“ liegt es dann verwischt wie mit System-Blur. Bis ein Bild gewählt ist, dunkelt
-  Atrium mindestens 75 % ab. Wird das Hintergrundbild später anders gesetzt, gilt die Kopie nicht mehr. Die
-  Einstellungsseite hat jetzt immer einen fast deckenden dunklen Hintergrund und ist auch auf hellen Bildern gut
-  lesbar. Das gewählte Bild gehört nicht zur Sicherung.
+  Atrium mindestens 75 % ab. Wird das Hintergrundbild später anders gesetzt (auch von einer anderen App, während
+  Atrium zu sehen ist), gilt die Kopie nicht mehr. Die Einstellungsseite hat jetzt immer einen fast deckenden dunklen
+  Hintergrund und ist auch auf hellen Bildern gut lesbar. Das gewählte Bild gehört weder zu Atriums Sicherung noch zur
+  Sicherung des Systems.
 - Lucide-Symbole (Schritt 22): Die Symbol-Auswahl für Bereiche und eigene App-Symbole hat den neuen Reiter „Lucide“
   mit rund 2.200 allgemeinen Strich-Symbolen (etwa für „Shopping“, „ÖPNV“ oder „Travel“), die fest in Atrium mitkommen,
   auch ohne Whicons. Die Suche findet sie nach Namen und Suchbegriffen auf Englisch („train“, „cart“). Ein gewähltes

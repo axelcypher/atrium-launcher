@@ -58,20 +58,29 @@ public enum class WallpaperHint {
     /** Das Gerät verwischt es nicht, Atrium verwischt seine Kopie; „Hintergrundbild wählen …“ tauscht das Bild. */
     OWN,
 
-    /** Das Gerät verwischt es nicht, eine Kopie fehlt: „Hintergrundbild wählen …“ hilft. */
-    CHOOSE,
-
-    /** Wie [CHOOSE], dazu dunkelt Atrium bis dahin stärker ab ([BackdropWay.SHARP]). */
+    /**
+     * Das Gerät verwischt es nicht, eine Kopie fehlt: „Hintergrundbild wählen …“ hilft; bis dahin dunkelt Atrium stärker
+     * ab ([BackdropWay.SHARP]).
+     */
     CHOOSE_DIMMED,
+
+    /**
+     * Unschärfe 0 ([BackdropWay.OFF]) mit Kopie: Atrium verwischt nichts, erst mit Unschärfe über 0 seine Kopie (Review 21
+     * R2: der Hinweis verspricht kein Verwischen, das gerade nicht stattfindet).
+     */
+    OFF_OWN,
+
+    /** Unschärfe 0 ohne Kopie: Mit Unschärfe über 0 verwischte Atrium ein hier gewähltes Hintergrundbild selbst. */
+    OFF_CHOOSE,
     ;
 
     public companion object {
         /** Hinweis für [backdrop], den Zustand der Unschärfe zwischen Fenstern [crossWindowBlur] und die Kopie [hasCopy]. */
         public fun of(backdrop: MenuBackdrop, crossWindowBlur: Boolean, hasCopy: Boolean): WallpaperHint = when {
             crossWindowBlur -> NONE
+            backdrop.blurDp == 0 -> if (hasCopy) OFF_OWN else OFF_CHOOSE
             hasCopy -> OWN
-            BackdropWay.of(backdrop, crossWindowBlur = false, hasCopy = false) == BackdropWay.SHARP -> CHOOSE_DIMMED
-            else -> CHOOSE
+            else -> CHOOSE_DIMMED
         }
     }
 }
@@ -107,4 +116,34 @@ public object WallpaperCopyFile {
      */
     public fun isCurrent(storedId: Int, currentId: Int?): Boolean =
         storedId > 0 && (currentId == null || currentId <= 0 || currentId == storedId)
+
+    /**
+     * Welche Kopie gilt (Review 21 R3, aus `OwnWallpaper.readValid`): [names] sind die Dateien im Ordner der Kopie,
+     * [currentId] die Nummer, die das System jetzt meldet ([isCurrent]), [shownId] die Nummer der Kopie im Speicher (0
+     * ohne). Die Datei mit der höchsten Nummer gilt, wenn sie zum jetzigen Bild passt; die Kopie im Speicher bleibt, ohne
+     * neu zu dekodieren, wenn sie passt und keine andere gültige Datei da ist. Meldet das System keine Nummer, geht die
+     * Kopie im Speicher vor: Sie ist die zuletzt gewählte, auch wenn ihre Datei nicht geschrieben werden konnte. Alle
+     * übrigen Dateien (halb geschrieben, ältere oder veraltete Kopien) sollen weg.
+     */
+    public fun select(names: List<String>, currentId: Int?, shownId: Int): CopyChoice {
+        val stored = names.mapNotNull { name -> idOf(name)?.let { it to name } }.maxByOrNull { it.first }
+        val valid = stored?.takeIf { isCurrent(it.first, currentId) }
+        val known = currentId != null && currentId > 0
+        val keepShown = isCurrent(shownId, currentId) && (valid == null || valid.first == shownId || !known)
+        val keep = if (keepShown) names.firstOrNull { idOf(it) == shownId } else valid?.second
+        return CopyChoice(
+            delete = names.filter { it != keep },
+            keepShown = keepShown,
+            decode = if (keepShown) null else valid?.second,
+        )
+    }
+}
+
+/**
+ * Ergebnis von [WallpaperCopyFile.select]: [delete] sind die Dateien, die weg sollen. Mit [keepShown] gilt die Kopie im
+ * Speicher weiter; sonst wird die Datei [decode] gelesen, und ohne sie gibt es keine Kopie.
+ */
+public data class CopyChoice(val delete: List<String>, val keepShown: Boolean, val decode: String?) {
+    /** Nummer der Datei [decode]; 0 ohne. */
+    public val decodeId: Int get() = decode?.let(WallpaperCopyFile::idOf) ?: 0
 }

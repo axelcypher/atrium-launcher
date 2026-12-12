@@ -54,10 +54,12 @@ class OwnWallpaperBlurTest {
         assertEquals(WallpaperHint.NONE, WallpaperHint.of(backdrop, crossWindowBlur = true, hasCopy = true))
         assertEquals(WallpaperHint.OWN, WallpaperHint.of(backdrop, crossWindowBlur = false, hasCopy = true))
         assertEquals(WallpaperHint.CHOOSE_DIMMED, WallpaperHint.of(backdrop, crossWindowBlur = false, hasCopy = false))
-        // Unschärfe 0: kein stärkeres Abdunkeln, also auch kein Satz darüber.
+        // Unschärfe 0: kein stärkeres Abdunkeln, also auch kein Satz darüber, und kein Versprechen, dass Atrium jetzt
+        // verwischt (Review 21 R2).
         val off = backdrop.copy(blurDp = 0)
-        assertEquals(WallpaperHint.CHOOSE, WallpaperHint.of(off, crossWindowBlur = false, hasCopy = false))
-        assertEquals(WallpaperHint.OWN, WallpaperHint.of(off, crossWindowBlur = false, hasCopy = true))
+        assertEquals(WallpaperHint.OFF_CHOOSE, WallpaperHint.of(off, crossWindowBlur = false, hasCopy = false))
+        assertEquals(WallpaperHint.OFF_OWN, WallpaperHint.of(off, crossWindowBlur = false, hasCopy = true))
+        assertEquals(WallpaperHint.NONE, WallpaperHint.of(off, crossWindowBlur = true, hasCopy = true))
     }
 
     @Test
@@ -248,5 +250,38 @@ class OwnWallpaperBlurTest {
             true
         }
         assertTrue(failed)
+    }
+
+    @Test
+    fun `Auswahl der Kopie - hoechste passende Nummer, Rest weg, Kopie im Speicher ohne neues Dekodieren`() {
+        val names = listOf("copy-3.webp", "copy-5.webp", "copy-5.webp.tmp", "fremd.png")
+        // Ohne Kopie im Speicher: die höchste Nummer, wenn sie zum Bild passt.
+        val fresh = WallpaperCopyFile.select(names, currentId = 5, shownId = 0)
+        assertEquals(CopyChoice(listOf("copy-3.webp", "copy-5.webp.tmp", "fremd.png"), keepShown = false, decode = "copy-5.webp"), fresh)
+        assertEquals(5, fresh.decodeId)
+        // Kopie im Speicher mit derselben Nummer: bleibt, nichts dekodieren.
+        assertEquals(
+            CopyChoice(listOf("copy-3.webp", "copy-5.webp.tmp", "fremd.png"), keepShown = true, decode = null),
+            WallpaperCopyFile.select(names, currentId = 5, shownId = 5),
+        )
+        // Das System zeigt ein anderes Bild: alles weg, keine Kopie.
+        assertEquals(CopyChoice(names, keepShown = false, decode = null), WallpaperCopyFile.select(names, currentId = 9, shownId = 5))
+        // Im Speicher eine ältere Kopie, die Datei ist neuer und passt: die Datei.
+        assertEquals("copy-5.webp", WallpaperCopyFile.select(names, currentId = 5, shownId = 3).decode)
+        // Leerer Ordner.
+        assertEquals(CopyChoice(emptyList(), keepShown = false, decode = null), WallpaperCopyFile.select(emptyList(), 5, 0))
+        assertEquals(0, CopyChoice(emptyList(), keepShown = false, decode = null).decodeId)
+    }
+
+    @Test
+    fun `Auswahl der Kopie - ohne Nummer vom System geht die Kopie im Speicher vor`() {
+        // Die neue Kopie (7) ließ sich nicht schreiben, auf der Platte liegt noch die alte (5): nicht die alte dekodieren
+        // (Review 21 R3), und die alte soll weg.
+        for (current in listOf(null, 0, -1)) {
+            val choice = WallpaperCopyFile.select(listOf("copy-5.webp"), currentId = current, shownId = 7)
+            assertEquals(CopyChoice(listOf("copy-5.webp"), keepShown = true, decode = null), choice)
+        }
+        // Ohne Kopie im Speicher gilt die Datei.
+        assertEquals("copy-5.webp", WallpaperCopyFile.select(listOf("copy-5.webp"), currentId = null, shownId = 0).decode)
     }
 }

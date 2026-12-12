@@ -63,7 +63,7 @@ data class IconSource(private val icons: AppIcons, val day: Int, val generation:
 /**
  * Zeichnungen des geladenen Icon-Packs für die Symbol-Auswahl der Bereiche.
  *
- * @property pack Paket des Packs; `null` ohne Pack (dann bietet die Auswahl nur App-Symbole)
+ * @property pack Paket des Packs; `null` ohne Pack (dann bietet die Auswahl Lucide- und App-Symbole, Lucide vorn)
  * @property index Namen der Zeichnungen ([IconPack.drawableNames]) mit ihren Vergleichsformen; `null`, solange sie noch
  *   gelesen werden
  */

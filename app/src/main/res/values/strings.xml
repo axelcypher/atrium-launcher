@@ -80,9 +80,10 @@
     <string name="settings_blur_less">Unschärfe weniger</string>
     <string name="settings_blur_more">Unschärfe mehr</string>
     <string name="settings_blur_value">Unschärfe: %1$d dp</string>
-    <string name="settings_blur_choose">Das Gerät verwischt das Hintergrundbild gerade nicht. Hintergrundbild in Atrium wählen, dann verwischt Atrium es selbst.</string>
     <string name="settings_blur_choose_dimmed">Das Gerät verwischt das Hintergrundbild gerade nicht. Hintergrundbild in Atrium wählen, dann verwischt Atrium es selbst; bis dahin dunkelt es mindestens %1$d %% ab.</string>
     <string name="settings_blur_own">Das Gerät verwischt das Hintergrundbild gerade nicht; Atrium verwischt das hier gewählte selbst.</string>
+    <string name="settings_blur_off_own">Das Gerät verwischt das Hintergrundbild gerade nicht; steht Unschärfe über 0, verwischt Atrium das hier gewählte selbst.</string>
+    <string name="settings_blur_off_choose">Das Gerät verwischt das Hintergrundbild gerade nicht. Steht Unschärfe über 0, verwischt Atrium ein hier gewähltes Hintergrundbild selbst.</string>
     <string name="settings_wallpaper_choose">Hintergrundbild wählen …</string>
     <string name="wallpaper_not_set">Das Hintergrundbild ließ sich nicht setzen</string>
     <string name="settings_dim">Abdunklung</string>

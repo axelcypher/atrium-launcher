@@ -127,10 +127,13 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   nicht, steht unter „Unschärfe“ gedämpft (13 sp, 20 links und rechts, 8 unten) einer dieser Hinweise und darunter die
   Zeile „Hintergrundbild wählen …“ (öffnet den Photo Picker des Systems):
   - ohne gewähltes Bild: „Das Gerät verwischt das Hintergrundbild gerade nicht. Hintergrundbild in Atrium wählen, dann
-    verwischt Atrium es selbst; bis dahin dunkelt es mindestens 75 % ab.“ (mit Unschärfe 0 ohne den Teil nach dem
-    Semikolon, dann dunkelt Atrium nicht stärker ab);
+    verwischt Atrium es selbst; bis dahin dunkelt es mindestens 75 % ab.“;
   - mit gewähltem Bild: „Das Gerät verwischt das Hintergrundbild gerade nicht; Atrium verwischt das hier gewählte
-    selbst.“
+    selbst.“;
+  - mit Unschärfe 0 (Atrium verwischt dann nichts und dunkelt nicht stärker ab; Review 21 R2) ohne gewähltes Bild: „Das
+    Gerät verwischt das Hintergrundbild gerade nicht. Steht Unschärfe über 0, verwischt Atrium ein hier gewähltes
+    Hintergrundbild selbst.“, mit gewähltem Bild: „Das Gerät verwischt das Hintergrundbild gerade nicht; steht Unschärfe
+    über 0, verwischt Atrium das hier gewählte selbst.“
 
   Das gewählte Bild wird der Hintergrund des Startbildschirms (der Sperrbildschirm bleibt), mittig auf den Bildschirm
   zugeschnitten. Atriums eigene Unschärfe blendet mit derselben Feder wie die Ebene ein und aus, als Überblenden vom
