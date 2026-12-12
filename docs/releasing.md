@@ -10,8 +10,8 @@ aufgerufen aus `.github/workflows/ci.yml` mit `module: app` und den Prüfungen
 | --- | --- |
 | PR nach `dev` oder `main` | Prüfungen und Debug-Build |
 | Push auf `dev` | signierte APK und AAB als Artefakt des Laufs (14 Tage), kein Release |
-| Push auf `main` | Prüfungen |
-| Tag `vX.Y.Z` auf `main` | signierte APK und AAB als GitHub-Release |
+| Push auf `main` | Prüfungen; ist `VERSION` neu (noch kein Tag `vX.Y.Z`), dazu signierte APK und AAB als GitHub-Release mit Tag `vX.Y.Z` auf diesem Commit (`release-on-main`) |
+| Tag `vX.Y.Z` (nicht vorgesehen, nur falls doch jemand einen setzt) | Prüfungen und Release auf dem Tag wie früher |
 
 ## Versionen
 
@@ -21,7 +21,13 @@ aufgerufen aus `.github/workflows/ci.yml` mit `module: app` und den Prüfungen
   Testbuilds davor.
 - Atrium zeigt „X.Y.Z (build N)“ mit N = `versionCode` im Startmenü. Testbuilds behalten die
   Version, ein Release hebt sie.
-- Ein Build auf einem Tag bricht ab, wenn der Tag nicht `v` + `VERSION` ist (`build.gradle.kts`).
+- Den Tag legt der Gruppen-Workflow mit dem Release an (`release-on-main: true` in `ci.yml`). Tags
+  von Hand gibt es nicht: Cloud-Sitzungen können keine pushen, und ein Tag, den ein Workflow mit dem
+  `GITHUB_TOKEN` anlegt, startet keinen weiteren Lauf. Läufe auf `main` werden nie abgebrochen
+  (eigene Concurrency-Gruppe je Commit, `cancel-in-progress` nur außerhalb von `main`), sonst
+  landete das Release auf dem nächsten Commit.
+- Ein Build auf einem Tag bricht ab, wenn der Tag nicht `v` + `VERSION` ist (`build.gradle.kts`);
+  das greift nur noch, falls doch jemand einen Tag setzt.
 
 ## Signatur
 
@@ -35,7 +41,7 @@ unvollständigen Variablen bricht er ab. Herkunft der Secrets: [secrets.md](secr
 1. Auf `dev` ist alles gemergt, was ins Release soll, und die CI ist grün.
 2. PR `release/vX.Y.Z` nach `dev`: `VERSION` auf `X.Y.Z`, in `CHANGELOG.md` den Abschnitt
    `## [Unreleased]` zu `## [X.Y.Z]` machen und einen neuen leeren `## [Unreleased]` darüber anlegen.
-3. PR `dev` → `main` (Merge-Commit, kein Squash).
-4. Tag `vX.Y.Z` auf den Merge-Commit von `main` setzen und pushen (Cloud-Sitzungen dürfen keine
-   Tags pushen; das macht eine Sitzung auf dem PC des Auftraggebers).
-5. Der Workflow baut, signiert und legt das Release an.
+3. PR `dev` → `main` (Merge-Commit, kein Squash). Dazwischen nichts anderes nach `dev` mergen.
+4. Der Lauf auf `main` baut, signiert und legt Tag `vX.Y.Z` und Release auf dem Merge-Commit an
+   (Text aus dem Abschnitt `## [X.Y.Z]` in `CHANGELOG.md`).
+   Gibt es den Tag schon, entsteht kein neues Release (Hinweis im Log des Laufs).
