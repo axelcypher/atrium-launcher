@@ -1,7 +1,6 @@
 package de.axelcypher.atrium.ui
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,10 +26,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -48,15 +44,15 @@ import de.axelcypher.atrium.media.NowPlaying
 
 /** Mindesthöhe und Ecken der Karte (docs/design.md, „Musik-Karte“); bei großer Schrift wächst sie mit. */
 private val CARD_MIN_HEIGHT = 56.dp
-private val CARD_CORNER = 16.dp
+private val CARD_CORNER = AtriumSize.CornerCard
 
 /** Cover 40 × 40 mit Ecken 10; in dieser Größe verkleinert das ViewModel das Bild. */
 private val COVER_SIZE = NowPlaying.COVER_SIZE_DP.dp
 private val COVER_CORNER = 10.dp
 
-/** Knopf Abspielen/Pause und das Zeichen darin. */
-private val BUTTON_SIZE = 44.dp
-private val GLYPH_SIZE = 18.dp
+/** Knopf Abspielen/Pause (40) und das Liniensymbol darin (18). */
+private val BUTTON_SIZE = AtriumSize.IconButton
+private val GLYPH_SIZE = AtriumSize.IconInButton
 
 /**
  * Musik-Karte im App-Menü (Schritt 07, docs/architecture.md, „Benachrichtigungen und Musik“): links das Cover (ohne Cover
@@ -109,7 +105,8 @@ internal fun NowPlayingCard(info: NowPlaying, onToggle: () -> Unit, onOpen: () -
                 Text(
                     title,
                     color = AtriumColors.Text,
-                    fontSize = 14.sp,
+                    // 14/500 wie die Schrift der Knöpfe.
+                    fontSize = AtriumType.Button,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -118,21 +115,22 @@ internal fun NowPlayingCard(info: NowPlaying, onToggle: () -> Unit, onOpen: () -
                     Text(
                         subtitle,
                         color = AtriumColors.MusicSubtitle,
-                        fontSize = 12.sp,
+                        fontSize = AtriumType.Small,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(12.dp))
             Box(
                 Modifier
+                    .minimumInteractiveComponentSize()
                     .size(BUTTON_SIZE)
                     .clip(CircleShape)
                     .clickable(onClick = onToggle),
                 contentAlignment = Alignment.Center,
             ) {
-                PlayPauseGlyph(playing = info.playing)
+                LineIcon(if (info.playing) R.drawable.lu_pause else R.drawable.lu_play, GLYPH_SIZE, AtriumColors.Text)
             }
         }
     }
@@ -152,29 +150,6 @@ private fun Cover(cover: Bitmap?) {
     } else {
         Box(Modifier.size(COVER_SIZE).background(AtriumColors.MusicCover, shape), contentAlignment = Alignment.Center) {
             Text("♪", color = AtriumColors.Text, fontSize = 18.sp)
-        }
-    }
-}
-
-/** Abspielen (Dreieck) oder, während die Sitzung spielt, Pause (zwei Balken), weiß. */
-@Composable
-private fun PlayPauseGlyph(playing: Boolean) {
-    Canvas(Modifier.size(GLYPH_SIZE)) {
-        val w = size.width
-        val h = size.height
-        if (playing) {
-            val bar = Size(w * 0.22f, h * 0.76f)
-            val corner = CornerRadius(w * 0.05f)
-            drawRoundRect(AtriumColors.Text, Offset(w * 0.2f, h * 0.12f), bar, corner)
-            drawRoundRect(AtriumColors.Text, Offset(w * 0.58f, h * 0.12f), bar, corner)
-        } else {
-            val triangle = Path().apply {
-                moveTo(w * 0.24f, h * 0.1f)
-                lineTo(w * 0.24f, h * 0.9f)
-                lineTo(w * 0.9f, h * 0.5f)
-                close()
-            }
-            drawPath(triangle, AtriumColors.Text)
         }
     }
 }

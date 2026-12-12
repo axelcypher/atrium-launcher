@@ -2,6 +2,7 @@ package de.axelcypher.atrium.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -34,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -69,7 +69,8 @@ private val POPUP_GAP = 8.dp
 /** Mindestabstand des Popups zum Rand der sicheren Fläche. */
 private val POPUP_MARGIN = 8.dp
 
-private val POPUP_SHAPE = RoundedCornerShape(20.dp)
+/** Fläche wie [AtriumMenu]: Ecken 16, Rand Weiß 10 %, Schatten 12. */
+private val POPUP_SHAPE = RoundedCornerShape(AtriumSize.CornerCard)
 
 /**
  * Popup nach langem Drücken auf eine App (Schritt 16, docs/architecture.md, „App-Menü“) über der ganzen Oberfläche: an
@@ -137,7 +138,9 @@ internal fun AppPopupLayer(
             content = {
                 Column(
                     Modifier
+                        .shadow(12.dp, POPUP_SHAPE)
                         .background(AtriumColors.Sheet, POPUP_SHAPE)
+                        .border(1.dp, AtriumColors.Line, POPUP_SHAPE)
                         .clip(POPUP_SHAPE)
                         // Berührungen auf dem Popup selbst (Ränder, Linie) gehen nicht an die Fläche dahinter.
                         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
@@ -153,15 +156,7 @@ internal fun AppPopupLayer(
                         .padding(vertical = 8.dp),
                 ) {
                     shortcuts.forEach { ShortcutRow(it, onShortcut, hold, tileOf) }
-                    if (shortcuts.isNotEmpty()) {
-                        Box(
-                            Modifier
-                                .padding(vertical = 4.dp)
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(AtriumColors.AreaDivider),
-                        )
-                    }
+                    if (shortcuts.isNotEmpty()) MenuDivider()
                     items()
                 }
             },
@@ -194,8 +189,8 @@ internal fun AppPopupLayer(
 private class OpenedIn(var area: PopupPlacement.Box? = null)
 
 /**
- * Eine Verknüpfung im Popup: weißes Symbol (24; leer, wenn die Verknüpfung keins hat) und Name in einer Zeile,
- * mindestens 48 hoch, Text wie die Einträge darunter. Symbol und Name kommen zusammen an. Tippen startet sie mit der Lage
+ * Eine Verknüpfung im Popup wie ein Eintrag von [AtriumMenu]: ihr Symbol (20; leer, wenn die Verknüpfung keins hat) und
+ * Name in einer Zeile, mindestens 44 hoch, Schrift 15. Symbol und Name kommen zusammen an. Tippen startet sie mit der Lage
  * der Zeile auf dem Bildschirm. Langes Drücken und Ziehen legt sie als [tileOf] auf einen Platz der Startseite
  * ([tileHold], Schritt 17; das Popup bleibt dabei ausgeblendet offen); Bedienungshilfen bekommen dafür die Aktion „Auf
  * die Startseite“, die einen Platz wählen lässt.
@@ -221,14 +216,14 @@ private fun ShortcutRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = AtriumSize.MenuItem)
             .onGloballyPositioned { position.coordinates = it }
             // Tippen über clickable; langes Drücken und Ziehen über tileHold, das dahinter steht und die Berührung deshalb
             // zuerst bekommt (wie appHold im App-Menü).
             .clickable { onStart(shortcut, position.screenBounds()) }
             .tileHold(tileOf(shortcut), hold, position, haptics) {}
             .semantics { customActions = toHome }
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val icon = shortcut.icon
@@ -236,16 +231,16 @@ private fun ShortcutRow(
             Image(
                 remember(icon) { icon.asImageBitmap() },
                 contentDescription = null,
-                modifier = Modifier.size(AppShortcut.ICON_SIZE_DP.dp),
+                modifier = Modifier.size(AtriumSize.IconMenu),
             )
         } else {
-            Spacer(Modifier.size(AppShortcut.ICON_SIZE_DP.dp))
+            Spacer(Modifier.size(AtriumSize.IconMenu))
         }
         Spacer(Modifier.width(12.dp))
         Text(
             shortcut.label,
             color = AtriumColors.Text,
-            style = MaterialTheme.typography.labelLarge,
+            fontSize = AtriumType.Body,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

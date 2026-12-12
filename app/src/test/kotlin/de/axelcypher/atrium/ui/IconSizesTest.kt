@@ -8,9 +8,9 @@ import org.junit.Test
 /** Symbole werden nur verkleinert gezeichnet (docs/design.md, „Startseite“), keins über der geladenen Größe. */
 class IconSizesTest {
     @Test
-    fun `Dock wie im Entwurf nachgebessert - Symbol 44, Knopf 60`() {
-        assertEquals(44.dp, DOCK_ICON)
-        assertEquals(60.dp, DOCK_BUTTON)
+    fun `Dock kompakt nach Latinum Glas - Symbol 40, Platz 52`() {
+        assertEquals(40.dp, DOCK_ICON)
+        assertEquals(52.dp, DOCK_BUTTON)
     }
 
     @Test

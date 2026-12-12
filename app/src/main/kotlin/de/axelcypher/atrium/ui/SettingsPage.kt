@@ -1,7 +1,10 @@
 package de.axelcypher.atrium.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +27,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +45,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,20 +92,12 @@ fun SettingsPage(
     Column(
         modifier
             .fillMaxSize()
-            // Fast deckend, unabhängig von Unschärfe und Abdunklung des App-Menüs (Schritt 21): Auch auf hellen
-            // Hintergrundbildern bleibt die Seite lesbar.
-            .background(AtriumColors.Sheet)
+            // Dichter Schleier der Seiten (Schritt 24) bzw. ohne Unschärfe die fast deckende Blatt-Fläche: Auch auf
+            // hellen Hintergrundbildern bleibt die Seite lesbar (Schritt 21).
+            .background(pageVeil())
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Text(
-            stringResource(R.string.settings_title),
-            color = AtriumColors.Text,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .semantics { heading() },
-        )
+        PageTitle(stringResource(R.string.settings_title), Modifier.semantics { heading() })
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(pullToClose),
             state = list,
@@ -159,7 +154,7 @@ fun SettingsPage(
                     }
                 }
                 if (calendars == null && calendarsUnreadable) {
-                    item(key = "unreadable") { NoteRow(stringResource(R.string.settings_calendars_unreadable)) }
+                    item(key = "unreadable") { NoteText(stringResource(R.string.settings_calendars_unreadable)) }
                 }
                 items(calendars.orEmpty(), key = { "calendar_${it.id}" }) { calendar ->
                     // Der Anzeigename darf fehlen (manche lokalen Kalender); dann ein Ersatz wie bei Terminen.
@@ -177,17 +172,22 @@ fun SettingsPage(
     if (showLicense) LicenseDialog { showLicense = false }
 }
 
-/** Überschrift eines Abschnitts, für Bedienungshilfen eine Überschrift. */
+/** Überschrift eines Abschnitts ([SectionHeader]: 12/600 gedimmt, Rand 16), für Bedienungshilfen eine Überschrift. */
 @Composable
 internal fun SectionHeading(text: String) {
+    SectionHeader(text, Modifier.semantics { heading() })
+}
+
+/** Zweite Zeile einer Liste (Konto, Erklärung): 13 gedimmt, eine Zeile. */
+@Composable
+internal fun RowDetail(text: String) {
     Text(
         text,
         color = AtriumColors.TextDim,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Medium,
-        modifier = Modifier
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp)
-            .semantics { heading() },
+        fontSize = AtriumType.Secondary,
+        lineHeight = AtriumType.SecondaryLine,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -197,85 +197,86 @@ private fun ChoiceRow(text: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = AtriumSize.ListRow)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = AtriumSize.PageMargin),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = AtriumColors.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(text, color = AtriumColors.Text, fontSize = AtriumType.Body, modifier = Modifier.weight(1f))
         CheckMark(selected)
     }
 }
 
 /**
- * Ein Haken zum Setzen und Wegnehmen, darunter [detail] gedämpft (Konto); für Bedienungshilfen ein Kontrollkästchen
- * oder mit [role] ein Schalter (Gesten). Der Text hat höchstens [maxLines] Zeilen, dann „…“.
+ * Ein Haken zum Setzen und Wegnehmen, darunter [detail] gedämpft (Konto); für Bedienungshilfen ein Kontrollkästchen.
+ * Mit [detail] zweizeilig (60 hoch), sonst 48.
  */
 @Composable
 internal fun CheckRow(
     text: String,
     detail: String?,
     checked: Boolean,
-    role: Role = Role.Checkbox,
-    maxLines: Int = 1,
     onChange: (Boolean) -> Unit,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .toggleable(value = checked, role = role, onValueChange = onChange)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .heightIn(min = if (detail != null) AtriumSize.ListRowTwoLine else AtriumSize.ListRow)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .padding(horizontal = AtriumSize.PageMargin, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text, color = AtriumColors.Text, fontSize = 16.sp, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
-            if (detail != null) {
-                Text(detail, color = AtriumColors.TextDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            Text(text, color = AtriumColors.Text, fontSize = AtriumType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail != null) RowDetail(detail)
         }
         CheckMark(checked)
     }
 }
 
-/** Haken rechts in einer Zeile; den Zustand lesen Bedienungshilfen aus der Rolle der Zeile, nicht aus dem Zeichen. */
+/**
+ * Haken rechts in einer Zeile (Lucide „check“, 18), in einer Spalte von 24; den Zustand lesen Bedienungshilfen aus der
+ * Rolle der Zeile, das Symbol selbst ist stumm.
+ */
 @Composable
 private fun CheckMark(shown: Boolean) {
-    Box(Modifier.padding(start = 12.dp).width(24.dp), contentAlignment = Alignment.CenterEnd) {
-        if (shown) Text("✓", color = AtriumColors.Text, fontSize = 16.sp, modifier = Modifier.clearAndSetSemantics {})
+    Box(Modifier.padding(start = 12.dp).width(24.dp), contentAlignment = Alignment.Center) {
+        if (shown) MenuCheck()
     }
 }
 
 /**
- * Eine Zeile, die etwas auslöst („Kalender freigeben“, „Neuer Bereich …“, „Standard“); für Bedienungshilfen ein Knopf, mit [actionLabel] als
- * Name der Aktion. Ohne Wirkung ([enabled] aus) gedämpft wie ein Knopf an der Grenze.
+ * Eine Zeile, die etwas auslöst („Kalender freigeben“, „Neuer Bereich …“, „Standard“), 48 hoch, Schrift 15; für
+ * Bedienungshilfen ein Knopf, mit [actionLabel] als Name der Aktion. Ohne Wirkung ([enabled] aus) in der dritten
+ * Textstufe wie ein Knopf an der Grenze.
  */
 @Composable
 internal fun ActionRow(text: String, onClick: () -> Unit, enabled: Boolean = true, actionLabel: String? = null) {
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = AtriumSize.ListRow)
             .clickable(enabled = enabled, onClickLabel = actionLabel, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = AtriumSize.PageMargin),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, color = if (enabled) AtriumColors.Text else AtriumColors.LetterOff, fontSize = 16.sp)
+        Text(text, color = if (enabled) AtriumColors.Text else AtriumColors.TextFaint, fontSize = AtriumType.Body)
     }
 }
 
-/** Ein Hinweis ohne Bedienung an der Stelle einer Liste („Kalender lassen sich gerade nicht lesen“), gedämpft. */
+/**
+ * Ein Hinweis ohne Bedienung („Kalender lassen sich gerade nicht lesen“, Hinweis unter „Unschärfe“): 13 gedimmt, Rand 16,
+ * unten 8.
+ */
 @Composable
-private fun NoteRow(text: String) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 20.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(text, color = AtriumColors.TextDim, fontSize = 16.sp)
-    }
+private fun NoteText(text: String) {
+    Text(
+        text,
+        color = AtriumColors.TextDim,
+        fontSize = AtriumType.Secondary,
+        lineHeight = AtriumType.SecondaryLine,
+        modifier = Modifier.padding(start = AtriumSize.PageMargin, end = AtriumSize.PageMargin, bottom = 8.dp),
+    )
 }
 
 /**
@@ -300,16 +301,13 @@ private fun BackdropRows(backdrop: MenuBackdrop, onChange: (MenuBackdrop) -> Uni
             spokenText = stringResource(R.string.settings_blur_value, backdrop.blurDp),
         ) { onChange(backdrop.copy(blurDp = it)) }
         if (hint != WallpaperHint.NONE) {
-            Text(
+            NoteText(
                 when (hint) {
                     WallpaperHint.OWN -> stringResource(R.string.settings_blur_own)
                     WallpaperHint.OFF_OWN -> stringResource(R.string.settings_blur_off_own)
                     WallpaperHint.OFF_CHOOSE -> stringResource(R.string.settings_blur_off_choose)
                     else -> stringResource(R.string.settings_blur_choose_dimmed, BackdropWay.MIN_DIM_PERCENT_SHARP)
                 },
-                color = AtriumColors.TextDim,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
             )
             ActionRow(stringResource(R.string.settings_wallpaper_choose), onChooseWallpaper)
         }
@@ -331,9 +329,10 @@ private fun BackdropRows(backdrop: MenuBackdrop, onChange: (MenuBackdrop) -> Uni
 }
 
 /**
- * Eine Zahl mit „−“ und „+“: links [label], rechts die Knöpfe mit dem Wert dazwischen; ein Knopf ändert um den Schritt von
- * [range], an den Grenzen ist er ausgegraut und ohne Wirkung. Bedienungshilfen lesen Name und Wert zusammen vor („Name:
- * Wert“ oder [spokenText], auch nach jeder Änderung) und die Knöpfe mit ihren Namen [less] und [more].
+ * Eine Zahl mit „−“ und „+“: links [label], rechts die runden Knöpfe mit dem Wert (32 breit) dazwischen, Abstand 12, Rand
+ * rechts 8; ein Knopf ändert um den Schritt von [range], an den Grenzen ist er gedämpft und ohne Wirkung. Bedienungshilfen
+ * lesen Name und Wert zusammen vor („Name: Wert“ oder [spokenText], auch nach jeder Änderung) und die Knöpfe mit ihren
+ * Namen [less] und [more].
  */
 @Composable
 private fun NumberRow(
@@ -349,14 +348,15 @@ private fun NumberRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(start = 20.dp, end = 8.dp),
+            .heightIn(min = AtriumSize.ListRow)
+            .padding(start = AtriumSize.PageMargin, end = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             label,
             color = AtriumColors.Text,
-            fontSize = 16.sp,
+            fontSize = AtriumType.Body,
             modifier = Modifier
                 .weight(1f)
                 .semantics {
@@ -364,36 +364,37 @@ private fun NumberRow(
                     liveRegion = LiveRegionMode.Polite
                 },
         )
-        StepButton("−", less, enabled = value > range.first) { onChange(value - range.step) }
+        StepButton(R.drawable.lu_minus, less, enabled = value > range.first) { onChange(value - range.step) }
         Text(
             value.toString(),
             color = AtriumColors.Text,
-            fontSize = 16.sp,
+            fontSize = AtriumType.Body,
             textAlign = TextAlign.Center,
             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
             modifier = Modifier.width(32.dp).clearAndSetSemantics {},
         )
-        StepButton("+", more, enabled = value < range.last) { onChange(value + range.step) }
+        StepButton(R.drawable.lu_plus, more, enabled = value < range.last) { onChange(value + range.step) }
     }
 }
 
-/** Knopf „−“ oder „+“ mit 48 dp Tippfläche; ausgeschaltet gedämpft. */
+/**
+ * Runder Knopf „−“ oder „+“, 40 × 40: Fläche Weiß 8 %, Rand Weiß 14 %, Liniensymbol 18; ausgeschaltet in der dritten
+ * Textstufe.
+ */
 @Composable
-private fun StepButton(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepButton(@DrawableRes icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(48.dp)
+            .minimumInteractiveComponentSize()
+            .size(AtriumSize.IconButton)
             .clip(CircleShape)
+            .background(AtriumColors.Field, CircleShape)
+            .border(1.dp, AtriumColors.FieldBorder, CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            symbol,
-            color = if (enabled) AtriumColors.Text else AtriumColors.LetterOff,
-            fontSize = 20.sp,
-            modifier = Modifier.clearAndSetSemantics {},
-        )
+        LineIcon(icon, AtriumSize.IconInButton, if (enabled) AtriumColors.Text else AtriumColors.TextFaint)
     }
 }
 
