@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
+import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.Settings
 import android.widget.Toast
@@ -28,9 +29,12 @@ import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarSource
 import de.axelcypher.atrium.clock.ClockSource
+import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.media.MediaSource
 import de.axelcypher.atrium.media.NowPlaying
@@ -94,10 +98,24 @@ class MainActivity : ComponentActivity() {
         override fun hide(app: InstalledApp) = model.hide(app)
         override fun unhide(app: InstalledApp) = model.unhide(app)
         override fun setLayout(layout: MenuLayout) = model.setLayout(layout)
+        override fun setMenuBackdrop(backdrop: MenuBackdrop) = model.setMenuBackdrop(backdrop)
         override fun toggleArea(key: String, sections: List<AreaSection<*>>) = model.toggleArea(key, sections)
-        override fun chooseLayout() = model.chooseLayout()
-        override fun leaveLayoutChoice() = model.leaveLayoutChoice()
+        override fun openSettings() = model.openSettings()
+        override fun setAgendaOptions(options: AgendaOptions) = model.setAgendaOptions(options)
+        override fun toggleCalendar(id: Long) = model.toggleCalendar(id)
+        override fun followCalendarApp() = model.followCalendarApp()
         override fun selectArea(key: String) = model.selectArea(key)
+        override fun addArea(name: String): AreaError? = model.addArea(name)
+        override fun renameArea(id: String, name: String): AreaError? = model.renameArea(id, name)
+        override fun deleteArea(id: String) = model.deleteArea(id)
+        override fun moveArea(id: String, shown: List<String>, steps: Int): Boolean = model.moveArea(id, shown, steps)
+        override fun clearAreaIcon(id: String) = model.clearAreaIcon(id)
+        override fun openIconPicker(id: String) = model.openIconPicker(id)
+        override fun closeIconPicker() = model.closeIconPicker()
+        override fun setIconQuery(value: String) {
+            model.iconQuery = value
+        }
+        override fun chooseAreaIcon(icon: AreaIcon) = model.chooseAreaIcon(icon)
         override fun openSlotMenu(slot: HomeSlot) = model.openSlotMenu(slot)
         override fun closeSlotMenu() = model.closeSlotMenu()
         override fun openPicker(slot: HomeSlot) = model.openPicker(slot)
@@ -108,6 +126,7 @@ class MainActivity : ComponentActivity() {
         override fun pick(app: InstalledApp) = model.pick(app)
         override fun pickBestMatch() = model.pickBestMatch()
         override fun clearSlot(slot: HomeSlot) = model.clearSlot(slot)
+        override fun moveSlot(from: HomeSlot, to: HomeSlot) = model.moveSlot(from, to)
 
         /**
          * Fragt nach `READ_CALENDAR`. Hat Atrium schon einmal gefragt und erwartet das System keine Begründung, sind weitere
@@ -167,6 +186,12 @@ class MainActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startSafely(intent, getString(R.string.event_open_failed))
         }
+
+        override fun openClock() {
+            // Wecker der Uhr-App, wie beim Termin in eigener Aufgabe. Ohne SET_ALARM lehnt die Uhr-App von Android ab.
+            val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startSafely(intent, getString(R.string.clock_open_failed))
+        }
     }
 
     /** Öffnet die Einstellung „Unbekannte Apps installieren“ (mit Hinweis, danach noch einmal zu tippen) oder den Dialog. */
@@ -205,8 +230,8 @@ class MainActivity : ComponentActivity() {
             val hiddenApps by model.hiddenApps.collectAsStateWithLifecycle()
             val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
             val homeMenuOpen by model.homeMenuOpen.collectAsStateWithLifecycle()
-            val choosingLayout by model.choosingLayout.collectAsStateWithLifecycle()
             val hiddenOpen by model.hiddenOpen.collectAsStateWithLifecycle()
+            val settingsOpen by model.settingsOpen.collectAsStateWithLifecycle()
             val icons by model.iconSource.collectAsStateWithLifecycle()
             val now by model.now.collectAsStateWithLifecycle()
             val use24Hour by model.use24Hour.collectAsStateWithLifecycle()
@@ -216,11 +241,20 @@ class MainActivity : ComponentActivity() {
             val pickerApps by model.pickerApps.collectAsStateWithLifecycle()
             val agenda by model.agenda.collectAsStateWithLifecycle()
             val calendarAllowed by model.calendarAllowed.collectAsStateWithLifecycle()
+            val calendarSettings by model.calendarSettings.collectAsStateWithLifecycle()
+            val calendars by model.calendars.collectAsStateWithLifecycle()
+            val calendarsUnreadable by model.calendarsUnreadable.collectAsStateWithLifecycle()
             val notificationAccess by model.notificationAccess.collectAsStateWithLifecycle()
             val dots by model.dots.collectAsStateWithLifecycle()
             val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
             val update by AtriumUpdates.status.collectAsStateWithLifecycle()
-            AtriumTheme {
+            val areaIcons by model.areaIcons.collectAsStateWithLifecycle()
+            val workProfile by model.workProfile.collectAsStateWithLifecycle()
+            val areasReady by model.areasReady.collectAsStateWithLifecycle()
+            val iconPicker by model.iconPicker.collectAsStateWithLifecycle()
+            val iconChoices by model.iconChoices.collectAsStateWithLifecycle()
+            val menuBackdrop by model.menuBackdrop.collectAsStateWithLifecycle()
+            AtriumTheme(menuBackdrop) {
                 LauncherScreen(
                     LauncherState(
                         menu = menu,
@@ -233,8 +267,8 @@ class MainActivity : ComponentActivity() {
                         query = model.query,
                         menuOpen = menuOpen,
                         homeMenuOpen = homeMenuOpen,
-                        choosingLayout = choosingLayout,
                         hiddenOpen = hiddenOpen,
+                        settingsOpen = settingsOpen,
                         versionLabel = versionLabel,
                         now = now.toLocalDateTime(),
                         use24Hour = use24Hour,
@@ -245,10 +279,20 @@ class MainActivity : ComponentActivity() {
                         pickerQuery = model.pickerQuery,
                         agenda = agenda,
                         calendarAllowed = calendarAllowed,
+                        calendarSettings = calendarSettings,
+                        calendars = calendars,
+                        calendarsUnreadable = calendarsUnreadable,
                         notificationAccess = notificationAccess,
                         dots = dots,
                         nowPlaying = nowPlaying,
                         update = update,
+                        areaIcons = areaIcons,
+                        workProfile = workProfile,
+                        areasReady = areasReady,
+                        iconPicker = iconPicker,
+                        iconChoices = iconChoices,
+                        iconQuery = model.iconQuery,
+                        menuBackdrop = menuBackdrop,
                     ),
                     actions,
                 )

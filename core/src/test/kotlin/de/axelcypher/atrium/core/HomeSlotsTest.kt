@@ -139,4 +139,87 @@ class HomeSlotsTest {
             assertFalse(empty.isAssigned(it))
         }
     }
+
+    @Test
+    fun `Verschieben auf einen leeren Platz leert den alten`() {
+        val slots = HomeSlots.EMPTY.set(HomeSlot.dock(2), mail)
+        val moved = slots.move(HomeSlot.dock(2), HomeSlot.dock(7))
+        assertEquals(mail, moved[HomeSlot.dock(7)])
+        assertNull(moved[HomeSlot.dock(2)])
+        assertEquals(HomeSlots.EMPTY.set(HomeSlot.dock(7), mail), moved)
+        // Unveränderlich: das Original bleibt, wie es war.
+        assertEquals(mail, slots[HomeSlot.dock(2)])
+        assertNull(slots[HomeSlot.dock(7)])
+    }
+
+    @Test
+    fun `Verschieben auf einen belegten Platz tauscht beide`() {
+        val slots = HomeSlots.EMPTY
+            .set(HomeSlot.dock(0), mail)
+            .set(HomeSlot.dock(9), notes)
+            .set(HomeSlot.dock(4), workMail)
+        val swapped = slots.move(HomeSlot.dock(0), HomeSlot.dock(9))
+        assertEquals(notes, swapped[HomeSlot.dock(0)])
+        assertEquals(mail, swapped[HomeSlot.dock(9)])
+        assertEquals(workMail, swapped[HomeSlot.dock(4)])
+        assertEquals(slots, swapped.move(HomeSlot.dock(9), HomeSlot.dock(0)))
+    }
+
+    @Test
+    fun `Verschieben zwischen Schnellzugriffen und Dock in beide Richtungen`() {
+        val slots = HomeSlots.EMPTY.set(HomeSlot.shortcut(1), mail).set(HomeSlot.dock(5), notes)
+        val down = slots.move(HomeSlot.shortcut(1), HomeSlot.dock(5))
+        assertEquals(notes, down[HomeSlot.shortcut(1)])
+        assertEquals(mail, down[HomeSlot.dock(5)])
+        val up = slots.move(HomeSlot.dock(5), HomeSlot.shortcut(0))
+        assertEquals(notes, up[HomeSlot.shortcut(0)])
+        assertEquals(mail, up[HomeSlot.shortcut(1)])
+        assertNull(up[HomeSlot.dock(5)])
+    }
+
+    @Test
+    fun `Verschieben mit einer App, die gerade fehlt, tauscht ihren Schluessel mit`() {
+        // workMail fehlt in der App-Liste: Der Platz sieht leer aus, bleibt aber belegt und wandert beim Tauschen mit.
+        val slots = HomeSlots.EMPTY.set(HomeSlot.dock(1), mail).set(HomeSlot.dock(3), workMail)
+        val swapped = slots.move(HomeSlot.dock(1), HomeSlot.dock(3))
+        val home = swapped.resolve(listOf(mail)) { it }
+        assertEquals(mail, home[HomeSlot.dock(3)])
+        assertNull(home[HomeSlot.dock(1)])
+        assertTrue(home.isAssigned(HomeSlot.dock(1)))
+    }
+
+    @Test
+    fun `Verschieben vom leeren oder auf den eigenen Platz und ausserhalb des Bereichs aendert nichts`() {
+        val slots = HomeSlots.EMPTY.set(HomeSlot.dock(0), mail)
+        assertSame(slots, slots.move(HomeSlot.dock(1), HomeSlot.dock(0)))
+        assertSame(slots, slots.move(HomeSlot.dock(1), HomeSlot.dock(2)))
+        assertSame(slots, slots.move(HomeSlot.dock(0), HomeSlot.dock(0)))
+        assertSame(slots, slots.move(HomeSlot.dock(0), HomeSlot.dock(10)))
+        assertSame(slots, slots.move(HomeSlot.dock(0), HomeSlot.shortcut(-1)))
+        assertSame(slots, slots.move(HomeSlot.dock(-1), HomeSlot.dock(0)))
+        assertSame(slots, slots.move(HomeSlot.shortcut(3), HomeSlot.dock(0)))
+    }
+
+    @Test
+    fun `Nachbarn folgen der Reihenfolge Schnellzugriffe, dann Dock`() {
+        assertNull(HomeSlot.shortcut(0).previous)
+        assertEquals(HomeSlot.shortcut(1), HomeSlot.shortcut(0).next)
+        assertEquals(HomeSlot.dock(0), HomeSlot.shortcut(2).next)
+        assertEquals(HomeSlot.shortcut(2), HomeSlot.dock(0).previous)
+        assertEquals(HomeSlot.dock(5), HomeSlot.dock(4).next)
+        assertEquals(HomeSlot.dock(8), HomeSlot.dock(9).previous)
+        assertNull(HomeSlot.dock(9).next)
+        HomeSlot.ALL.zipWithNext().forEach { (a, b) ->
+            assertEquals(b, a.next)
+            assertEquals(a, b.previous)
+        }
+    }
+
+    @Test
+    fun `Plaetze ausserhalb des Bereichs haben keine Nachbarn`() {
+        listOf(HomeSlot.shortcut(-1), HomeSlot.shortcut(3), HomeSlot.dock(-1), HomeSlot.dock(10)).forEach {
+            assertNull(it.previous)
+            assertNull(it.next)
+        }
+    }
 }

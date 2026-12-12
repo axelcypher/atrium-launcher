@@ -64,10 +64,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -86,14 +88,21 @@ import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.RailSelection
+import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconSource
 import de.axelcypher.atrium.media.NowPlaying
 
 /** Ab dieser Zugstrecke nach unten am Listenanfang schließt das App-Menü. */
 private val PULL_TO_CLOSE = 96.dp
 
-/** Kantenlänge der Symbole im App-Menü (docs/design.md); in dieser Größe werden alle Symbole geladen. */
-private val ICON_SIZE = 40.dp
+/** Kantenlänge der Symbole im App-Menü (docs/design.md). */
+internal val ICON_SIZE = 40.dp
+
+/**
+ * Kantenlänge, in der alle Symbole geladen werden (ein Zwischenspeicher für App-Menü und Startseite). Mindestens so groß
+ * wie das größte gezeichnete Symbol (Dock 44 dp, `ui/HomeScreen.kt`): Symbole werden nur verkleinert, nie hochskaliert.
+ */
+internal val ICON_BITMAP_SIZE = 48.dp
 
 /** Deckkraft der Symbole pausierter Apps (docs/design.md), auch auf der Startseite. */
 internal const val PAUSED_ICON_ALPHA = 0.4f
@@ -123,7 +132,9 @@ internal typealias MusicSlot = @Composable (Modifier) -> Unit
  * Akkordeon und 1c A–Z mit dem Suchfeld oben, 4c Leiste links oder rechts mit dem Suchfeld unten. Mit Suchtext zeigen
  * alle Layouts dieselbe Trefferliste nach Güte, ohne Überschriften.
  *
- * Langes Drücken auf eine App: „App-Info“, „Bereich …“ (nicht für Apps aus „Geschäftlich“) und „Verstecken“.
+ * Langes Drücken auf eine App: „App-Info“, „Bereich …“ (nicht für Apps aus „Geschäftlich“) und „Verstecken“. Langes
+ * Drücken auf die Kopfzeile eines Bereichs (Akkordeon) oder seinen Knopf (Leiste) öffnet das Menü des Bereichs
+ * ([AreaMenuItems], Schritt 14); wo sonst das Kürzel steht, zeigen Bereiche ihr Symbol ([areaIcons]).
  * Schließen: Zurück, Home-Taste oder am Listenanfang nach unten ziehen.
  *
  * Apps mit Benachrichtigungen ([dots]) tragen einen Punkt, in jedem Layout und in den Treffern (Schritt 07). Die
@@ -134,6 +145,7 @@ internal typealias MusicSlot = @Composable (Modifier) -> Unit
 fun AppMenu(
     content: MenuContent<InstalledApp>,
     areas: Areas,
+    areaIcons: Map<String, AreaIconTarget>,
     icons: IconSource,
     query: String,
     openAreas: OpenAreas,
@@ -151,6 +163,12 @@ fun AppMenu(
     var newAreaFor by remember { mutableStateOf<InstalledApp?>(null) }
     val appMenu: AppMenuItems = { app, dismiss ->
         AppActions(app, areas, actions, onNewArea = { newAreaFor = it }, dismiss = dismiss)
+    }
+    // Menü eines Bereichs; verschoben wird unter den Abschnitten, die das Menü gerade zeigt.
+    val areaEditor = rememberAreaEditor()
+    val shownAreas = (content as? MenuContent.Sections)?.sections?.map { it.area.id }
+    val areaMenu: AreaMenu = { area, dismiss ->
+        AreaMenuItems(area, areas, areaEditor, actions, shown = shownAreas, dismiss = dismiss)
     }
     val searchAtBottom = content.layout.isRail
     val search = @Composable { padding: PaddingValues ->
@@ -179,7 +197,7 @@ fun AppMenu(
     Column(
         modifier
             .fillMaxSize()
-            .background(AtriumColors.MenuScrim)
+            .background(LocalMenuScrim.current)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         if (!searchAtBottom) {
@@ -224,6 +242,8 @@ fun AppMenu(
                         selection = railSelection,
                         railOnRight = content.layout == MenuLayout.RAIL_RIGHT,
                         icons = icons,
+                        areaIcons = areaIcons,
+                        areaMenu = areaMenu,
                         dots = dots,
                         music = music,
                         onSelect = actions::selectArea,
@@ -236,6 +256,8 @@ fun AppMenu(
                         sections = content.sections,
                         openAreas = openAreas,
                         icons = icons,
+                        areaIcons = areaIcons,
+                        areaMenu = areaMenu,
                         dots = dots,
                         onToggle = { key -> actions.toggleArea(key, content.sections) },
                         onLaunch = actions::launch,
@@ -249,11 +271,15 @@ fun AppMenu(
     }
 
     newAreaFor?.let { app ->
-        NewAreaDialog(
-            onCreate = { name -> actions.createArea(app, name) },
+        AreaNameDialog(
+            title = stringResource(R.string.area_new_title),
+            confirm = stringResource(R.string.area_create),
+            initial = "",
+            onConfirm = { name -> actions.createArea(app, name) },
             onDismiss = { newAreaFor = null },
         )
     }
+    AreaDialogs(areaEditor, areas, actions)
 }
 
 /**
@@ -290,7 +316,7 @@ internal fun rememberPullToClose(onClose: () -> Unit): NestedScrollConnection {
     }
 }
 
-/** Eingabefeld im Stil der Entwürfe (Suchfeld des App-Menüs und der Auswahl-Liste, Name eines Bereichs). */
+/** Eingabefeld im Stil der Entwürfe (Suchfeld des App-Menüs, der Auswahl-Liste und der Symbol-Auswahl). */
 @Composable
 internal fun TextInput(
     value: String,
@@ -303,6 +329,63 @@ internal fun TextInput(
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     fieldModifier: Modifier = Modifier,
 ) {
+    TextInputFrame(hint, empty = value.isEmpty(), modifier, onClear = if (clearable) ({ onValueChange("") }) else null) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = inputTextStyle(),
+            cursorBrush = SolidColor(AtriumColors.Text),
+            keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = imeAction),
+            keyboardActions = KeyboardActions(onGo = { onImeAction() }, onDone = { onImeAction() }),
+            modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = hint },
+        )
+    }
+}
+
+/**
+ * Dasselbe Eingabefeld mit Auswahl und Cursor ([TextFieldValue]), z. B. für einen vorbelegten Namen mit dem Cursor am
+ * Ende („Bereich umbenennen“); ohne Knopf zum Leeren.
+ */
+@Composable
+internal fun TextInput(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    hint: String,
+    imeAction: ImeAction,
+    onImeAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+    fieldModifier: Modifier = Modifier,
+) {
+    TextInputFrame(hint, empty = value.text.isEmpty(), modifier, onClear = null) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = inputTextStyle(),
+            cursorBrush = SolidColor(AtriumColors.Text),
+            keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = imeAction),
+            keyboardActions = KeyboardActions(onGo = { onImeAction() }, onDone = { onImeAction() }),
+            modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = hint },
+        )
+    }
+}
+
+private fun inputTextStyle() = TextStyle(color = AtriumColors.Text, fontSize = 16.sp)
+
+/**
+ * Rahmen der Eingabefelder: 48 dp hoch, Fläche und Rand wie die Entwürfe, [hint] im leeren Feld, mit [onClear] rechts ein
+ * „✕“, solange das Feld nicht leer ist. [field] ist das eigentliche Textfeld.
+ */
+@Composable
+private fun TextInputFrame(
+    hint: String,
+    empty: Boolean,
+    modifier: Modifier,
+    onClear: (() -> Unit)?,
+    field: @Composable () -> Unit,
+) {
     Row(
         modifier
             .fillMaxWidth()
@@ -313,21 +396,12 @@ internal fun TextInput(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) Text(hint, color = AtriumColors.TextDim, fontSize = 16.sp)
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = TextStyle(color = AtriumColors.Text, fontSize = 16.sp),
-                cursorBrush = SolidColor(AtriumColors.Text),
-                keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = imeAction),
-                keyboardActions = KeyboardActions(onGo = { onImeAction() }, onDone = { onImeAction() }),
-                modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = hint },
-            )
+            if (empty) Text(hint, color = AtriumColors.TextDim, fontSize = 16.sp)
+            field()
         }
-        if (clearable && value.isNotEmpty()) {
+        if (onClear != null && !empty) {
             val clear = stringResource(R.string.search_clear)
-            TextButton(onClick = { onValueChange("") }, modifier = Modifier.semantics { contentDescription = clear }) {
+            TextButton(onClick = onClear, modifier = Modifier.semantics { contentDescription = clear }) {
                 Text("✕", color = AtriumColors.TextDim, fontSize = 16.sp)
             }
         }
@@ -373,7 +447,8 @@ private fun AppActions(
     } else {
         val currentId = areas.areaOf(app.entry.key).id
         val currentLabel = stringResource(R.string.area_current)
-        areas.list.forEach { area ->
+        // „Geschäftlich“ fehlt: Ihm lassen sich keine Apps zuordnen (es ist das Arbeitsprofil).
+        areas.assignable.forEach { area ->
             DropdownMenuItem(
                 text = { Text(area.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 trailingIcon = if (area.id == currentId) {
@@ -398,15 +473,22 @@ private fun AppActions(
 }
 
 /**
- * Dialog „Neuer Bereich“: Name eingeben, „Anlegen“ legt den Bereich an und ordnet die App ihm zu. Ein ungültiger
- * Name (leer, zu lang, doppelt) bleibt im Dialog stehen, mit dem Grund darunter.
+ * Dialog für den Namen eines Bereichs: „Neuer Bereich“ („Anlegen“ legt ihn an, aus dem Menü einer App ordnet es sie ihm
+ * zu) und „Bereich umbenennen“ (Schritt 14, mit [initial] vorbelegt, der Cursor am Ende). Ein ungültiger Name (leer, zu
+ * lang, doppelt, „Geschäftlich“ für einen eigenen Bereich) bleibt im Dialog stehen, mit dem Grund darunter.
  */
 @Composable
-private fun NewAreaDialog(onCreate: (String) -> AreaError?, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
+internal fun AreaNameDialog(
+    title: String,
+    confirm: String,
+    initial: String,
+    onConfirm: (String) -> AreaError?,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     var error by remember { mutableStateOf<AreaError?>(null) }
     val create = {
-        val result = onCreate(name)
+        val result = onConfirm(name.text)
         error = result
         if (result == null) onDismiss()
     }
@@ -416,15 +498,16 @@ private fun NewAreaDialog(onCreate: (String) -> AreaError?, onDismiss: () -> Uni
         titleContentColor = AtriumColors.Text,
         textContentColor = AtriumColors.Text,
         shape = RoundedCornerShape(24.dp),
-        title = { Text(stringResource(R.string.area_new_title)) },
+        title = { Text(title) },
         text = {
             val focus = remember { FocusRequester() }
             Column {
                 TextInput(
                     value = name,
                     onValueChange = {
+                        // Nur geänderter Text nimmt den Hinweis weg, nicht Cursor, Auswahl oder das Ende einer Eingabe der Tastatur.
+                        if (it.text != name.text) error = null
                         name = it
-                        error = null
                     },
                     hint = stringResource(R.string.area_name),
                     imeAction = ImeAction.Done,
@@ -451,7 +534,7 @@ private fun NewAreaDialog(onCreate: (String) -> AreaError?, onDismiss: () -> Uni
                 }
             }
         },
-        confirmButton = { TextButton(onClick = create) { Text(stringResource(R.string.area_create)) } },
+        confirmButton = { TextButton(onClick = create) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.area_cancel)) } },
     )
 }
@@ -462,8 +545,11 @@ private fun areaErrorText(error: AreaError): String = when (error) {
     AreaError.NAME_TOO_LONG ->
         pluralStringResource(R.plurals.area_error_too_long, Areas.MAX_NAME_LENGTH, Areas.MAX_NAME_LENGTH)
     AreaError.DUPLICATE_NAME -> stringResource(R.string.area_error_duplicate)
-    // Beim Anlegen nicht möglich; nur der Vollständigkeit halber.
-    AreaError.UNKNOWN_AREA, AreaError.DEFAULT_AREA, AreaError.INVALID_POSITION -> stringResource(R.string.area_error_other)
+    AreaError.RESERVED_NAME -> stringResource(R.string.area_error_reserved)
+    // Beim Umbenennen, wenn der Bereich inzwischen gelöscht ist.
+    AreaError.UNKNOWN_AREA -> stringResource(R.string.area_error_gone)
+    // Beim Anlegen und Umbenennen nicht möglich; nur der Vollständigkeit halber.
+    AreaError.DEFAULT_AREA, AreaError.INVALID_POSITION, AreaError.WORK_AREA -> stringResource(R.string.area_error_other)
 }
 
 /**
@@ -657,13 +743,13 @@ internal sealed interface IconLook {
 
 /**
  * Ladezustand des Symbols von [app] (docs/architecture.md, „Symbole“). Geladen wird im Hintergrund über [IconSource],
- * immer in der Größe [ICON_SIZE] (ein Zwischenspeicher für alle Layouts und die Startseite, kleinere Symbole werden
+ * immer in der Größe [ICON_BITMAP_SIZE] (ein Zwischenspeicher für alle Layouts und die Startseite, alle Symbole werden
  * verkleinert gezeichnet); was schon im Zwischenspeicher liegt, steht sofort da (kein Flackern beim Zurückscrollen).
  * Eine neue [IconSource] lädt neu, das bisherige Symbol bleibt bis dahin stehen.
  */
 @Composable
 internal fun iconLook(app: InstalledApp, icons: IconSource): IconLook {
-    val sizePx = with(LocalDensity.current) { ICON_SIZE.roundToPx() }
+    val sizePx = with(LocalDensity.current) { ICON_BITMAP_SIZE.roundToPx() }
     val initial = remember(app.entry.key, sizePx, icons) {
         icons.cached(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Loading
     }

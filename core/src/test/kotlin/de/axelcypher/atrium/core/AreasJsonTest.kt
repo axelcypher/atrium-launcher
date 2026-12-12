@@ -40,7 +40,7 @@ class AreasJsonTest {
     fun `Textform enthaelt Fassung, Bereiche, Zuordnungen und versteckte Apps`() {
         val text = AreasJson.encode(Areas.EMPTY.hide(mail))
         assertEquals(
-            """{"version":1,"areas":[{"id":"apps","name":"Apps"}],"assignments":{},""" +
+            """{"version":1,"areas":[{"id":"apps","name":"Apps"},{"id":"work","name":"Geschäftlich"}],"assignments":{},""" +
                 """"hidden":["org.example.mail/org.example.mail.Main#0"]}""",
             text,
         )
@@ -62,7 +62,7 @@ class AreasJsonTest {
             }
         """.trimIndent()
         val areas = checkNotNull(AreasJson.decode(text))
-        assertEquals(listOf("Apps", "Medien"), areas.list.map { it.name })
+        assertEquals(listOf("Apps", "Medien", "Geschäftlich"), areas.list.map { it.name })
         assertEquals("Medien", areas.areaOf(AppKey("org.example.mail", "org.example.mail.MainActivity", 0)).name)
         assertTrue(areas.isHidden(AppKey("org.example.game", "org.example.game.Start", 0)))
     }
@@ -92,7 +92,7 @@ class AreasJsonTest {
     fun `tief verschachteltes JSON - Eintrag faellt weg, sehr tief gilt als kaputt, nie ein Absturz`() {
         fun nested(depth: Int) = "[".repeat(depth) + "]".repeat(depth)
         val some = """{"version":1,"areas":[${nested(50)},{"id":"b1","name":"Medien"}]}"""
-        assertEquals(listOf("Apps", "Medien"), checkNotNull(AreasJson.decode(some)).list.map { it.name })
+        assertEquals(listOf("Apps", "Medien", "Geschäftlich"), checkNotNull(AreasJson.decode(some)).list.map { it.name })
         assertNull(AreasJson.decode(nested(100_000)))
         assertNull(AreasJson.decode("""{"version":1,"areas":[${nested(100_000)}]}"""))
     }
@@ -104,7 +104,7 @@ class AreasJsonTest {
              "assignments":{"org.example.mail/org.example.mail.Main#0":"b1"},"hidden":[],"spaeter":true}
         """.trimIndent()
         val areas = checkNotNull(AreasJson.decode(text))
-        assertEquals(listOf("Apps", "Medien"), areas.list.map { it.name })
+        assertEquals(listOf("Apps", "Medien", "Geschäftlich"), areas.list.map { it.name })
         assertEquals("b1", areas.areaOf(mail).id)
     }
 
@@ -136,7 +136,7 @@ class AreasJsonTest {
             }
         """.trimIndent()
         val areas = checkNotNull(AreasJson.decode(text))
-        assertEquals(listOf("apps", "b1", "b7"), areas.list.map { it.id })
+        assertEquals(listOf("apps", "b1", "b7", "work"), areas.list.map { it.id })
         assertEquals(mapOf(mail to "b1", game to "b7"), areas.assignments)
         assertEquals(setOf(mail), areas.hidden)
     }

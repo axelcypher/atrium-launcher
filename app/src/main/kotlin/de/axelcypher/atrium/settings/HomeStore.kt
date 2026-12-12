@@ -44,13 +44,17 @@ class HomeStore(context: Context) {
     }
 
     /**
-     * Schreibt den Platz [slot]: [app] oder, bei `null`, leer. Nur auf dem Main-Thread, damit die Reihenfolge der
-     * Aufrufe gilt; erst nach [read] aufrufen (das ViewModel ändert vorher keinen Platz).
+     * Schreibt die Plätze aus [slots] in einem Zug (beim Verschieben beide geänderten): je Platz die App oder, bei
+     * `null`, leer. Plätze, die es nicht gibt, fallen weg. Nur auf dem Main-Thread, damit die Reihenfolge der Aufrufe
+     * gilt; erst nach [read] aufrufen (das ViewModel ändert vorher keinen Platz).
      */
-    fun write(slot: HomeSlot, app: AppKey?) {
-        if (!slot.exists) return
+    fun write(slots: Map<HomeSlot, AppKey?>) {
+        val valid = slots.filterKeys { it.exists }
+        if (valid.isEmpty()) return
         prefs.edit {
-            if (app == null) remove(keyOf(slot)) else putString(keyOf(slot), app.toString())
+            valid.forEach { (slot, app) ->
+                if (app == null) remove(keyOf(slot)) else putString(keyOf(slot), app.toString())
+            }
         }
     }
 

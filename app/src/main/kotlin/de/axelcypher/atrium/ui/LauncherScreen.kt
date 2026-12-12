@@ -17,7 +17,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -25,8 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,19 +38,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.axelcypher.atrium.IconChoices
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.core.AgendaLists
+import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.DeviceCalendar
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.NotificationDots
@@ -60,8 +61,10 @@ import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.core.UpdateStatus
 import de.axelcypher.atrium.core.actionableVersion
+import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconSource
 import de.axelcypher.atrium.media.NowPlaying
+import de.axelcypher.atrium.settings.CalendarSettings
 import java.time.LocalDateTime
 
 /** Ab dieser Zugstrecke nach oben öffnet sich das App-Menü. */
@@ -71,7 +74,7 @@ private val SWIPE_TO_OPEN = 64.dp
 data class LauncherState(
     /** Inhalt des App-Menüs im Layout, für das er gerechnet ist; ohne versteckte Apps. */
     val menu: MenuContent<InstalledApp>,
-    /** Gewähltes Layout (Haken im Startmenü); das App-Menü zeichnet nach [MenuContent.layout]. */
+    /** Gewähltes Layout (Haken auf der Einstellungsseite); das App-Menü zeichnet nach [MenuContent.layout]. */
     val layout: MenuLayout,
     /** Aufgeklappte Bereiche im Akkordeon. */
     val openAreas: OpenAreas,
@@ -85,9 +88,9 @@ data class LauncherState(
     val query: String,
     val menuOpen: Boolean,
     val homeMenuOpen: Boolean,
-    /** Startmenü zeigt die Auswahl der Layouts. */
-    val choosingLayout: Boolean,
     val hiddenOpen: Boolean,
+    /** Einstellungsseite offen. */
+    val settingsOpen: Boolean,
     val versionLabel: String,
     /** Uhrzeit der Startseite auf die Minute. */
     val now: LocalDateTime,
@@ -106,6 +109,12 @@ data class LauncherState(
     val agenda: AgendaLists<CalendarEvent>,
     /** Atrium darf den Kalender lesen; sonst steht an der Stelle der Listen „Kalender freigeben“. */
     val calendarAllowed: Boolean,
+    /** Zeitraum, Höchstzahlen und Auswahl der Kalender (Einstellungsseite). */
+    val calendarSettings: CalendarSettings,
+    /** Kalender des Geräts für die Einstellungsseite; `null`, solange sie zu ist oder noch liest. */
+    val calendars: List<DeviceCalendar>?,
+    /** Die Kalender des Geräts ließen sich nicht lesen (und es gibt keine Liste): Hinweis statt leerer Liste. */
+    val calendarsUnreadable: Boolean,
     /** Benachrichtigungs-Zugriff freigeschaltet; sonst steht im Startmenü „Benachrichtigungen freigeben“. */
     val notificationAccess: Boolean,
     /** Benachrichtigungspunkte je Paket und Profil (ohne Zugriff keine). */
@@ -114,6 +123,19 @@ data class LauncherState(
     val nowPlaying: NowPlaying?,
     /** Auto-Update (Schritt 11); ist etwas zu tippen, steht im Startmenü „Update auf … installieren“. */
     val update: UpdateStatus,
+    /** Symbole der Bereiche, aufgelöst (Schritt 14); ohne Eintrag zeigt ein Bereich sein Kürzel. */
+    val areaIcons: Map<String, AreaIconTarget>,
+    /** Es gibt ein Arbeitsprofil: Nur dann steht „Geschäftlich“ in den Einstellungen. */
+    val workProfile: Boolean,
+    /** Die Bereiche sind gelesen; vorher zeigen die Einstellungen sie nicht (nichts zu verwalten, was noch kommt). */
+    val areasReady: Boolean,
+    /** Kennung des Bereichs, für den die Symbol-Auswahl offen ist. */
+    val iconPicker: String?,
+    /** Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps, nach [iconQuery] gefiltert. */
+    val iconChoices: IconChoices,
+    val iconQuery: String,
+    /** Unschärfe und Abdunklung der Ebenen über der Startseite (Einstellungsseite); bis sie gelesen sind, der Standard. */
+    val menuBackdrop: MenuBackdrop,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -137,14 +159,20 @@ interface LauncherActions {
     fun createArea(app: InstalledApp, name: String): AreaError?
     fun hide(app: InstalledApp)
     fun unhide(app: InstalledApp)
-    /** Wählt das Layout des App-Menüs (Startmenü). */
+    /** Wählt das Layout des App-Menüs (Einstellungsseite). */
     fun setLayout(layout: MenuLayout)
+    /** Unschärfe und Abdunklung der Ebenen über der Startseite (Einstellungsseite). */
+    fun setMenuBackdrop(backdrop: MenuBackdrop)
     /** Klappt im Akkordeon den Abschnitt [key] auf oder zu; [sections] wie gerade gezeigt. */
     fun toggleArea(key: String, sections: List<AreaSection<*>>)
-    /** Zeigt im Startmenü die Auswahl der Layouts. */
-    fun chooseLayout()
-    /** Zurück von der Auswahl der Layouts zu den Einträgen des Startmenüs. */
-    fun leaveLayoutChoice()
+    /** Öffnet die Einstellungsseite (Eintrag im Startmenü). */
+    fun openSettings()
+    /** Zeitraum und Höchstzahlen der Kalender-Listen (Einstellungsseite). */
+    fun setAgendaOptions(options: AgendaOptions)
+    /** Setzt oder nimmt den Haken am Kalender [id] (Einstellungsseite); ab dann gilt die eigene Auswahl. */
+    fun toggleCalendar(id: Long)
+    /** „Wie in der Kalender-App“ (Einstellungsseite): wieder die dort sichtbaren Kalender. */
+    fun followCalendarApp()
     /** Wählt in der Leiste den Abschnitt [key]. */
     fun selectArea(key: String)
     /** Öffnet das Menü des Platzes [slot] (langes Drücken). */
@@ -159,10 +187,14 @@ interface LauncherActions {
     fun pickBestMatch()
     /** „Leeren“: [slot] wird leer. */
     fun clearSlot(slot: HomeSlot)
+    /** Ziehen oder „Nach vorn/hinten verschieben“: die App von [from] nach [to]; ist [to] belegt, tauschen beide. */
+    fun moveSlot(from: HomeSlot, to: HomeSlot)
     /** „Kalender freigeben“: fragt nach `READ_CALENDAR`, ist das gesperrt, öffnet es die App-Info von Atrium. */
     fun allowCalendar()
     /** Öffnet [event] in der Kalender-App; gibt es keine, eine kurze Meldung. */
     fun openEvent(event: CalendarEvent)
+    /** Tippen auf die Uhr: öffnet die Uhr-App des Systems; gibt es keine, eine kurze Meldung. */
+    fun openClock()
     /** „Benachrichtigungen freigeben“: öffnet die Einstellung des Benachrichtigungs-Zugriffs. */
     fun allowNotifications()
     /** Knopf der Musik-Karte: Abspielen oder Pause der Sitzung, die [shown] zeigt. */
@@ -171,36 +203,69 @@ interface LauncherActions {
     fun openNowPlaying(shown: NowPlaying)
     /** „Update auf … installieren“: installiert, öffnet die Freigabe oder den Bestätigungsdialog von Android. */
     fun installUpdate()
+    /** „Neuer Bereich …“ in den Einstellungen: legt den Bereich [name] an; bei ungültigem Namen der Grund. */
+    fun addArea(name: String): AreaError?
+    /** Benennt den Bereich [id] um; bei ungültigem Namen der Grund, dann ändert sich nichts. */
+    fun renameArea(id: String, name: String): AreaError?
+    /** Löscht den Bereich [id]; seine Apps stehen danach in „Apps“. */
+    fun deleteArea(id: String)
+    /** Verschiebt den Bereich [id] um [steps] Plätze unter den gezeigten [shown]; `false`, wenn es nicht ging. */
+    fun moveArea(id: String, shown: List<String>, steps: Int): Boolean
+    /** „Symbol entfernen“: Der Bereich [id] zeigt wieder sein Kürzel. */
+    fun clearAreaIcon(id: String)
+    /** „Symbol …“: öffnet die Symbol-Auswahl für den Bereich [id]. */
+    fun openIconPicker(id: String)
+    /** Schließt die Symbol-Auswahl ohne Änderung. */
+    fun closeIconPicker()
+    fun setIconQuery(value: String)
+    /** Wählt [icon] für den Bereich der offenen Symbol-Auswahl und schließt sie. */
+    fun chooseAreaIcon(icon: AreaIcon)
 }
 
 /**
  * Startbildschirm: Hintergrundbild mit der Startseite (Schritt 05: Datum, Uhrzeit, Schnellzugriffe, Dock; Schritt 06:
  * Kalender-Listen). Wischen nach oben öffnet überall das App-Menü, langes Drücken außerhalb der Plätze das Startmenü
- * (mit den versteckten Apps, Schritt 03, dem Layout des App-Menüs, Schritt 04, und ohne Zugriff „Benachrichtigungen
- * freigeben“, Schritt 07). Darüber liegen App-Menü (mit Punkten und Musik-Karte), versteckte Apps und die Auswahl-Liste
- * der Plätze.
+ * (mit den versteckten Apps, Schritt 03, den Einstellungen, Schritt 08, und ohne Zugriff „Benachrichtigungen
+ * freigeben“, Schritt 07). Darüber liegen App-Menü (mit Punkten und Musik-Karte), versteckte Apps, Einstellungsseite und
+ * die Auswahl-Liste der Plätze.
  */
 @Composable
 fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
-    val anyOpen = state.menuOpen || state.homeMenuOpen || state.hiddenOpen ||
+    val anyOpen = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen ||
         state.slotMenu != null || state.pickerSlot != null
     BackHandler(enabled = anyOpen) { actions.goHome() }
-    // Später angemeldet, hat also Vorrang: aus der Auswahl der Layouts zurück zu den Einträgen.
-    BackHandler(enabled = state.homeMenuOpen && state.choosingLayout) { actions.leaveLayoutChoice() }
+    // Unschärfe unter den Ebenen mit Abdunklung (Schritt 15), nicht unter Startmenü und Platz-Menü: Hintergrundbild
+    // (Fenster) und Startseite (eigene Ebene) mit demselben Radius und derselben Feder.
+    val menuBlur = rememberMenuBlur(
+        covered = state.menuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null || state.iconPicker != null,
+        backdrop = state.menuBackdrop,
+    )
+    WindowBlur(menuBlur)
+    val homeBlur = remember(menuBlur) { Modifier.menuBlur(menuBlur) }
 
+    // Ziehen auf der Startseite (Schritt 12): Fläche und Startseite bekommen die Aktionen nur über HomeDragActions, die
+    // nichts annehmen, solange ein Symbol angehoben ist; nach dem Loslassen zeigen die Plätze die Verschiebung sofort.
+    val slotDrag = remember { SlotDragState() }
+    val home by rememberUpdatedState(state.home)
+    val homeActions = remember(actions, slotDrag) { HomeDragActions(actions, slotDrag) { home } }
     Box(Modifier.fillMaxSize()) {
-        HomeSurface(onOpenMenu = actions::openMenu, onHomeMenu = actions::openHomeMenu) { openApps ->
+        HomeSurface(
+            onOpenMenu = homeActions::openMenu,
+            onHomeMenu = homeActions::openHomeMenu,
+            modifier = homeBlur,
+        ) { openApps ->
             HomeScreen(
                 now = state.now,
                 use24Hour = state.use24Hour,
-                covered = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.pickerSlot != null,
-                home = state.home,
+                covered = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null || state.iconPicker != null,
+                home = slotDrag.shown(state.home),
                 icons = state.icons,
                 slotMenu = state.slotMenu,
                 agenda = state.agenda,
                 calendarAllowed = state.calendarAllowed,
                 dots = state.dots,
-                actions = actions,
+                slotDrag = slotDrag,
+                actions = homeActions,
                 openApps = openApps,
             )
         }
@@ -213,6 +278,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             AppMenu(
                 content = state.menu,
                 areas = state.areas,
+                areaIcons = state.areaIcons,
                 icons = state.icons,
                 query = state.query,
                 openAreas = state.openAreas,
@@ -220,7 +286,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 dots = state.dots,
                 nowPlaying = state.nowPlaying,
                 actions = actions,
-                modifier = Modifier.blockTouchesBelow(),
+                // Unter der offenen Symbol-Auswahl für TalkBack verborgen.
+                modifier = Modifier.blockTouchesBelow().hiddenUnder(state.iconPicker != null),
             )
         }
 
@@ -230,6 +297,27 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             exit = fadeOut() + slideOutVertically { it / 8 },
         ) {
             HiddenApps(apps = state.hiddenApps, icons = state.icons, actions = actions, modifier = Modifier.blockTouchesBelow())
+        }
+
+        AnimatedVisibility(
+            visible = state.settingsOpen,
+            enter = fadeIn() + slideInVertically { it / 8 },
+            exit = fadeOut() + slideOutVertically { it / 8 },
+        ) {
+            SettingsPage(
+                layout = state.layout,
+                menuBackdrop = state.menuBackdrop,
+                calendarSettings = state.calendarSettings,
+                // Beim Schließen vergisst das ViewModel die Kalender sofort; beim Ausblenden zeigt die Seite die
+                // zuletzt gezeigten weiter, sonst verschwänden ihre Zeilen mitten in der Animation.
+                calendars = keptWhileClosing(state.calendars, open = state.settingsOpen),
+                calendarsUnreadable = state.calendarsUnreadable,
+                calendarAllowed = state.calendarAllowed,
+                areaSettings = AreaSettings(state.areas, state.areasReady, state.workProfile, state.areaIcons, state.icons),
+                actions = actions,
+                // Unter der offenen Symbol-Auswahl für TalkBack verborgen.
+                modifier = Modifier.blockTouchesBelow().hiddenUnder(state.iconPicker != null),
+            )
         }
 
         AnimatedVisibility(
@@ -246,18 +334,35 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             )
         }
 
+        // Symbol-Auswahl eines Bereichs (Schritt 14), über App-Menü und Einstellungsseite.
+        AnimatedVisibility(
+            visible = state.iconPicker != null,
+            enter = fadeIn() + slideInVertically { it / 8 },
+            exit = fadeOut() + slideOutVertically { it / 8 },
+        ) {
+            // Beim Ausblenden bleiben Bereich und Raster stehen, statt mitten in der Animation zu verschwinden.
+            val open = state.iconPicker != null
+            val areaId = keptWhileClosing(state.iconPicker, open)
+            IconPicker(
+                area = areaId?.let(state.areas::find),
+                choices = keptWhileClosing(state.iconChoices, open),
+                query = state.iconQuery,
+                icons = state.icons,
+                open = open,
+                actions = actions,
+                modifier = Modifier.blockTouchesBelow(),
+            )
+        }
+
         AnimatedVisibility(visible = state.homeMenuOpen, enter = fadeIn(), exit = fadeOut()) {
             HomeMenu(
                 versionLabel = state.versionLabel,
-                layout = state.layout,
-                choosingLayout = state.choosingLayout,
                 notificationAccess = state.notificationAccess,
                 update = state.update,
-                onChooseLayout = actions::chooseLayout,
                 onWallpaper = actions::changeWallpaper,
                 onHomeApp = actions::chooseHomeApp,
                 onHidden = actions::openHidden,
-                onLayout = actions::setLayout,
+                onSettings = actions::openSettings,
                 onAllowNotifications = actions::allowNotifications,
                 onUpdate = actions::installUpdate,
                 onClose = actions::closeHomeMenu,
@@ -267,24 +372,43 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
 }
 
 /**
+ * [value], solange die Ebene [open] ist; beim Ausblenden danach der zuletzt gezeigte Wert. Gemerkt wird er nur im
+ * Inhalt der Ebene (nicht im ViewModel, nicht in Dateien) und mit ihm vergessen, sobald das Ausblenden endet.
+ */
+@Composable
+private fun <T> keptWhileClosing(value: T, open: Boolean): T {
+    val shown = remember { Kept(value) }
+    SideEffect { if (open) shown.value = value }
+    return if (open) value else shown.value
+}
+
+/** Hält einen Wert über Compositions hinweg, ohne neu zu zeichnen ([keptWhileClosing]). */
+private class Kept<T>(var value: T)
+
+/**
  * Macht eine Ebene über der Startseite auf ihrer ganzen Fläche zum Ziel für Berührungen: Teile ohne eigene Bedienung
  * (Titel, Ränder, „Keine App gefunden“) reichen ein Tippen sonst an die Plätze der Startseite darunter weiter. Wartet
  * nur und verbraucht nichts, die Bedienelemente der Ebene bekommen alles wie bisher.
  */
+/** Nimmt eine Ebene aus der Bedienungshilfe, solange eine andere Ebene sie ganz verdeckt. */
+private fun Modifier.hiddenUnder(covered: Boolean): Modifier = if (covered) clearAndSetSemantics {} else this
+
 private fun Modifier.blockTouchesBelow(): Modifier = pointerInput(Unit) {
     awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
 }
 
 /**
  * Fläche der Startseite: Wischen nach oben öffnet das App-Menü, überall, auch über Dock und Schnellzugriffen (die Plätze
- * geben das Ziehen weiter). Langes Drücken öffnet das Startmenü, wo kein Platz es selbst nimmt. [content] bekommt die
- * Aktion „Apps öffnen“ für Bedienungshilfen und hängt sie an seine Elemente: Eine Fläche ohne eigenen Text erreichen
- * Bedienungshilfen nicht.
+ * geben das Ziehen weiter, solange kein Symbol angehoben ist). Langes Drücken öffnet das Startmenü, wo kein Platz es
+ * selbst nimmt. [content] bekommt die Aktion „Apps öffnen“ für Bedienungshilfen und hängt sie an seine Elemente: Eine
+ * Fläche ohne eigenen Text erreichen Bedienungshilfen nicht. [modifier] liegt außen (hier die Unschärfe unter den
+ * Ebenen).
  */
 @Composable
 private fun HomeSurface(
     onOpenMenu: () -> Unit,
     onHomeMenu: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable BoxScope.(openApps: CustomAccessibilityAction) -> Unit,
 ) {
     val open by rememberUpdatedState(onOpenMenu)
@@ -298,7 +422,7 @@ private fun HomeSurface(
         }
     }
     Box(
-        Modifier
+        modifier
             .fillMaxSize()
             .pointerInput(threshold) {
                 var dragged = 0f
@@ -325,25 +449,21 @@ private fun HomeSurface(
 }
 
 /**
- * Startmenü: Hintergrund, Standard-Startbildschirm, versteckte Apps und „Layout des App-Menüs“. Dieser Eintrag zeigt an
- * derselben Stelle die vier Layouts, das aktive mit Haken; die Wahl gilt sofort und schließt das Menü. Die
- * Einstellungsseite (Schritt 08) übernimmt diese Auswahl. Ohne Benachrichtigungs-Zugriff ([notificationAccess]) folgt
- * „Benachrichtigungen freigeben“ (öffnet die Einstellung des Zugriffs); mit Zugriff fehlt der Eintrag. Gibt es beim
- * Auto-Update etwas zu tippen ([update], Schritt 11), steht „Update auf X.Y.Z installieren“ (nach einem Fehler „… erneut
- * versuchen“) als erster Eintrag.
+ * Startmenü: Hintergrund, Standard-Startbildschirm, versteckte Apps und „Einstellungen“ (öffnet die Einstellungsseite,
+ * dort auch das Layout des App-Menüs). Ohne Benachrichtigungs-Zugriff ([notificationAccess]) folgt „Benachrichtigungen
+ * freigeben“ (öffnet die Einstellung des Zugriffs); mit Zugriff fehlt der Eintrag. Gibt es beim Auto-Update etwas zu
+ * tippen ([update], Schritt 11), steht „Update auf X.Y.Z installieren“ (nach einem Fehler „… erneut versuchen“) als
+ * erster Eintrag.
  */
 @Composable
 private fun HomeMenu(
     versionLabel: String,
-    layout: MenuLayout,
-    choosingLayout: Boolean,
     notificationAccess: Boolean,
     update: UpdateStatus,
-    onChooseLayout: () -> Unit,
     onWallpaper: () -> Unit,
     onHomeApp: () -> Unit,
     onHidden: () -> Unit,
-    onLayout: (MenuLayout) -> Unit,
+    onSettings: () -> Unit,
     onAllowNotifications: () -> Unit,
     onUpdate: () -> Unit,
     onClose: () -> Unit,
@@ -364,45 +484,28 @@ private fun HomeMenu(
                 .navigationBarsPadding()
                 .padding(vertical = 12.dp),
         ) {
-            if (choosingLayout) {
-                Text(
-                    stringResource(R.string.home_menu_layout),
-                    color = AtriumColors.TextDim,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
-                )
-                Column(Modifier.selectableGroup()) {
-                    MenuLayout.entries.forEach { option ->
-                        LayoutEntry(layoutName(option), selected = option == layout) {
-                            onLayout(option)
-                            onClose()
-                        }
-                    }
-                }
-            } else {
-                update.actionableVersion()?.let { version ->
-                    val label = if (update is UpdateStatus.Failed) R.string.update_retry else R.string.update_install
-                    MenuEntry(stringResource(label, version)) {
-                        onClose()
-                        onUpdate()
-                    }
-                }
-                MenuEntry(stringResource(R.string.home_menu_wallpaper)) {
+            update.actionableVersion()?.let { version ->
+                val label = if (update is UpdateStatus.Failed) R.string.update_retry else R.string.update_install
+                MenuEntry(stringResource(label, version)) {
                     onClose()
-                    onWallpaper()
+                    onUpdate()
                 }
-                MenuEntry(stringResource(R.string.home_menu_home_app)) {
+            }
+            MenuEntry(stringResource(R.string.home_menu_wallpaper)) {
+                onClose()
+                onWallpaper()
+            }
+            MenuEntry(stringResource(R.string.home_menu_home_app)) {
+                onClose()
+                onHomeApp()
+            }
+            // Schließen das Startmenü selbst (LauncherViewModel.openHidden, openSettings).
+            MenuEntry(stringResource(R.string.home_menu_hidden), onHidden)
+            MenuEntry(stringResource(R.string.settings_title), onSettings)
+            if (!notificationAccess) {
+                MenuEntry(stringResource(R.string.notifications_allow)) {
                     onClose()
-                    onHomeApp()
-                }
-                // Schließt das Startmenü selbst (LauncherViewModel.openHidden).
-                MenuEntry(stringResource(R.string.home_menu_hidden), onHidden)
-                MenuEntry(stringResource(R.string.home_menu_layout), onClick = onChooseLayout)
-                if (!notificationAccess) {
-                    MenuEntry(stringResource(R.string.notifications_allow)) {
-                        onClose()
-                        onAllowNotifications()
-                    }
+                    onAllowNotifications()
                 }
             }
             MenuEntry(stringResource(R.string.home_menu_close), onClose)
@@ -428,29 +531,3 @@ private fun MenuEntry(text: String, onClick: () -> Unit) {
             .padding(horizontal = 24.dp, vertical = 14.dp),
     )
 }
-
-/** Ein Layout zur Wahl im Startmenü, das aktive mit Haken; für Bedienungshilfen ein Auswahlknopf. */
-@Composable
-private fun LayoutEntry(text: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, color = AtriumColors.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        if (selected) Text("✓", color = AtriumColors.Text, fontSize = 16.sp, modifier = Modifier.clearAndSetSemantics {})
-    }
-}
-
-/** Name eines Layouts in der Auswahl. */
-@Composable
-private fun layoutName(layout: MenuLayout): String = stringResource(
-    when (layout) {
-        MenuLayout.ACCORDION -> R.string.layout_accordion
-        MenuLayout.ALPHABET -> R.string.layout_alphabet
-        MenuLayout.RAIL_LEFT -> R.string.layout_rail_left
-        MenuLayout.RAIL_RIGHT -> R.string.layout_rail_right
-    },
-)

@@ -8,7 +8,8 @@ import android.provider.CalendarContract
 
 /**
  * Meldet, wenn sich etwas im Kalender des Geräts ändert (docs/architecture.md, „Kalender“): `ContentObserver` auf
- * `CalendarContract.CONTENT_URI` mit allen Nachfahren. Die Meldung sagt nur „geändert“, keine Inhalte.
+ * `CalendarContract.CONTENT_URI` mit allen Nachfahren, also Termine und auch die Kalender selbst (für die Auswahl auf
+ * der Einstellungsseite). Die Meldung sagt nur „geändert“, keine Inhalte.
  *
  * Angemeldet nur zwischen [start] und [stop] (`onStart` bis `onStop` der Activity, wie
  * [de.axelcypher.atrium.clock.ClockSource]) und nur mit Berechtigung: Ohne `READ_CALENDAR` tut [start] nichts; wird sie
