@@ -1,51 +1,52 @@
 # Atrium
 
-Eigener Android-Launcher als Ersatz für Nova Launcher, mit fest eingebauten Widgets statt KWGT:
-Datum und Uhrzeit in Hiragana, Termine und Serien-Releases aus den Kalendern des Geräts, ein
-aufgeräumtes App-Menü mit Bereichen. Schwarz-weiß über dem eigenen Hintergrundbild.
+A custom Android launcher to replace Nova Launcher, with built-in widgets instead of KWGT: date
+and time in Hiragana, appointments and series releases from the device's calendars, a tidy app
+menu with sections. Black and white on top of your own wallpaper.
 
-| Modul | Inhalt |
+| Module | Contents |
 | --- | --- |
-| `core` | Reines Kotlin (JVM): Suche, Sortierung, Kürzel; später Kana-Uhr, Kalender-Aufteilung, Icon-Pack-Zuordnung |
-| `app` | Die Launcher-App: Startbildschirm, App-Menü, Einstellungen |
+| `core` | Pure Kotlin (JVM): search, sorting, shortcuts; later the kana clock, calendar splitting, icon pack mapping |
+| `app` | The launcher app: home screen, app menu, settings |
 
-Plan und Stand: [docs/plan.md](docs/plan.md) · Technischer Überblick:
-[docs/architecture.md](docs/architecture.md) · Aussehen: [docs/design.md](docs/design.md) ·
-Arbeitsregeln: [CLAUDE.md](CLAUDE.md).
+Plan and status: [docs/plan.md](docs/plan.md) · Technical overview:
+[docs/architecture.md](docs/architecture.md) · Look and feel: [docs/design.md](docs/design.md) ·
+Working rules: [CLAUDE.md](CLAUDE.md).
 
-## Bauen und prüfen
+## Build and check
 
-JDK 21 und ein Android-SDK (compileSdk 37) genügen:
+JDK 21 and an Android SDK (compileSdk 37) are all you need:
 
 ```sh
-./gradlew lint testDebugUnitTest :core:test   # Prüfungen wie in der CI
-./gradlew :app:assembleDebug                  # Debug-APK unter app/build/outputs/apk/debug
+./gradlew lint testDebugUnitTest :core:test   # checks as in CI
+./gradlew :app:assembleDebug                  # debug APK under app/build/outputs/apk/debug
 ```
 
-Signierte Release-Builds entstehen nur in der CI (Secrets: [docs/secrets.md](docs/secrets.md),
-Ablauf: [docs/releasing.md](docs/releasing.md)).
+Signed release builds are produced only in CI (secrets: [docs/secrets.md](docs/secrets.md),
+process: [docs/releasing.md](docs/releasing.md)).
 
-## Arbeitsweise
+## Workflow
 
-- Feature-PRs nach `dev`, `main` bekommt nur PRs aus `dev`. Das Release ist der Merge nach `main`
-  mit neuer `VERSION`, Tag und GitHub-Release legt die CI an (`CHANGELOG.md` vorher ergänzen).
-- CI: `.github/workflows/ci.yml` ruft den Gruppen-Workflow `android.yml@v1` aus
-  axelcypher/ci-workflows auf; nichts davon hier nachbauen.
-- Einrichtung wie für jede Android-App der Gruppe: Repo nach `template-android`,
-  `bootstrap.sh axelcypher/atrium-launcher --group android --thema thema-android` aus
-  axelcypher/ci-workflows (Topics, Branch `dev`, Branch-Schutz), Signier-Secrets aus dem Vault
+- Feature PRs go to `dev`; `main` only receives PRs from `dev`. The release is the merge into
+  `main` with a new `VERSION`; CI creates the tag and the GitHub release (update `CHANGELOG.md`
+  beforehand).
+- CI: `.github/workflows/ci.yml` calls the group workflow `android.yml@v1` from
+  axelcypher/ci-workflows; do not rebuild any of it here.
+- Setup as for every Android app of the group: repo from `template-android`,
+  `bootstrap.sh axelcypher/atrium-launcher --group android --thema thema-android` from
+  axelcypher/ci-workflows (topics, branch `dev`, branch protection), signing secrets from Vault
   ([docs/secrets.md](docs/secrets.md)).
-- Designschema: Für Android-Apps gibt es kein gemeinsames Design; Atrium ist keine Companion-App
-  und folgt [docs/design.md](docs/design.md) (schwarz-weiß, Vorgabe des Auftraggebers).
+- Design scheme: there is no shared design for Android apps; Atrium is not a companion app and
+  follows [docs/design.md](docs/design.md) (black and white, the owner's requirement).
 
-Regeln: Obsidian-Vault, `homelab-docs/docs/apps/GitHub-Repos nach Gruppen.md`.
+Rules: Obsidian vault, `homelab-docs/docs/apps/GitHub-Repos nach Gruppen.md`.
 
-## Ausprobieren
+## Try it
 
-APK installieren, dann in den Systemeinstellungen unter „Standard-Apps“ → „Startbildschirm“ Atrium
-wählen (oder im Startmenü von Atrium: langes Drücken auf den Startbildschirm).
+Install the APK, then select Atrium in the system settings under „Standard-Apps“ → „Startbildschirm“
+(Default apps → Home app) (or from Atrium's start menu: long-press the home screen).
 
-Ab der ersten Version nach 0.1.0 aktualisiert Atrium sich selbst aus den GitHub-Releases. Beim
-ersten Update erscheint im Startmenü „Update auf X.Y.Z installieren“: einmal „Unbekannte Apps
-installieren“ erlauben (und falls Android fragt, bestätigen), danach laufen Updates ohne Nachfrage,
-sobald der Startbildschirm nicht zu sehen ist.
+From the first version after 0.1.0 on, Atrium updates itself from the GitHub releases. On the
+first update, the start menu shows „Update auf X.Y.Z installieren“ (Install update to X.Y.Z):
+allow „Unbekannte Apps installieren“ (Install unknown apps) once (and confirm if Android asks);
+after that, updates run without asking whenever the home screen is not visible.
