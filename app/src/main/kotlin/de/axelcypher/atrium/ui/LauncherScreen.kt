@@ -125,6 +125,8 @@ data class LauncherState(
     val areaIcons: Map<String, AreaIconTarget>,
     /** Es gibt ein Arbeitsprofil: Nur dann steht „Geschäftlich“ in den Einstellungen. */
     val workProfile: Boolean,
+    /** Die Bereiche sind gelesen; vorher zeigen die Einstellungen sie nicht (nichts zu verwalten, was noch kommt). */
+    val areasReady: Boolean,
     /** Kennung des Bereichs, für den die Symbol-Auswahl offen ist. */
     val iconPicker: String?,
     /** Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps, nach [iconQuery] gefiltert. */
@@ -291,7 +293,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 calendars = keptWhileClosing(state.calendars, open = state.settingsOpen),
                 calendarsUnreadable = state.calendarsUnreadable,
                 calendarAllowed = state.calendarAllowed,
-                areaSettings = AreaSettings(state.areas, state.workProfile, state.areaIcons, state.icons),
+                areaSettings = AreaSettings(state.areas, state.areasReady, state.workProfile, state.areaIcons, state.icons),
                 actions = actions,
                 modifier = Modifier.blockTouchesBelow(),
             )

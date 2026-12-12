@@ -35,6 +35,28 @@ public data class RowDrag(val order: List<String>, val dragged: String, val offs
     }
 
     /**
+     * Wie weit die Liste beim Ziehen mitscrollen soll, in Pixeln (positiv nach unten), damit sich die Zeile über den
+     * sichtbaren Ausschnitt hinaus ziehen lässt. [top] ist die Lage der ersten Zeile, [viewStart] bis [viewEnd] der
+     * Ausschnitt, alles in derselben Achse. Ragt die gezogene Zeile oben oder unten in den Rand der Breite [edge] und
+     * liegen in dieser Richtung noch Zeilen außerhalb, ist es umso mehr, je tiefer sie im Rand steht: höchstens [maxStep]
+     * und nie mehr, als in dieser Richtung verborgen ist. Sonst (oder bei unbekannter Zeile, Höhe oder Rand ≤ 0) 0.
+     */
+    public fun autoScroll(top: Float, rowHeight: Float, viewStart: Float, viewEnd: Float, edge: Float, maxStep: Float): Float {
+        val index = order.indexOf(dragged)
+        if (index < 0 || rowHeight <= 0f || edge <= 0f) return 0f
+        val rowTop = top + index * rowHeight + offset
+        val hiddenAbove = viewStart - top
+        val hiddenBelow = top + order.size * rowHeight - viewEnd
+        val intoTop = viewStart + edge - rowTop
+        val intoBottom = rowTop + rowHeight - (viewEnd - edge)
+        return when {
+            intoTop > 0f && hiddenAbove > 0f -> -minOf(maxStep * minOf(intoTop / edge, 1f), hiddenAbove)
+            intoBottom > 0f && hiddenBelow > 0f -> minOf(maxStep * minOf(intoBottom / edge, 1f), hiddenBelow)
+            else -> 0f
+        }
+    }
+
+    /**
      * Um wie viele Plätze die Zeile gegenüber [original] (der Reihenfolge vor dem Ziehen) gewandert ist, negativ nach vorn;
      * passt für [Areas.moveAmong] mit [original]. 0, wenn sie in einer der Listen fehlt.
      */

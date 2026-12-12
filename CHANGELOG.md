@@ -11,15 +11,15 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   installieren“. Dafür hat Atrium jetzt die Internet-Berechtigung, genutzt nur für die Releases auf GitHub
   (Schritt 11). Die APK im Release heißt `atrium-X.Y.Z-N-release.apk`.
 - Bereiche verwalten (Schritt 14): Die Einstellungen haben unter „App-Menü“ den Abschnitt „Bereiche“ mit allen
-  Bereichen in ihrer Reihenfolge, auch „Geschäftlich“. Langes Drücken auf den Griff einer Zeile und Ziehen ordnet um;
-  die Reihenfolge gilt sofort in allen Layouts. Tippen auf einen Bereich öffnet ein Menü mit „Umbenennen …“, „Symbol …“,
+  Bereichen in ihrer Reihenfolge, auch „Geschäftlich“. Langes Drücken auf den Griff einer Zeile und Ziehen ordnet um
+  (am Rand scrollt die Seite mit); die Reihenfolge gilt sofort in allen Layouts. Tippen auf einen Bereich öffnet ein Menü mit „Umbenennen …“, „Symbol …“,
   „Symbol entfernen“ und „Löschen“ (mit Rückfrage, die Apps gehen nach „Apps“); „Apps“ und „Geschäftlich“ lassen sich
   umbenennen und verschieben, aber nicht löschen. Darunter „Neuer Bereich …“. Dasselbe Menü öffnet im App-Menü langes
   Drücken auf die Kopfzeile eines Bereichs (Akkordeon) bzw. seinen Knopf (Leiste), dort mit „Nach vorn“ und „Nach
   hinten“. Ein Bereich kann ein Symbol tragen: eine Zeichnung aus Whicons (Raster mit Suche im Namen) oder das Symbol
   einer App; es steht statt des Kürzels in Kopfzeile und Leiste. Fehlt es (Pack oder App weg), steht wieder das
   Kürzel. „Geschäftlich“ wird jetzt mit gespeichert (Standard weiter zuletzt); alte Bereichsdateien lesen sich
-  unverändert. Bedienungshilfen: „Nach oben verschieben“ und „Nach unten verschieben“ statt des Ziehens.
+  unverändert. Den Namen „Geschäftlich“ trägt kein eigener Bereich, auch wenn der des Arbeitsprofils umbenannt ist. Bedienungshilfen: „Nach oben verschieben“ und „Nach unten verschieben“ statt des Ziehens.
 - Einstellungen: „Einstellungen“ im Startmenü öffnet eine eigene Seite an der Stelle von „Layout des App-Menüs“. Dort
   stehen die vier Layouts des App-Menüs und die Kalender-Optionen: welche Kalender die Listen zeigen (Standard wie in
   der Kalender-App), wie viele Tage voraus (1–31, Standard 7) und wie viele Termine je Liste (0–10, Standard 3 und 5;

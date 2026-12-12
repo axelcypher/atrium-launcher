@@ -1,6 +1,6 @@
 # 14 – Bereiche verwalten
 
-Status: Review
+Status: bestanden (Review 9.0, Versuch 1)
 Abhängig von: 03 (Bereiche), 04 (Layouts), 08 (Einstellungen)
 Komplexität: komplex
 

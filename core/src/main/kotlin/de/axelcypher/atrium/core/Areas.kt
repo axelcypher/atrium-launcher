@@ -58,6 +58,12 @@ public enum class AreaError {
     /** Den Namen gibt es schon (ohne Rücksicht auf Groß- und Kleinschreibung), auch als Name von „Geschäftlich“. */
     DUPLICATE_NAME,
 
+    /**
+     * Ein eigener Bereich soll [Areas.WORK_NAME] heißen, obwohl „Geschäftlich“ umbenannt ist: Der Name bleibt dem
+     * Arbeitsprofil vorbehalten, weil Versionen vor Schritt 14 einen solchen Bereich samt Zuordnungen verwürfen.
+     */
+    RESERVED_NAME,
+
     /** Keinen Bereich mit dieser Kennung. */
     UNKNOWN_AREA,
 
@@ -143,7 +149,7 @@ public class Areas private constructor(
      */
     public fun create(name: String): AreaEdit {
         val clean = cleanName(name)
-        nameError(clean, list, exceptId = null)?.let { return reject(it) }
+        nameError(clean, list, exceptId = null, own = true)?.let { return reject(it) }
         var id: String
         do {
             id = UUID.randomUUID().toString()
@@ -157,7 +163,7 @@ public class Areas private constructor(
     public fun rename(id: String, name: String): AreaEdit {
         if (find(id) == null) return reject(AreaError.UNKNOWN_AREA)
         val clean = cleanName(name)
-        nameError(clean, list, exceptId = id)?.let { return reject(it) }
+        nameError(clean, list, exceptId = id, own = id != DEFAULT_ID && id != WORK_ID)?.let { return reject(it) }
         return accept(Areas(list.map { if (it.id == id) it.copy(name = clean) else it }, assignments, hidden))
     }
 
@@ -292,8 +298,9 @@ public class Areas private constructor(
 
         /**
          * Zustand aus gelesenen Daten (Datei, später die Sicherung aus Schritt 13); was nicht passt, fällt einzeln weg:
-         * Bereiche mit ungültiger Kennung oder ungültigem Namen, spätere Doppel (Kennung oder Name), Zuordnungen zum
-         * Standardbereich, zu „Geschäftlich“ oder zu unbekannten Bereichen. Symbole bleiben, wie sie sind.
+         * Bereiche mit ungültiger Kennung oder ungültigem Namen (auch eigene namens [WORK_NAME], [AreaError.RESERVED_NAME]),
+         * spätere Doppel (Kennung oder Name), Zuordnungen zum Standardbereich, zu „Geschäftlich“ oder zu unbekannten
+         * Bereichen. Symbole bleiben, wie sie sind.
          *
          * Der Standardbereich steht dort, wo er in [areas] zuerst vorkommt, sonst vorn; „Geschäftlich“ ebenso, sonst
          * zuletzt (Dateien vor Schritt 14 kennen es nicht). Beide belegen ihre Namen zuerst: „Geschäftlich“ heißt wie
@@ -302,7 +309,7 @@ public class Areas private constructor(
          */
         public fun of(areas: List<Area>, assignments: Map<AppKey, String>, hidden: Set<AppKey>): Areas {
             fun given(id: String) = areas.firstOrNull { it.id == id }?.name?.let(::cleanName)
-            fun valid(name: String?) = name != null && nameError(name, emptyList(), null) == null
+            fun valid(name: String?) = name != null && nameError(name, emptyList(), null, own = false) == null
             val workName = given(WORK_ID).takeIf(::valid) ?: WORK_NAME
             // Höchstens einer der beiden Ersatznamen kann wie „Geschäftlich“ heißen; es bleibt also immer einer.
             val defaultName = listOfNotNull(given(DEFAULT_ID), DEFAULT_NAME, WORK_NAME)
@@ -321,7 +328,9 @@ public class Areas private constructor(
                     continue
                 }
                 val name = cleanName(area.name)
-                if (!ID.matches(area.id) || taken.any { it.id == area.id } || nameError(name, taken, null) != null) continue
+                if (!ID.matches(area.id) || taken.any { it.id == area.id } || nameError(name, taken, null, own = true) != null) {
+                    continue
+                }
                 val kept = Area(area.id, name, area.icon)
                 result += kept
                 taken += kept
@@ -342,10 +351,15 @@ public class Areas private constructor(
             else -> true
         }
 
-        private fun nameError(clean: String, existing: List<Area>, exceptId: String?): AreaError? = when {
+        /**
+         * Grund, warum [clean] kein Name sein kann; [own] für eigene Bereiche (nicht „Apps“, nicht „Geschäftlich“): Sie
+         * dürfen nie [WORK_NAME] heißen, auch wenn „Geschäftlich“ umbenannt ist ([AreaError.RESERVED_NAME]).
+         */
+        private fun nameError(clean: String, existing: List<Area>, exceptId: String?, own: Boolean): AreaError? = when {
             clean.codePoints().noneMatch(::isVisible) -> AreaError.EMPTY_NAME
             clean.codePointCount(0, clean.length) > MAX_NAME_LENGTH -> AreaError.NAME_TOO_LONG
             existing.any { it.id != exceptId && it.name.equals(clean, ignoreCase = true) } -> AreaError.DUPLICATE_NAME
+            own && clean.equals(WORK_NAME, ignoreCase = true) -> AreaError.RESERVED_NAME
             else -> null
         }
     }

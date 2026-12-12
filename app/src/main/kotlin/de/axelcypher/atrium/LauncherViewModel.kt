@@ -337,7 +337,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps (ohne versteckte), beide nach [iconQuery] gefiltert
-     * ([IconChoice.filter], [MenuContent.results]); [IconChoices.CLOSED], solange sie zu ist.
+     * ([IconChoice.Index.filter], [MenuContent.results]); [IconChoices.CLOSED], solange sie zu ist.
      */
     val iconChoices: StateFlow<IconChoices> =
         combine(packDrawables, loaded, _areas, snapshotFlow { iconQuery }) { source, state, areas, query ->
@@ -346,8 +346,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             } else {
                 IconChoices(
                     pack = source.pack,
-                    packOffered = source.pack != null && source.names?.isEmpty() != true,
-                    drawables = source.names?.let { IconChoice.filter(it, query) },
+                    packOffered = source.pack != null && source.index?.names?.isEmpty() != true,
+                    drawables = source.index?.filter(query),
                     apps = MenuContent.results(state.apps, areas, state.search, query) { it.entry },
                 )
             }
@@ -360,6 +360,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // Zuletzt an den Speicher gegebene Fassung, null bis die Datei gelesen ist; nur auf dem Main-Thread.
     private var handedOver: Areas? = null
 
+    private val _areasReady = MutableStateFlow(false)
+    /**
+     * Die Bereiche sind gelesen: Erst dann bietet die Oberfläche ihre Verwaltung an (Einstellungen, Symbol-Auswahl), damit
+     * keine Änderung abgewiesen werden muss oder das Lesen sie überschriebe.
+     */
+    val areasReady: StateFlow<Boolean> = _areasReady.asStateFlow()
+
     init {
         viewModelScope.launch {
             // Erst die gespeicherten Bereiche, dann die App-Liste: Bis die Liste steht, zeigt die Oberfläche keine App,
@@ -367,6 +374,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val stored = areaStore.read()
             _areas.value = stored
             handedOver = stored
+            _areasReady.value = true
             // Einziger Schreiber: Der StateFlow gibt die Fassungen der Reihe nach ab (bei schnellen Änderungen nur die
             // neueste), geschrieben wird eine nach der anderen. UNDISPATCHED meldet sich sofort an, drop(1) überspringt
             // genau die eben gelesene Fassung. Ein begonnenes Schreiben läuft auch beim Schließen zu Ende.
@@ -769,24 +777,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * „Symbol …“: öffnet die Symbol-Auswahl für den Bereich [id] und liest dafür im Hintergrund die Zeichnungen des Packs
-     * (nur im Speicher, beim Schließen vergessen). Ohne Pack bietet sie nur App-Symbole.
+     * (nur im Speicher, beim Schließen vergessen). Ohne Pack bietet sie nur App-Symbole. Vor dem Lesen der Bereiche
+     * ([areasReady]) öffnet sie nicht; die Oberfläche bietet „Symbol …“ dann ohnehin nicht an.
      */
     fun openIconPicker(id: String) {
-        if (_areas.value.find(id) == null) return
+        if (!_areasReady.value || _areas.value.find(id) == null) return
         iconQuery = ""
         _iconPicker.value = id
         val pack = icons.packName()
-        packDrawables.value = PackDrawables(pack, if (pack == null) emptyList() else null)
+        packDrawables.value = PackDrawables(pack, if (pack == null) IconChoice.Index.EMPTY else null)
         packDrawablesRead?.cancel()
         if (pack == null) return
         packDrawablesRead = viewModelScope.launch {
+            // Schließen bricht das Lesen ab (auch mitten in der Datei); was dann noch ankommt, zählt nicht.
             val read = withContext(Dispatchers.IO) { icons.drawables() }
-            // Inzwischen geschlossen: nichts behalten.
             if (_iconPicker.value != null) packDrawables.value = read
         }
     }
 
-    /** Schließt die Symbol-Auswahl ohne Änderung und vergisst die Zeichnungen des Packs. */
+    /** Schließt die Symbol-Auswahl ohne Änderung, bricht das Lesen ab und vergisst die Zeichnungen des Packs. */
     fun closeIconPicker() {
         _iconPicker.value = null
         packDrawablesRead?.cancel()
@@ -803,10 +812,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Ändert die Bereiche, erst nachdem sie gelesen sind (vorher überschriebe das Lesen die Änderung); Rückgabe: der Grund,
-     * wenn [change] abgewiesen hat, sonst `null`.
+     * wenn [change] abgewiesen hat, sonst `null`. Vorher bietet die Oberfläche keine dieser Aktionen an (Einstellungen
+     * zeigen die Bereiche erst mit [areasReady], das App-Menü hat bis dahin keine Apps und damit keine Kopfzeilen); kommt
+     * doch eine, ändert sich nichts.
      */
     private fun editAreas(change: (Areas) -> AreaEdit): AreaError? {
-        if (handedOver == null) return AreaError.UNKNOWN_AREA
+        if (!_areasReady.value) return AreaError.UNKNOWN_AREA
         var error: AreaError? = null
         _areas.update { current ->
             val edit = change(current)

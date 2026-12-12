@@ -71,4 +71,30 @@ class RowDragTest {
         val moved = areas.moveAmong(ids[2], shown, drag.steps(shown)).areas
         assertEquals(drag.order + Areas.WORK_ID, moved.list.map { it.id })
     }
+
+    @Test
+    fun `Mitscrollen am Rand - nur wenn dort Zeilen verborgen sind, je tiefer desto schneller`() {
+        // Vier Zeilen à 100 ab 0, Ausschnitt 50 bis 350, Rand 100, höchstens 20 je Bild.
+        fun scroll(drag: RowDrag) = drag.autoScroll(0f, height, 50f, 350f, 100f, 20f)
+        // Zwischen den Rändern (Oberkante 150 bis Unterkante 250): nichts.
+        assertEquals(0f, scroll(RowDrag(rows, "b").moveBy(50f, height)))
+        // Oben halb im Rand (Oberkante 100, Rand bis 150): halbe Geschwindigkeit nach oben.
+        assertEquals(-10f, scroll(RowDrag(rows, "b")))
+        // Ganz im Rand und darüber hinaus: höchstens 20, aber nie mehr als oben verborgen ist (50).
+        assertEquals(-20f, scroll(RowDrag(rows, "a")))
+        assertEquals(-5f, RowDrag(rows, "a").autoScroll(45f, height, 50f, 350f, 100f, 20f))
+        // Unten: Zeile d (300 bis 400) ragt ganz in den Rand ab 250, verborgen sind 50.
+        assertEquals(20f, scroll(RowDrag(rows, "d")))
+        assertEquals(10f, scroll(RowDrag(rows, "c")))
+        // Alles sichtbar: kein Mitscrollen, auch nicht im Rand.
+        assertEquals(0f, RowDrag(rows, "a").autoScroll(0f, height, 0f, 1000f, 100f, 20f))
+        assertEquals(0f, RowDrag(rows, "d").autoScroll(0f, height, 0f, 400f, 100f, 20f))
+    }
+
+    @Test
+    fun `Mitscrollen ohne Zeile, Hoehe oder Rand - nichts`() {
+        assertEquals(0f, RowDrag(rows, "x").autoScroll(0f, height, 50f, 350f, 100f, 20f))
+        assertEquals(0f, RowDrag(rows, "a").autoScroll(0f, 0f, 50f, 350f, 100f, 20f))
+        assertEquals(0f, RowDrag(rows, "a").autoScroll(0f, height, 50f, 350f, 0f, 20f))
+    }
 }

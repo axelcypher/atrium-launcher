@@ -28,6 +28,7 @@
     <string name="area_cancel">Abbrechen</string>
     <string name="area_error_empty">Der Name fehlt</string>
     <string name="area_error_duplicate">Diesen Namen gibt es schon</string>
+    <string name="area_error_reserved">Der Name ist dem Arbeitsprofil vorbehalten</string>
     <string name="area_error_other">Der Bereich lässt sich gerade nicht anlegen</string>
     <string name="hidden_title">Versteckte Apps</string>
     <string name="hidden_empty">Keine versteckten Apps</string>

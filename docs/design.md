@@ -119,8 +119,9 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   ohne „Bereich …“. In „Versteckte Apps“ bietet es nur „Wieder zeigen“.
 - **Dialog „Neuer Bereich“:** Titel, Namensfeld, „Abbrechen“ und „Anlegen“. Ein ungültiger Name lässt den
   Dialog offen und nennt den Grund unter dem Feld („Der Name fehlt“, „Höchstens 40 Zeichen“, „Diesen Namen
-  gibt es schon“); Tippen im Feld nimmt den Hinweis weg. Fehler bleiben schwarz-weiß (kein Rot). „Bereich umbenennen“
-  ist derselbe Dialog mit vorbelegtem Namen und „Umbenennen“; ist der Bereich inzwischen weg, „Den Bereich gibt es nicht
+  gibt es schon“, für einen eigenen Bereich namens „Geschäftlich“ „Der Name ist dem Arbeitsprofil vorbehalten“); Tippen
+  im Feld nimmt den Hinweis weg. Fehler bleiben schwarz-weiß (kein Rot). „Bereich umbenennen“ ist derselbe Dialog mit
+  vorbelegtem Namen, dem Cursor am Ende und „Umbenennen“; ist der Bereich inzwischen weg, „Den Bereich gibt es nicht
   mehr“.
 - **Bereiche verwalten** (Schritt 14, wie die Tabs in Nova): Menü eines Bereichs (Tippen in den Einstellungen, langes
   Drücken auf Kopfzeile oder Knopf der Leiste) in dieser Reihenfolge: „Umbenennen …“, „Symbol …“, „Symbol entfernen“
@@ -129,8 +130,9 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Standardbereichs), Knöpfe „Abbrechen“ und „Löschen“. Was die Vorgabe offenlässt: Das Symbol steht weiß in der
   vorhandenen Fläche (Kachel 34: Symbol 20, also so groß wie das Kürzel dort wirkt; Leiste: 24 statt der 20-sp-Zeile),
   in der Leiste auch ungewählt weiß, gewählt zeigt die Fläche; während es lädt, bleibt die Fläche leer, ohne Symbol das
-  Kürzel. In den Einstellungen ordnet nur der Griff (langes Drücken, Ziehen, ohne Animation der anderen Zeilen), Tippen
-  irgendwo sonst öffnet das Menü. Ein neuer Bereich kommt hinten an, aber vor „Geschäftlich“, solange das zuletzt
+  Kürzel. In den Einstellungen ordnet nur der Griff (langes Drücken, Ziehen, ohne Animation der anderen Zeilen; am
+  oberen und unteren Rand der Seite scrollt sie mit, solange dort Bereiche verborgen sind), Tippen irgendwo sonst öffnet
+  das Menü. Ein neuer Bereich kommt hinten an, aber vor „Geschäftlich“, solange das zuletzt
   steht. „Geschäftlich“ steht nur mit Arbeitsprofil in den Einstellungen; umbenannt trägt die Zeile darunter
   „Arbeitsprofil“, damit klar bleibt, was er ist.
 - **Symbol-Auswahl** (Schritt 14): Reiter statt einer gemeinsamen Liste, weil das Pack einige tausend Zeichnungen hat;

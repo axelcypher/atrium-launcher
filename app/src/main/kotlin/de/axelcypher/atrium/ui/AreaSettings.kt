@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
@@ -25,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -56,14 +59,23 @@ import de.axelcypher.atrium.icons.IconSource
 /** Höhe einer Zeile im Abschnitt „Bereiche“; fest, damit das Ziehen in ganzen Zeilen rechnet (docs/design.md). */
 private val AREA_ROW_HEIGHT = 56.dp
 
+/** Rand oben und unten in der Liste, in dem das Ziehen sie mitscrollt, und wie weit sie dort höchstens je Bild scrollt. */
+private val AUTO_SCROLL_EDGE = 56.dp
+private val AUTO_SCROLL_STEP = 10.dp
+
+/** Schlüssel des Listeneintrags mit den Zeilen; das Mitscrollen sucht darüber ihre Lage. */
+private const val ROWS_KEY = "areas_rows"
+
 /**
  * Was der Abschnitt „Bereiche“ der Einstellungsseite braucht (Schritt 14).
  *
+ * @property ready die Bereiche sind gelesen; vorher steht nur die Überschrift da (nichts zu verwalten, was noch kommt)
  * @property workProfile es gibt ein Arbeitsprofil; nur dann steht „Geschäftlich“ in der Liste
  * @property areaIcons aufgelöste Symbole der Bereiche; ohne Eintrag das Kürzel
  */
 data class AreaSettings(
     val areas: Areas,
+    val ready: Boolean,
     val workProfile: Boolean,
     val areaIcons: Map<String, AreaIconTarget>,
     val icons: IconSource,
@@ -73,11 +85,19 @@ data class AreaSettings(
  * Abschnitt „Bereiche“ der Einstellungsseite (Schritt 14, docs/architecture.md, „Einstellungen“), direkt nach „App-Menü“:
  * alle Bereiche in ihrer Reihenfolge (auch „Geschäftlich“, wenn es ein Arbeitsprofil gibt) mit Symbol oder Kürzel, Name
  * und Griff; langes Drücken auf den Griff und Ziehen ordnet um. Tippen öffnet das Menü des Bereichs ([AreaMenuItems]).
- * Darunter „Neuer Bereich …“. Die Dialoge zeigt [AreaDialogs] mit demselben [editor] außerhalb der Liste.
+ * Darunter „Neuer Bereich …“. Die Dialoge zeigt [AreaDialogs] mit demselben [editor] außerhalb der Liste. Bis die
+ * Bereiche gelesen sind ([AreaSettings.ready], Kaltstart), steht nur die Überschrift da. [list] ist der Zustand der
+ * Seite, die beim Ziehen am Rand mitscrollt.
  */
-internal fun LazyListScope.areaSettings(settings: AreaSettings, editor: AreaEditor, actions: LauncherActions) {
+internal fun LazyListScope.areaSettings(
+    settings: AreaSettings,
+    editor: AreaEditor,
+    actions: LauncherActions,
+    list: LazyListState,
+) {
     item(key = "areas_heading") { SectionHeading(stringResource(R.string.settings_areas)) }
-    item(key = "areas_rows") { AreaRows(settings, editor, actions) }
+    if (!settings.ready) return
+    item(key = ROWS_KEY) { AreaRows(settings, editor, actions, list) }
     item(key = "areas_new") { ActionRow(stringResource(R.string.area_new)) { editor.creating = true } }
 }
 
@@ -85,10 +105,11 @@ internal fun LazyListScope.areaSettings(settings: AreaSettings, editor: AreaEdit
  * Die Zeilen der Bereiche. Beim Ziehen hält die Liste ihre eigene Reihenfolge ([RowDrag]): Die gezogene Zeile folgt dem
  * Finger und tauscht den Platz, sobald sie eine halbe Zeile über die Nachbarin hinaus ist. Beim Loslassen wird einmal
  * verschoben ([LauncherActions.moveArea] unter den gezeigten Zeilen); die erreichte Reihenfolge gilt, bis die geänderten
- * Bereiche ankommen, damit nichts zurückspringt.
+ * Bereiche ankommen, damit nichts zurückspringt. Steht die gezogene Zeile am oberen oder unteren Rand der Seite und liegen
+ * dort noch Zeilen verborgen, scrollt [list] mit ([RowDrag.autoScroll]), und die Zeile bleibt unter dem Finger.
  */
 @Composable
-private fun AreaRows(settings: AreaSettings, editor: AreaEditor, actions: LauncherActions) {
+private fun AreaRows(settings: AreaSettings, editor: AreaEditor, actions: LauncherActions, list: LazyListState) {
     val rows = settings.areas.list.filter { it.id != Areas.WORK_ID || settings.workProfile }
     val ids = rows.map { it.id }
     var drag by remember { mutableStateOf<RowDrag?>(null) }
@@ -98,9 +119,36 @@ private fun AreaRows(settings: AreaSettings, editor: AreaEditor, actions: Launch
     val order = (drag?.order ?: settled)?.takeIf { it.toSet() == ids.toSet() } ?: ids
     val currentIds by rememberUpdatedState(ids)
     val currentOrder by rememberUpdatedState(order)
-    val rowHeight = with(LocalDensity.current) { AREA_ROW_HEIGHT.toPx() }
+    val density = LocalDensity.current
+    val rowHeight = with(density) { AREA_ROW_HEIGHT.toPx() }
     val haptics = LocalHapticFeedback.current
     val byId = rows.associateBy { it.id }
+
+    val dragging = drag != null
+    LaunchedEffect(dragging, rowHeight) {
+        if (!dragging) return@LaunchedEffect
+        val edge = with(density) { AUTO_SCROLL_EDGE.toPx() }
+        val step = with(density) { AUTO_SCROLL_STEP.toPx() }
+        // Je Bild einmal: Lage der Zeilen in der Seite, dann so weit scrollen, wie RowDrag sagt; die Zeile rückt um das
+        // Gescrollte nach, damit sie unter dem Finger bleibt. Endet mit dem Ziehen (drag wird null, der Effekt bricht ab).
+        while (true) {
+            withFrameNanos { }
+            val current = drag ?: break
+            val info = list.layoutInfo
+            val block = info.visibleItemsInfo.firstOrNull { it.key == ROWS_KEY } ?: continue
+            val by = current.autoScroll(
+                top = block.offset.toFloat(),
+                rowHeight = rowHeight,
+                viewStart = info.viewportStartOffset.toFloat(),
+                viewEnd = info.viewportEndOffset.toFloat(),
+                edge = edge,
+                maxStep = step,
+            )
+            if (by == 0f) continue
+            val scrolled = list.scrollBy(by)
+            if (scrolled != 0f) drag = drag?.moveBy(scrolled, rowHeight)
+        }
+    }
 
     fun finish() {
         val done = drag ?: return

@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.CalendarSettingsStore`, `settings.HomeStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard` und `ui.SettingsPage`) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs, nur ein Verweis), `AreasJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs) und `ui.IconPicker` (Symbol-Auswahl)) |
 
 ## Startbildschirm
 
@@ -325,12 +325,14 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   `LauncherViewModel.assignArea` ignoriert Arbeits-Apps). Ohne Arbeitsprofil fehlt er im Menü (leer) und in den Einstellungen.
 - **Namen:** bereinigt (Unicode NFC, unsichtbare Formatzeichen außer ZWJ entfernt, Leerraum und
   Steuerzeichen als ein Leerzeichen, ohne Rand), 1–40 Zeichen (Codepunkte), eindeutig ohne Rücksicht
-  auf Groß- und Kleinschreibung.
+  auf Groß- und Kleinschreibung. Eigene Bereiche (nicht „Apps“, nicht „Geschäftlich“) heißen nie „Geschäftlich“, auch
+  wenn „Geschäftlich“ umbenannt ist (`AreaError.RESERVED_NAME`, „Der Name ist dem Arbeitsprofil vorbehalten“): Eine
+  Version vor Schritt 14 verwürfe einen solchen Bereich samt Zuordnungen (siehe „Speicherform“).
 - **Änderungen:** anlegen (hinten, aber vor „Geschäftlich“, solange das zuletzt steht; so bleibt es ohne Eingriff
   zuletzt), umbenennen (auch „Apps“ und „Geschäftlich“; Kennung und Symbol bleiben), löschen (die Apps fallen nach
   „Apps“), verschieben (`move` auf eine Stelle der Liste; `moveAmong` um Schritte unter den gezeigten Bereichen, siehe
   unten), Symbol setzen oder entfernen (`setIcon`), App zuordnen, verstecken, zeigen. Ungültiges (leerer, zu langer
-  oder doppelter Name, unbekannte Kennung, „Apps“ oder „Geschäftlich“ löschen, „Geschäftlich“ zuordnen, Position
+  oder doppelter Name, „Geschäftlich“ für einen eigenen Bereich, unbekannte Kennung, „Apps“ oder „Geschäftlich“ löschen, „Geschäftlich“ zuordnen, Position
   außerhalb) weisen sie mit `AreaError` ab, der Zustand bleibt gleich (`AreaEdit`). Verwaltet werden die Bereiche
   (Schritt 14) in den Einstellungen (Abschnitt „Einstellungen“, „Bereiche“) und per langem Drücken im App-Menü
   (Abschnitt „App-Menü“); dort gibt es außerdem zuordnen, anlegen (mit Zuordnung), verstecken und zeigen.
@@ -375,12 +377,18 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
 
   `icon` fehlt ohne Symbol. Die Fassung bleibt 1 (Schritt 14): Die Erweiterung ist rein additiv. Alte Dateien (ohne
   `icon`, ohne „Geschäftlich“) lesen sich unverändert, „Geschäftlich“ kommt dann hinten dazu und belegt seinen Namen
-  zuerst (ein Standardbereich namens „Geschäftlich“ heißt wie bisher „Apps“). Eine ältere Version von Atrium liest eine
-  neue Datei weiter: Sie übergeht `icon`, verwirft „Geschäftlich“ (Name vergeben) bzw. zeigt es umbenannt als leeren
-  Bereich; eine neue Nummer hätte dort alle Bereiche verworfen.
+  zuerst (ein Standardbereich namens „Geschäftlich“ heißt wie bisher „Apps“). Eine Version vor Schritt 14 liest eine
+  neue Datei weiter, eigene Bereiche und ihre Zuordnungen bleiben (Test `AreasManageReviewTest` mit den alten Quellen
+  unter `core/src/test/…/legacy/`); eine neue Nummer hätte dort alle Bereiche verworfen. Verloren gehen beim Rückweg,
+  sobald die ältere Version speichert: alle Symbole (sie übergeht `icon`), die Lage eines nicht umbenannten
+  „Geschäftlich“ (sie verwirft es, der Name ist dort vergeben; nach dem Update steht es wieder zuletzt) und der Name eines
+  Standardbereichs „Geschäftlich“ (dort „Apps“). Ein umbenanntes „Geschäftlich“ zeigt sie als leeren eigenen Bereich;
+  nach dem Update ist es mit Name und Lage wieder der Bereich des Arbeitsprofils, Zuordnungen, die es dort bekam, fallen
+  weg. Einen eigenen Bereich namens „Geschäftlich“, den sie samt Zuordnungen verwürfe, gibt es nicht (siehe „Namen“).
 
   Lesen wirft nie: Unbekannte Felder zählen nicht, kaputte Einträge (falscher Typ, fehlendes Feld,
-  ungültige Kennung oder ungültiger Name, doppelte Kennung oder doppelter Name, Zuordnung zu unbekanntem
+  ungültige Kennung oder ungültiger Name, auch ein eigener namens „Geschäftlich“, doppelte Kennung oder doppelter Name,
+  Zuordnung zu unbekanntem
   Bereich, zu „Apps“ oder zu „Geschäftlich“, kaputter `AppKey`) fallen einzeln weg (`Areas.of`); ein kaputtes Symbol
   (falscher Typ, ungültiges Paket oder ungültiger Name, kaputter `AppKey`) nur mit sich selbst, der Bereich bleibt.
   „Apps“ und „Geschäftlich“ belegen ihre Namen vor allen anderen; heißen beide gleich, behält „Geschäftlich“ den Namen
@@ -402,7 +410,10 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   abgeholt hat, schreibt `onCleared` über `AreaStore.writeDetached` nach. Die Abschnitte
   rechnen im Hintergrund (`Dispatchers.Default`), wie die Suche. Die Verwaltung (`addArea`, `renameArea`, `deleteArea`,
   `moveArea`, `clearAreaIcon`, `chooseAreaIcon`) ändert erst, nachdem die Datei gelesen ist (`editAreas`); vorher
-  weist sie ab, sonst überschriebe das Lesen die Änderung.
+  weist sie ab, sonst überschriebe das Lesen die Änderung. Damit das nie mit einer falschen Meldung oder einer still
+  verworfenen Wahl endet, bietet die Oberfläche die Verwaltung erst an, wenn `areasReady` gilt: Die Einstellungen zeigen
+  bis dahin nur die Überschrift „Bereiche“, `openIconPicker` öffnet nicht, und das App-Menü hat vorher keine Apps und damit
+  keine Kopfzeilen.
 
 ## App-Menü
 
@@ -425,7 +436,7 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
   ersten Bereich (Abschnitt „Benachrichtigungen und Musik“).
 - **Bereiche bearbeiten** (Schritt 14): Langes Drücken auf die Kopfzeile eines Bereichs (Akkordeon) bzw. seinen Knopf
   (Leiste) öffnet dort ein Menü (`ui.AreaMenuItems`, dasselbe wie in den Einstellungen): „Umbenennen …“ (Dialog wie
-  „Neuer Bereich“, Name vorbelegt, `ui.AreaNameDialog`), „Symbol …“ (Symbol-Auswahl, Abschnitt „Symbole“), „Symbol
+  „Neuer Bereich“, Name vorbelegt mit dem Cursor am Ende, `ui.AreaNameDialog`), „Symbol …“ (Symbol-Auswahl, Abschnitt „Symbole“), „Symbol
   entfernen“ (nur mit Symbol), „Nach vorn“ und „Nach hinten“ (`Areas.moveAmong` unter den gezeigten Abschnitten; am
   Anfang bzw. Ende fehlt der Eintrag) und „Löschen“ (nicht bei „Apps“ und „Geschäftlich“; Rückfrage „„Name“ löschen?“,
   die Apps gehen nach „Apps“). Die Dialoge hängen am App-Menü (`ui.AreaEditor`), nicht an der Kopfzeile. In A–Z gibt
@@ -483,11 +494,15 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   `ProfileKind.WORK`), je Zeile Kachel mit Symbol oder Kürzel (`ui.AreaTile`), Name (bei „Geschäftlich“ darunter
   „Arbeitsprofil“) und rechts ein Griff. Langes Drücken auf den Griff hebt die Zeile an (Haptik), Ziehen ordnet um: Die
   Zeile folgt dem Finger und tauscht den Platz, sobald sie eine halbe Zeile über die Nachbarin hinaus ist (Zeilen fest
-  56 dp hoch; Rechnung in `RowDrag` in `core`, dort mit `Areas.moveAmong` zusammen getestet). Beim Loslassen wird einmal verschoben (`moveArea` mit den Schritten unter den gezeigten Zeilen); die
+  56 dp hoch; Rechnung in `RowDrag` in `core`, dort mit `Areas.moveAmong` zusammen getestet). Ragt die gezogene Zeile in
+  den Rand oben oder unten der Seite (56 dp) und liegen dort noch Zeilen verborgen, scrollt die Seite mit (je Bild bis
+  10 dp, je tiefer im Rand desto schneller, `RowDrag.autoScroll`), und die Zeile rückt um das Gescrollte nach. Beim
+  Loslassen wird einmal verschoben (`moveArea` mit den Schritten unter den gezeigten Zeilen); die
   eigene Reihenfolge der Liste gilt, bis die geänderten Bereiche ankommen, damit nichts zurückspringt. Tippen auf eine
   Zeile öffnet das Menü des Bereichs (wie im App-Menü, ohne „Nach vorn“/„Nach hinten“). Darunter „Neuer Bereich …“
   (derselbe Dialog wie im App-Menü, ohne App). Dialoge außerhalb der Liste (`ui.AreaDialogs`), damit sie beim Scrollen
-  bleiben. Jede Änderung gilt sofort in allen Layouts und wird wie jede andere Änderung der Bereiche gespeichert.
+  bleiben. Jede Änderung gilt sofort in allen Layouts und wird wie jede andere Änderung der Bereiche gespeichert. Bis die
+  Bereiche gelesen sind (`areasReady`, Kaltstart), steht nur die Überschrift da.
 - **Kalender:** zuerst die Zahlen „Tage voraus“ (1–31, Standard 7), „Ganztägig höchstens“ und „Mit Uhrzeit höchstens“
   (0–10, Standard 3 und 5) mit „−“ und „+“, dann die Auswahl der Kalender. Grenzen, Standardwerte und das Ziehen auf die
   Grenzen stehen in `AgendaOptions` (`core`, dort getestet); die Oberfläche schaltet „−“ bzw. „+“ an der Grenze aus. Ohne
@@ -603,10 +618,15 @@ Profil-Abzeichen.
   Quellen als Reiter, „Whicons“ und „Apps“; ohne Pack (oder mit leerer Liste) nur die Apps, ohne Reiter. Die Zeichnungen
   liest `IconPack.drawableNames` beim Öffnen im Hintergrund: die Liste, die das Pack selbst anbietet
   (`res/xml/drawable.xml`, sonst `assets/drawable.xml`, je `<item drawable="…"/>`, über `IconChoice.Builder`: nur gültige
-  Namen, ohne Doppel, höchstens 20 000), sonst die festen Ziele aus `appfilter.xml` (`IconPackFilter.drawables`, durch dieselbe Prüfung). Sie
-  liegen nur im Speicher, solange die Auswahl offen ist. Die Apps sind die nicht versteckten wie in „App wählen …“.
-  Suche: ein Feld für beide Reiter; Zeichnungen nach ihrem Namen (`IconChoice.filter`: Anfang, Wortanfang, enthalten, in
-  der Vergleichsform der App-Suche, `_` als Leerzeichen), Apps wie die App-Suche. Raster mit Zellen ab 72 dp: Symbol
+  Namen, ohne Doppel, höchstens 20 000), sonst die festen Ziele aus `appfilter.xml` (`IconPackFilter.drawables`, durch
+  dieselbe Prüfung). Das Lesen hört nach 20 000 Namen auf (`Builder.isFull`) und ebenso, wenn die Auswahl schließt
+  (Abbruch der Coroutine, geprüft bei jedem Element). Jeder Fehler aus der fremden Datei, auch ein `Error` wie
+  `OutOfMemoryError`, ergibt eine leere Liste statt eines Absturzes (`AppIcons.drawables`, wie beim Zeichnen). Die Liste
+  aus `drawable.xml` liegt nur im Speicher, solange die Auswahl offen ist; die Ziele aus `appfilter.xml` gehören zum
+  geladenen Pack und bleiben mit ihm im Speicher. Die Apps sind die nicht versteckten wie in „App wählen …“.
+  Suche: ein Feld für beide Reiter; Zeichnungen nach ihrem Namen (`IconChoice.Index.filter`: Anfang, Wortanfang,
+  enthalten, in der Vergleichsform der App-Suche, `_` als Leerzeichen; die Vergleichsformen bildet `IconChoice.Index`
+  einmal nach dem Lesen, im Hintergrund, die Suche vergleicht dann nur noch), Apps wie die App-Suche. Raster mit Zellen ab 72 dp: Symbol
   40 dp über dem Namen (Zeichnungen mit `_` als Leerzeichen, `IconChoice.label`); das aktuelle Symbol ist hell
   hinterlegt. Tippen speichert den Verweis (`Areas.setIcon`) und schließt die Auswahl; Zurück, Home-Taste und Ziehen am
   Rasteranfang schließen ohne Änderung. Ist das aktuelle Symbol eine App, beginnt die Auswahl bei „Apps“.

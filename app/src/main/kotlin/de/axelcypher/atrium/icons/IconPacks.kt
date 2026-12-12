@@ -35,20 +35,27 @@ class IconPack(
     /**
      * Zeichnungen, die das Pack zur Auswahl anbietet (Schritt 14, Symbol eines Bereichs): `res/xml/drawable.xml`, sonst
      * `assets/drawable.xml` (`<item drawable="…"/>`, Reihenfolge der Datei); ohne eigene Liste oder mit leerer die festen
-     * Ziele aus `appfilter.xml` ([IconPackFilter.drawables]). Nur im Hintergrund; eine kaputte Datei kostet nur die
-     * Einträge ab der kaputten Stelle. Ob es eine Zeichnung wirklich gibt, zeigt erst das Laden.
+     * Ziele aus `appfilter.xml` ([IconPackFilter.drawables]). Nur im Hintergrund. Das Lesen hört auf, sobald
+     * [IconChoice.MAX_DRAWABLES] Namen beisammen sind oder [keepGoing] `false` liefert (Auswahl geschlossen; dann zählt das
+     * Ergebnis nicht). Eine kaputte Datei kostet nur die Einträge ab der kaputten Stelle; `Error`s (z. B. Speicher) fängt
+     * der Aufrufer. Ob es eine Zeichnung wirklich gibt, zeigt erst das Laden.
      */
-    fun drawableNames(): List<String> {
+    fun drawableNames(keepGoing: () -> Boolean): List<String> {
         val builder = IconChoice.Builder()
         try {
             readPackXml(resources, packageName, "drawable") { parser ->
-                parser.forEachStartTag { if (it.name == "item") builder.item(it.getAttributeValue(null, "drawable")) }
+                parser.forEachStartTag {
+                    if (it.name == "item") builder.item(it.getAttributeValue(null, "drawable"))
+                    !builder.isFull && keepGoing()
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "drawable.xml nur teilweise lesbar", e)
         }
+        val listed = builder.build()
+        if (listed.isNotEmpty() || !keepGoing()) return listed
         // Ohne eigene Liste die Ziele aus appfilter.xml, durch dieselbe Prüfung (Länge, Höchstzahl).
-        if (builder.build().isEmpty()) filter.drawables.forEach(builder::item)
+        filter.drawables.forEach(builder::item)
         return builder.build()
     }
 
@@ -81,11 +88,11 @@ private fun readPackXml(resources: Resources, packageName: String, name: String,
     }
 }
 
-/** Ruft [block] für jedes öffnende Element bis zum Ende des Dokuments auf. */
-private inline fun XmlPullParser.forEachStartTag(block: (XmlPullParser) -> Unit) {
+/** Ruft [block] für jedes öffnende Element auf, bis zum Ende des Dokuments oder bis [block] `false` liefert. */
+private inline fun XmlPullParser.forEachStartTag(block: (XmlPullParser) -> Boolean) {
     var event = eventType
     while (event != XmlPullParser.END_DOCUMENT) {
-        if (event == XmlPullParser.START_TAG) block(this)
+        if (event == XmlPullParser.START_TAG && !block(this)) return
         event = next()
     }
 }
@@ -142,6 +149,7 @@ class IconPacks(context: Context) {
                     "item" -> builder.item(it.getAttributeValue(null, "component"), it.getAttributeValue(null, "drawable"))
                     "calendar" -> builder.calendar(it.getAttributeValue(null, "component"), it.getAttributeValue(null, "prefix"))
                 }
+                true
             }
         }
     }

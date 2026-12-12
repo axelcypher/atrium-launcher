@@ -64,10 +64,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -314,7 +316,7 @@ internal fun rememberPullToClose(onClose: () -> Unit): NestedScrollConnection {
     }
 }
 
-/** Eingabefeld im Stil der Entwürfe (Suchfeld des App-Menüs und der Auswahl-Liste, Name eines Bereichs). */
+/** Eingabefeld im Stil der Entwürfe (Suchfeld des App-Menüs, der Auswahl-Liste und der Symbol-Auswahl). */
 @Composable
 internal fun TextInput(
     value: String,
@@ -327,6 +329,63 @@ internal fun TextInput(
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     fieldModifier: Modifier = Modifier,
 ) {
+    TextInputFrame(hint, empty = value.isEmpty(), modifier, onClear = if (clearable) ({ onValueChange("") }) else null) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = inputTextStyle(),
+            cursorBrush = SolidColor(AtriumColors.Text),
+            keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = imeAction),
+            keyboardActions = KeyboardActions(onGo = { onImeAction() }, onDone = { onImeAction() }),
+            modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = hint },
+        )
+    }
+}
+
+/**
+ * Dasselbe Eingabefeld mit Auswahl und Cursor ([TextFieldValue]), z. B. für einen vorbelegten Namen mit dem Cursor am
+ * Ende („Bereich umbenennen“); ohne Knopf zum Leeren.
+ */
+@Composable
+internal fun TextInput(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    hint: String,
+    imeAction: ImeAction,
+    onImeAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+    fieldModifier: Modifier = Modifier,
+) {
+    TextInputFrame(hint, empty = value.text.isEmpty(), modifier, onClear = null) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = inputTextStyle(),
+            cursorBrush = SolidColor(AtriumColors.Text),
+            keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = imeAction),
+            keyboardActions = KeyboardActions(onGo = { onImeAction() }, onDone = { onImeAction() }),
+            modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = hint },
+        )
+    }
+}
+
+private fun inputTextStyle() = TextStyle(color = AtriumColors.Text, fontSize = 16.sp)
+
+/**
+ * Rahmen der Eingabefelder: 48 dp hoch, Fläche und Rand wie die Entwürfe, [hint] im leeren Feld, mit [onClear] rechts ein
+ * „✕“, solange das Feld nicht leer ist. [field] ist das eigentliche Textfeld.
+ */
+@Composable
+private fun TextInputFrame(
+    hint: String,
+    empty: Boolean,
+    modifier: Modifier,
+    onClear: (() -> Unit)?,
+    field: @Composable () -> Unit,
+) {
     Row(
         modifier
             .fillMaxWidth()
@@ -337,21 +396,12 @@ internal fun TextInput(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) Text(hint, color = AtriumColors.TextDim, fontSize = 16.sp)
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = TextStyle(color = AtriumColors.Text, fontSize = 16.sp),
-                cursorBrush = SolidColor(AtriumColors.Text),
-                keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = imeAction),
-                keyboardActions = KeyboardActions(onGo = { onImeAction() }, onDone = { onImeAction() }),
-                modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = hint },
-            )
+            if (empty) Text(hint, color = AtriumColors.TextDim, fontSize = 16.sp)
+            field()
         }
-        if (clearable && value.isNotEmpty()) {
+        if (onClear != null && !empty) {
             val clear = stringResource(R.string.search_clear)
-            TextButton(onClick = { onValueChange("") }, modifier = Modifier.semantics { contentDescription = clear }) {
+            TextButton(onClick = onClear, modifier = Modifier.semantics { contentDescription = clear }) {
                 Text("✕", color = AtriumColors.TextDim, fontSize = 16.sp)
             }
         }
@@ -424,8 +474,8 @@ private fun AppActions(
 
 /**
  * Dialog für den Namen eines Bereichs: „Neuer Bereich“ („Anlegen“ legt ihn an, aus dem Menü einer App ordnet es sie ihm
- * zu) und „Bereich umbenennen“ (Schritt 14, mit [initial] vorbelegt). Ein ungültiger Name (leer, zu lang, doppelt) bleibt
- * im Dialog stehen, mit dem Grund darunter.
+ * zu) und „Bereich umbenennen“ (Schritt 14, mit [initial] vorbelegt, der Cursor am Ende). Ein ungültiger Name (leer, zu
+ * lang, doppelt, „Geschäftlich“ für einen eigenen Bereich) bleibt im Dialog stehen, mit dem Grund darunter.
  */
 @Composable
 internal fun AreaNameDialog(
@@ -435,10 +485,10 @@ internal fun AreaNameDialog(
     onConfirm: (String) -> AreaError?,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf(initial) }
+    var name by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     var error by remember { mutableStateOf<AreaError?>(null) }
     val create = {
-        val result = onConfirm(name)
+        val result = onConfirm(name.text)
         error = result
         if (result == null) onDismiss()
     }
@@ -455,8 +505,9 @@ internal fun AreaNameDialog(
                 TextInput(
                     value = name,
                     onValueChange = {
+                        // Nur geänderter Text nimmt den Hinweis weg, nicht Cursor, Auswahl oder das Ende einer Eingabe der Tastatur.
+                        if (it.text != name.text) error = null
                         name = it
-                        error = null
                     },
                     hint = stringResource(R.string.area_name),
                     imeAction = ImeAction.Done,
@@ -494,6 +545,7 @@ private fun areaErrorText(error: AreaError): String = when (error) {
     AreaError.NAME_TOO_LONG ->
         pluralStringResource(R.plurals.area_error_too_long, Areas.MAX_NAME_LENGTH, Areas.MAX_NAME_LENGTH)
     AreaError.DUPLICATE_NAME -> stringResource(R.string.area_error_duplicate)
+    AreaError.RESERVED_NAME -> stringResource(R.string.area_error_reserved)
     // Beim Umbenennen, wenn der Bereich inzwischen gelöscht ist.
     AreaError.UNKNOWN_AREA -> stringResource(R.string.area_error_gone)
     // Beim Anlegen und Umbenennen nicht möglich; nur der Vollständigkeit halber.

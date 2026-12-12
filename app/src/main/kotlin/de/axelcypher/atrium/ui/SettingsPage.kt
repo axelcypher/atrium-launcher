@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -69,6 +70,7 @@ fun SettingsPage(
 ) {
     val pullToClose = rememberPullToClose(actions::goHome)
     val areaEditor = rememberAreaEditor()
+    val list = rememberLazyListState()
     val options = calendarSettings.options
     val selection = calendarSettings.calendars
     Column(
@@ -88,6 +90,7 @@ fun SettingsPage(
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(pullToClose),
+            state = list,
             contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             item(key = "menu") { SectionHeading(stringResource(R.string.settings_menu)) }
@@ -98,7 +101,7 @@ fun SettingsPage(
                     }
                 }
             }
-            areaSettings(areaSettings, areaEditor, actions)
+            areaSettings(areaSettings, areaEditor, actions, list)
             item(key = "calendar") { SectionHeading(stringResource(R.string.settings_calendar)) }
             // Zahlen vor der Liste der Kalender: Die Liste kann lang werden, so bleiben sie ohne Scrollen erreichbar.
             item(key = "days") {

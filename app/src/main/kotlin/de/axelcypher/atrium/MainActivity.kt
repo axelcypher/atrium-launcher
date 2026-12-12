@@ -248,6 +248,7 @@ class MainActivity : ComponentActivity() {
             val update by AtriumUpdates.status.collectAsStateWithLifecycle()
             val areaIcons by model.areaIcons.collectAsStateWithLifecycle()
             val workProfile by model.workProfile.collectAsStateWithLifecycle()
+            val areasReady by model.areasReady.collectAsStateWithLifecycle()
             val iconPicker by model.iconPicker.collectAsStateWithLifecycle()
             val iconChoices by model.iconChoices.collectAsStateWithLifecycle()
             AtriumTheme {
@@ -284,6 +285,7 @@ class MainActivity : ComponentActivity() {
                         update = update,
                         areaIcons = areaIcons,
                         workProfile = workProfile,
+                        areasReady = areasReady,
                         iconPicker = iconPicker,
                         iconChoices = iconChoices,
                         iconQuery = model.iconQuery,

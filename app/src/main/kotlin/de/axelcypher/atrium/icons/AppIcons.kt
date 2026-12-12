@@ -19,13 +19,16 @@ import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.core.AppKey
 import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.GlyphFit
+import de.axelcypher.atrium.core.IconChoice
 import de.axelcypher.atrium.core.IconPackSymbol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlin.math.roundToInt
 
 /**
@@ -55,9 +58,10 @@ data class IconSource(private val icons: AppIcons, val day: Int, val generation:
  * Zeichnungen des geladenen Icon-Packs für die Symbol-Auswahl der Bereiche.
  *
  * @property pack Paket des Packs; `null` ohne Pack (dann bietet die Auswahl nur App-Symbole)
- * @property names Namen der Zeichnungen ([IconPack.drawableNames]); `null`, solange sie noch gelesen werden
+ * @property index Namen der Zeichnungen ([IconPack.drawableNames]) mit ihren Vergleichsformen; `null`, solange sie noch
+ *   gelesen werden
  */
-data class PackDrawables(val pack: String?, val names: List<String>?)
+data class PackDrawables(val pack: String?, val index: IconChoice.Index?)
 
 /**
  * Lädt App-Symbole und Zeichnungen des Icon-Packs (Symbole der Bereiche, Schritt 14) als Bitmap (docs/architecture.md,
@@ -133,16 +137,25 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
     /** Paket des geladenen Icon-Packs; `null` ohne Pack. */
     fun packName(): String? = synchronized(lock) { pack?.packageName }
 
-    /** Zeichnungen des geladenen Packs zur Auswahl ([IconPack.drawableNames]); nur im Hintergrund aufrufen. */
-    fun drawables(): PackDrawables {
-        val current = synchronized(lock) { pack } ?: return PackDrawables(null, emptyList())
+    /**
+     * Zeichnungen des geladenen Packs zur Auswahl ([IconPack.drawableNames]) samt ihren Vergleichsformen für die Suche;
+     * nur im Hintergrund aufrufen (blockiert). Wird der Aufrufer abgebrochen (Auswahl geschlossen), hört das Lesen auf und
+     * die Funktion wirft [CancellationException]. Jeder andere Fehler aus der fremden Datei, auch ein `Error` wie
+     * `OutOfMemoryError`, ergibt eine leere Liste statt eines Absturzes.
+     */
+    suspend fun drawables(): PackDrawables {
+        val current = synchronized(lock) { pack } ?: return PackDrawables(null, IconChoice.Index.EMPTY)
+        val context = currentCoroutineContext()
         val names = try {
-            current.drawableNames()
-        } catch (e: RuntimeException) {
+            current.drawableNames { context.isActive }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
             Log.w(TAG, "Zeichnungen des Icon-Packs nicht lesbar", e)
             emptyList()
         }
-        return PackDrawables(current.packageName, names)
+        context.ensureActive()
+        return PackDrawables(current.packageName, IconChoice.Index(names))
     }
 
     /** Siehe [IconSource.cached]. */

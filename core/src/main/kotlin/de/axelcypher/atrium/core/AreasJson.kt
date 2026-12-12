@@ -20,9 +20,12 @@ import kotlinx.serialization.json.put
  * ```
  *
  * Ein Bereich mit Symbol (Schritt 14) trägt zusätzlich `"icon":{"pack":"paket","drawable":"name"}` oder
- * `"icon":{"app":"paket/klasse#0"}`; ohne Symbol fehlt das Feld. Die Fassung bleibt 1: Ältere Versionen lesen eine neue
- * Datei weiter (sie übergehen `icon` und lassen „Geschäftlich“ weg oder zeigen es leer), und alte Dateien ohne `icon` und
- * ohne „Geschäftlich“ lesen sich wie bisher ([Areas.of] hängt es hinten an).
+ * `"icon":{"app":"paket/klasse#0"}`; ohne Symbol fehlt das Feld. Die Fassung bleibt 1: Alte Dateien ohne `icon` und ohne
+ * „Geschäftlich“ lesen sich wie bisher ([Areas.of] hängt es hinten an), und eine Version vor Schritt 14 liest eine neue
+ * Datei weiter, mit allen eigenen Bereichen und Zuordnungen. Speichert sie danach, sind verloren: alle Symbole (sie
+ * übergeht `icon`), die Lage von „Geschäftlich“ (sie verwirft es, der Name ist dort vergeben; umbenannt zeigt sie es als
+ * leeren Bereich, und es kommt mit Name und Lage zurück) und der Name eines Standardbereichs „Geschäftlich“ (dort „Apps“).
+ * Einen eigenen Bereich namens „Geschäftlich“, den sie verwürfe, gibt es nicht ([AreaError.RESERVED_NAME]).
  *
  * Lesen ist nachsichtig und wirft nie: Unbekannte Felder zählen nicht, kaputte Einträge fallen einzeln weg (dazu
  * die Regeln von [Areas.of]), ein kaputtes Symbol nur mit sich selbst (der Bereich bleibt, mit dem Kürzel). Eine

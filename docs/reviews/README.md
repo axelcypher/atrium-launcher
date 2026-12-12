@@ -46,6 +46,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 11-auto-update | 1 | 9.0 | bestanden | [11-auto-update-attempt-1.md](11-auto-update-attempt-1.md) |
 | 12-startseite-nachbessern | 1 | 9.0 | bestanden | [12-startseite-nachbessern-attempt-1.md](12-startseite-nachbessern-attempt-1.md) |
 | 08-einstellungen | 1 | 9.1 | bestanden | [08-einstellungen-attempt-1.md](08-einstellungen-attempt-1.md) |
+| 14-bereiche-verwalten | 1 | 9.0 | bestanden | [14-bereiche-verwalten-attempt-1.md](14-bereiche-verwalten-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -101,3 +102,14 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   nicht lesen“) und R4 (Satz zur Platzgrenze in `docs/architecture.md`, „Einstellungen“) sind behoben; ob bei Platzmangel
   beide Listen gleichmäßig gekürzt werden sollen, ist nicht auf Verdacht umgesetzt. Die Review-Tests stehen in
   `core/src/test` (`SettingsEdgeCaseTest`) und `app/src/test` (`CalendarSettingsCodecEdgeCaseTest`).
+- 14-bereiche-verwalten: R7 teilweise offen (`editAreas`, Öffnen und Schließen der Symbol-Auswahl samt Abbruch des Lesens
+  im `LauncherViewModel` und `AreaIconTarget.resolve` bleiben ohne Tests, wie 01 R7; der Rückweg auf eine ältere Version
+  ist jetzt mit deren Quellen getestet). R9 bleibt als Hinweis: Ohne Arbeitsprofil belegt „Geschäftlich“ seinen Namen
+  unsichtbar („Diesen Namen gibt es schon“); ist es umbenannt, nennt der Dialog seit R3 den Grund („Der Name ist dem
+  Arbeitsprofil vorbehalten“). R1 (Lesen von `drawable.xml` endet bei 20 000 Namen und beim Schließen der Auswahl, auch
+  `Error`s aus dem Pack gefangen), R2 (Verwaltung erst nach dem Lesen der Bereiche angeboten, `areasReady`), R3 (eigene
+  Bereiche heißen nie „Geschäftlich“, `AreaError.RESERVED_NAME`; was beim Rückweg verloren geht, steht in
+  `docs/architecture.md`), R4 (Cursor beim Umbenennen am Ende), R5 (Mitscrollen am Rand, `RowDrag.autoScroll`), R6
+  (Vergleichsformen einmal in `IconChoice.Index`) und R8 (Modultabelle, Speicher der Zeichnungsnamen) sind behoben. Die
+  Review-Tests stehen in `core/src/test` (`AreasManageReviewTest` mit den alten Quellen unter `legacy/`,
+  `IconChoiceReviewTest`). Ziehen, Mitscrollen, Menüs und Symbol-Auswahl sind nur am Code geprüft, ohne Gerät.

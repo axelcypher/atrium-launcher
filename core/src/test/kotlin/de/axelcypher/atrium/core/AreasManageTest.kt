@@ -71,8 +71,8 @@ class AreasManageTest {
         assertEquals("Firma", renamed.areas.titleOf(workChat))
         assertEquals("Firma", renamed.areas.group(apps) { it }.last().title)
         assertTrue(renamed.areas.group(apps) { it }.last().isWork)
-        // Der alte Name ist frei, der neue vergeben.
-        assertNull(renamed.areas.create("Geschäftlich").error)
+        // Der neue Name ist vergeben; der alte bleibt dem Arbeitsprofil vorbehalten (ältere Versionen verwürfen den Bereich).
+        assertEquals(AreaError.RESERVED_NAME, renamed.areas.create("Geschäftlich").error)
         assertEquals(AreaError.DUPLICATE_NAME, renamed.areas.create("firma").error)
         assertEquals(AreaError.DUPLICATE_NAME, areas.rename(media, "GESCHÄFTLICH").error)
 
@@ -189,8 +189,9 @@ class AreasManageTest {
             ],"assignments":{"org.example.mail/Main#0":"work","org.example.game/Main#0":"b2"}}
         """.trimIndent()
         val read = checkNotNull(AreasJson.decode(text))
-        assertEquals(listOf("work" to "Firma", "apps" to "Apps", "b2" to "Geschäftlich"), read.list.map { it.id to it.name })
-        assertEquals(mapOf(game.key to "b2"), read.assignments)
+        // Ein eigener Bereich namens „Geschäftlich“ fällt weg (Name vorbehalten), seine Apps stehen in „Apps“.
+        assertEquals(listOf("work" to "Firma", "apps" to "Apps"), read.list.map { it.id to it.name })
+        assertEquals(emptyMap<AppKey, String>(), read.assignments)
 
         // Heißen beide festen Bereiche gleich, behält „Geschäftlich“ den Namen, der Standardbereich weicht aus.
         val clash = Areas.of(listOf(Area(Areas.WORK_ID, "Apps"), Area(Areas.DEFAULT_ID, "apps")), emptyMap(), emptySet())
