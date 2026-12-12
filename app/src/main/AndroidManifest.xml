@@ -54,5 +54,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+          Benachrichtigungs-Zugriff (Schritt 07): Punkte an den Symbolen und Mediensitzungen der Musik-Karte. Den Zugriff
+          schaltet nur der Nutzer in den Einstellungen frei; binden darf den Dienst nur das System
+          (BIND_NOTIFICATION_LISTENER_SERVICE), für andere Apps ist er nicht exportiert. Läuft im Prozess von Atrium.
+        -->
+        <service
+            android:name=".notifications.NotificationService"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

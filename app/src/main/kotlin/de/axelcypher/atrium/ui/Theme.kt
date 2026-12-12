@@ -44,6 +44,18 @@ object AtriumColors {
     val EmptySlot = Color.White.copy(alpha = 0.35f)
     /** Wochentag und Datum bzw. Uhrzeit der Kalender-Listen; der Titel ist [HomeText]. */
     val AgendaMeta = Color(0xFFE8E8E8)
+    /** Benachrichtigungspunkt an einem Symbol. */
+    val Dot = Color.White
+    /** Rand des Punkts, damit er auf weißen Symbolen und hellem Hintergrund lesbar bleibt. */
+    val DotRing = Color.Black.copy(alpha = 0.60f)
+    /** Fläche der Musik-Karte. */
+    val MusicCard = Color(0xFF262626).copy(alpha = 0.92f)
+    /** Rand der Musik-Karte. */
+    val MusicCardBorder = Color.White.copy(alpha = 0.12f)
+    /** Fläche statt Cover auf der Musik-Karte. */
+    val MusicCover = Color(0xFF3B3B3B)
+    /** Zweite Zeile der Musik-Karte („Interpret · App“). */
+    val MusicSubtitle = Color(0xFFA8A8A8)
 }
 
 private val Scheme = darkColorScheme(

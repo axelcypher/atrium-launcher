@@ -66,6 +66,7 @@ import de.axelcypher.atrium.core.AlphabetIndex
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.Monogram
+import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.IconSource
@@ -84,13 +85,15 @@ private const val CONTENT_ROW = "row"
 
 /**
  * 1b Akkordeon (docs/architecture.md, „App-Menü“): je Bereich eine Kopfzeile, Tippen klappt auf und zu; aufgeklappt
- * ein Raster mit fünf Spalten. Welche offen sind, steht in [openAreas] (ohne Eingriff der erste Bereich).
+ * ein Raster mit fünf Spalten. Welche offen sind, steht in [openAreas] (ohne Eingriff der erste Bereich). Apps mit
+ * Benachrichtigungen ([dots]) tragen einen Punkt.
  */
 @Composable
 internal fun AccordionLayout(
     sections: List<AreaSection<InstalledApp>>,
     openAreas: OpenAreas,
     icons: IconSource,
+    dots: NotificationDots,
     onToggle: (String) -> Unit,
     onLaunch: (InstalledApp, Rect?) -> Unit,
     appMenu: AppMenuItems,
@@ -118,7 +121,14 @@ internal fun AccordionLayout(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         apps.forEach { app ->
-                            AppTile(app, icons, onLaunch, menu = { dismiss -> appMenu(app, dismiss) }, Modifier.weight(1f))
+                            AppTile(
+                                app,
+                                icons,
+                                dot = dots.hasDot(app.entry.key),
+                                onLaunch = onLaunch,
+                                menu = { dismiss -> appMenu(app, dismiss) },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                         repeat(GRID_COLUMNS - apps.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -201,13 +211,15 @@ private fun Chevron(up: Boolean, color: Color) {
 
 /**
  * 1c A–Z (docs/architecture.md, „App-Menü“): alle sichtbaren Apps in Abschnitten je Anfangsbuchstabe mit fester
- * Überschrift, rechts die Buchstabenleiste. Jede Zeile nennt rechts den Bereich der App.
+ * Überschrift, rechts die Buchstabenleiste. Jede Zeile nennt rechts den Bereich der App; Apps mit Benachrichtigungen
+ * ([dots]) tragen einen Punkt.
  */
 @Composable
 internal fun AlphabetLayout(
     index: AlphabetIndex<InstalledApp>,
     areas: Areas,
     icons: IconSource,
+    dots: NotificationDots,
     onLaunch: (InstalledApp, Rect?) -> Unit,
     appMenu: AppMenuItems,
     modifier: Modifier,
@@ -239,6 +251,7 @@ internal fun AlphabetLayout(
                         menu = { dismiss -> appMenu(app, dismiss) },
                         trailing = areas.titleOf(app.entry),
                         horizontalPadding = 16.dp,
+                        dot = dots.hasDot(app.entry.key),
                     )
                 }
             }
@@ -346,7 +359,9 @@ private fun LetterColumn(letters: Set<Char>, onJump: (Char) -> Unit) {
 
 /**
  * 4c Leiste links oder ([mirrored]) rechts (docs/architecture.md, „App-Menü“): je Bereich ein Knopf in der Leiste,
- * daneben die Apps des gewählten Bereichs ([selection], ohne Wahl der erste).
+ * daneben die Apps des gewählten Bereichs ([selection], ohne Wahl der erste). Apps mit Benachrichtigungen ([dots])
+ * tragen einen Punkt, die Knöpfe der Leiste nicht. Die Musik-Karte ([music]) steht oben über dem Namen des Bereichs,
+ * nur wenn der erste Bereich gewählt ist.
  */
 @Composable
 internal fun RailLayout(
@@ -354,6 +369,8 @@ internal fun RailLayout(
     selection: RailSelection,
     mirrored: Boolean,
     icons: IconSource,
+    dots: NotificationDots,
+    music: MusicSlot?,
     onSelect: (String) -> Unit,
     onLaunch: (InstalledApp, Rect?) -> Unit,
     appMenu: AppMenuItems,
@@ -388,14 +405,26 @@ internal fun RailLayout(
             }
         }
         val line = @Composable { Box(Modifier.width(1.dp).fillMaxHeight().background(AtriumColors.RailLine)) }
+        val area = @Composable {
+            SelectedArea(
+                selected,
+                mirrored = mirrored,
+                icons = icons,
+                dots = dots,
+                music = music.takeIf { selected.key == sections.first().key },
+                onLaunch = onLaunch,
+                appMenu = appMenu,
+                modifier = Modifier.weight(1f),
+            )
+        }
         if (mirrored) {
-            SelectedArea(selected, mirrored = true, icons, onLaunch, appMenu, Modifier.weight(1f))
+            area()
             line()
             rail()
         } else {
             rail()
             line()
-            SelectedArea(selected, mirrored = false, icons, onLaunch, appMenu, Modifier.weight(1f))
+            area()
         }
     }
 }
@@ -442,13 +471,16 @@ private fun RailButton(section: AreaSection<InstalledApp>, selected: Boolean, on
 
 /**
  * Der gewählte Bereich neben der Leiste: Überschrift mit Namen und „N Apps“ (bei „Geschäftlich“ „Arbeitsprofil“),
- * darunter seine Apps als Zeilen 44 dp hoch. Jeder Bereich beginnt oben.
+ * darunter seine Apps als Zeilen 44 dp hoch. Jeder Bereich beginnt oben. Mit [music] steht die Musik-Karte über dem
+ * Namen (8 oben, 16 seitlich).
  */
 @Composable
 private fun SelectedArea(
     section: AreaSection<InstalledApp>,
     mirrored: Boolean,
     icons: IconSource,
+    dots: NotificationDots,
+    music: MusicSlot?,
     onLaunch: (InstalledApp, Rect?) -> Unit,
     appMenu: AppMenuItems,
     modifier: Modifier,
@@ -456,6 +488,7 @@ private fun SelectedArea(
     val align = if (mirrored) TextAlign.End else TextAlign.Start
     val count = section.apps.size
     Column(modifier.fillMaxHeight()) {
+        music?.invoke(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)) {
             Text(
                 section.title,
@@ -493,6 +526,7 @@ private fun SelectedArea(
                         menu = { dismiss -> appMenu(app, dismiss) },
                         mirrored = mirrored,
                         horizontalPadding = 16.dp,
+                        dot = dots.hasDot(app.entry.key),
                     )
                 }
             }

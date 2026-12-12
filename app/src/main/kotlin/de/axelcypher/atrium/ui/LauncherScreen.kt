@@ -55,9 +55,11 @@ import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.IconSource
+import de.axelcypher.atrium.media.NowPlaying
 import java.time.LocalDateTime
 
 /** Ab dieser Zugstrecke nach oben öffnet sich das App-Menü. */
@@ -102,6 +104,12 @@ data class LauncherState(
     val agenda: AgendaLists<CalendarEvent>,
     /** Atrium darf den Kalender lesen; sonst steht an der Stelle der Listen „Kalender freigeben“. */
     val calendarAllowed: Boolean,
+    /** Benachrichtigungs-Zugriff freigeschaltet; sonst steht im Startmenü „Benachrichtigungen freigeben“. */
+    val notificationAccess: Boolean,
+    /** Benachrichtigungspunkte je Paket und Profil (ohne Zugriff keine). */
+    val dots: NotificationDots,
+    /** Musik-Karte des App-Menüs; `null` ohne Sitzung oder ohne Zugriff. */
+    val nowPlaying: NowPlaying?,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -151,13 +159,20 @@ interface LauncherActions {
     fun allowCalendar()
     /** Öffnet [event] in der Kalender-App; gibt es keine, eine kurze Meldung. */
     fun openEvent(event: CalendarEvent)
+    /** „Benachrichtigungen freigeben“: öffnet die Einstellung des Benachrichtigungs-Zugriffs. */
+    fun allowNotifications()
+    /** Knopf der Musik-Karte: Abspielen oder Pause. */
+    fun togglePlayback()
+    /** Tippen auf die Musik-Karte: öffnet die App der Sitzung; geht das nicht, eine kurze Meldung. */
+    fun openNowPlaying()
 }
 
 /**
  * Startbildschirm: Hintergrundbild mit der Startseite (Schritt 05: Datum, Uhrzeit, Schnellzugriffe, Dock; Schritt 06:
  * Kalender-Listen). Wischen nach oben öffnet überall das App-Menü, langes Drücken außerhalb der Plätze das Startmenü
- * (mit den versteckten Apps, Schritt 03, und dem Layout des App-Menüs, Schritt 04). Darüber liegen App-Menü, versteckte
- * Apps und die Auswahl-Liste der Plätze.
+ * (mit den versteckten Apps, Schritt 03, dem Layout des App-Menüs, Schritt 04, und ohne Zugriff „Benachrichtigungen
+ * freigeben“, Schritt 07). Darüber liegen App-Menü (mit Punkten und Musik-Karte), versteckte Apps und die Auswahl-Liste
+ * der Plätze.
  */
 @Composable
 fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
@@ -178,6 +193,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 slotMenu = state.slotMenu,
                 agenda = state.agenda,
                 calendarAllowed = state.calendarAllowed,
+                dots = state.dots,
                 actions = actions,
                 openApps = openApps,
             )
@@ -195,6 +211,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 query = state.query,
                 openAreas = state.openAreas,
                 railSelection = state.railSelection,
+                dots = state.dots,
+                nowPlaying = state.nowPlaying,
                 actions = actions,
                 modifier = Modifier.blockTouchesBelow(),
             )
@@ -227,11 +245,13 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 versionLabel = state.versionLabel,
                 layout = state.layout,
                 choosingLayout = state.choosingLayout,
+                notificationAccess = state.notificationAccess,
                 onChooseLayout = actions::chooseLayout,
                 onWallpaper = actions::changeWallpaper,
                 onHomeApp = actions::chooseHomeApp,
                 onHidden = actions::openHidden,
                 onLayout = actions::setLayout,
+                onAllowNotifications = actions::allowNotifications,
                 onClose = actions::closeHomeMenu,
             )
         }
@@ -297,20 +317,23 @@ private fun HomeSurface(
 }
 
 /**
- * Startmenü: Hintergrund, Standard-Startbildschirm, versteckte Apps und „Layout des App-Menüs“. Der letzte Eintrag
- * zeigt an derselben Stelle die vier Layouts, das aktive mit Haken; die Wahl gilt sofort und schließt das Menü. Die
- * Einstellungsseite (Schritt 08) übernimmt diese Auswahl.
+ * Startmenü: Hintergrund, Standard-Startbildschirm, versteckte Apps und „Layout des App-Menüs“. Dieser Eintrag zeigt an
+ * derselben Stelle die vier Layouts, das aktive mit Haken; die Wahl gilt sofort und schließt das Menü. Die
+ * Einstellungsseite (Schritt 08) übernimmt diese Auswahl. Ohne Benachrichtigungs-Zugriff ([notificationAccess]) folgt
+ * „Benachrichtigungen freigeben“ (öffnet die Einstellung des Zugriffs); mit Zugriff fehlt der Eintrag.
  */
 @Composable
 private fun HomeMenu(
     versionLabel: String,
     layout: MenuLayout,
     choosingLayout: Boolean,
+    notificationAccess: Boolean,
     onChooseLayout: () -> Unit,
     onWallpaper: () -> Unit,
     onHomeApp: () -> Unit,
     onHidden: () -> Unit,
     onLayout: (MenuLayout) -> Unit,
+    onAllowNotifications: () -> Unit,
     onClose: () -> Unit,
 ) {
     Box(
@@ -356,6 +379,12 @@ private fun HomeMenu(
                 // Schließt das Startmenü selbst (LauncherViewModel.openHidden).
                 MenuEntry(stringResource(R.string.home_menu_hidden), onHidden)
                 MenuEntry(stringResource(R.string.home_menu_layout), onClick = onChooseLayout)
+                if (!notificationAccess) {
+                    MenuEntry(stringResource(R.string.notifications_allow)) {
+                        onClose()
+                        onAllowNotifications()
+                    }
+                }
             }
             MenuEntry(stringResource(R.string.home_menu_close), onClose)
             Text(

@@ -29,6 +29,8 @@ import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.media.MediaSource
+import de.axelcypher.atrium.notifications.NotificationAccess
 import de.axelcypher.atrium.ui.AtriumTheme
 import de.axelcypher.atrium.ui.LauncherActions
 import de.axelcypher.atrium.ui.LauncherScreen
@@ -43,6 +45,9 @@ class MainActivity : ComponentActivity() {
 
     // Änderungen im Kalender: nur zwischen onStart und onStop und nur mit Berechtigung.
     private val calendarChanges by lazy { CalendarSource(this) { model.refreshCalendar() } }
+
+    // Mediensitzungen der Musik-Karte: nur zwischen onStart und onStop und nur mit Benachrichtigungs-Zugriff.
+    private val media by lazy { MediaSource(this) { model.setNowPlaying(it) } }
 
     /** Antwort auf die Frage nach `READ_CALENDAR` (nur auf Tippen auf „Kalender freigeben“, [LauncherActions.allowCalendar]). */
     private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -113,6 +118,29 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        /**
+         * „Benachrichtigungen freigeben“: die Einstellung des Zugriffs für Atrium, gibt es die nicht, die Liste aller
+         * Dienste mit Zugriff. Ob er erteilt ist, bestimmt das nächste `onStart`.
+         */
+        override fun allowNotifications() {
+            val activity = this@MainActivity
+            try {
+                startActivity(NotificationAccess.detailSettings(activity))
+            } catch (_: ActivityNotFoundException) {
+                startSafely(NotificationAccess.listSettings())
+            } catch (_: SecurityException) {
+                startSafely(NotificationAccess.listSettings())
+            }
+        }
+
+        override fun togglePlayback() = media.togglePlayback()
+
+        override fun openNowPlaying() {
+            // Wie beim Start einer App: Gelingt es, schließt das App-Menü, sonst eine kurze Meldung.
+            val appName = model.nowPlaying.value?.appName ?: return
+            if (media.open(this@MainActivity)) model.goHome() else toast(getString(R.string.launch_failed, appName))
+        }
+
         override fun openEvent(event: CalendarEvent) {
             // Eigene Aufgabe für die Kalender-App, nicht in der des Startbildschirms.
             val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
@@ -154,6 +182,9 @@ class MainActivity : ComponentActivity() {
             val pickerApps by model.pickerApps.collectAsStateWithLifecycle()
             val agenda by model.agenda.collectAsStateWithLifecycle()
             val calendarAllowed by model.calendarAllowed.collectAsStateWithLifecycle()
+            val notificationAccess by model.notificationAccess.collectAsStateWithLifecycle()
+            val dots by model.dots.collectAsStateWithLifecycle()
+            val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
@@ -179,6 +210,9 @@ class MainActivity : ComponentActivity() {
                         pickerQuery = model.pickerQuery,
                         agenda = agenda,
                         calendarAllowed = calendarAllowed,
+                        notificationAccess = notificationAccess,
+                        dots = dots,
+                        nowPlaying = nowPlaying,
                     ),
                     actions,
                 )
@@ -204,9 +238,15 @@ class MainActivity : ComponentActivity() {
         // meldet sich die Quelle nicht an und die Startseite zeigt „Kalender freigeben“.
         calendarChanges.start()
         model.refreshCalendar()
+        // Benachrichtigungs-Zugriff jedes Mal neu bestimmen (der Nutzer schaltet ihn in den Einstellungen). Die Punkte
+        // kommen vom Dienst, den das System mit dem Zugriff bindet; die Mediensitzungen meldet die Quelle sich hier an und
+        // liest sie einmal, ohne Zugriff meldet sie „keine Karte“.
+        model.refreshNotificationAccess()
+        media.start()
     }
 
     override fun onStop() {
+        media.stop()
         calendarChanges.stop()
         clock.stop()
         super.onStop()

@@ -52,6 +52,12 @@
     <string name="event_untitled">(Ohne Titel)</string>
     <string name="event_open">Termin öffnen</string>
     <string name="event_open_failed">Der Termin lässt sich gerade nicht öffnen</string>
+    <string name="notifications_allow">Benachrichtigungen freigeben</string>
+    <string name="notifications_state">neue Benachrichtigungen</string>
+    <string name="music_untitled">(Ohne Titel)</string>
+    <string name="music_play">Abspielen</string>
+    <string name="music_pause">Pause</string>
+    <string name="music_open">Öffnen</string>
     <plurals name="app_count">
         <item quantity="one">%1$d App</item>
         <item quantity="other">%1$d Apps</item>

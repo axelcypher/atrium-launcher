@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaPlacement` (Lage der Listen) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda` und `ui.AppPicker`) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker` und `ui.NowPlayingCard`) |
 
 ## Startbildschirm
 
@@ -19,8 +19,8 @@ Oberfläche mit Jetpack Compose.
   schließen über `BackHandler` in `LauncherScreen`, die Vorrang haben.
 - Die Home-Taste bei schon sichtbarem Atrium kommt als `onNewIntent` mit Kategorie HOME an und
   schließt alle Menüs (`LauncherViewModel.goHome`).
-- Zustand (App-Liste, Bereiche, Layout des App-Menüs, Suchtext, Plätze, Uhrzeit und Termine der Startseite, offene
-  Menüs) liegt im `LauncherViewModel`, die
+- Zustand (App-Liste, Bereiche, Layout des App-Menüs, Suchtext, Plätze, Uhrzeit und Termine der Startseite,
+  Benachrichtigungspunkte, Musik-Karte, offene Menüs) liegt im `LauncherViewModel`, die
   Oberfläche bekommt ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
   Compose-Zustand (`mutableStateOf`), nicht Flow: Ein Textfeld mit asynchron nachgeliefertem Wert
   verliert beim schnellen Tippen Zeichen. Der Inhalt des Menüs (`menu`, `MenuContent`: ohne Suche
@@ -137,6 +137,82 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   Datum (`EEEEdMMMM`) bzw. Uhrzeit (`Hm`/`hm` nach der 24-Stunden-Einstellung) und Titel; Tippen heißt dort „Termin
   öffnen“, langes Drücken „Startmenü öffnen“, dazu „Apps öffnen“ wie an den Plätzen. Langes Drücken öffnet das
   Startmenü (die Zeile nimmt es selbst, weil sie das Tippen verbraucht), Wischen nach oben geht an `HomeSurface` weiter.
+
+## Benachrichtigungen und Musik
+
+Schritt 07: Punkte an den Symbolen von Apps mit Benachrichtigungen (wie in Nova) und die Musik-Karte im App-Menü. Beides
+kommt aus dem Benachrichtigungs-Zugriff des Geräts. Atrium hält nur im Speicher, was es anzeigt, und speichert, loggt und
+verschickt nichts davon.
+
+- **Zugriff** (`notifications.NotificationAccess`): `notifications.NotificationService` ist ein
+  `NotificationListenerService` im Prozess von Atrium, im Manifest nicht exportiert und durch
+  `BIND_NOTIFICATION_LISTENER_SERVICE` geschützt (nur das System bindet ihn). Den Zugriff schaltet nur der Nutzer in den
+  Einstellungen frei, Atrium fragt nie von selbst. `LauncherViewModel.refreshNotificationAccess` bestimmt ihn in jedem
+  `onStart` neu (`NotificationManager.isNotificationListenerAccessGranted` mit der Komponente des Dienstes). Fehlt er,
+  steht im Startmenü „Benachrichtigungen freigeben“: Tippen öffnet `ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS` mit
+  der Komponente (`EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME`), gibt es das nicht, die Liste
+  `ACTION_NOTIFICATION_LISTENER_SETTINGS`. Mit Zugriff fehlt der Eintrag. Ohne Zugriff gibt es keine Punkte, keine Karte
+  und an keiner anderen Stelle einen Hinweis (`dots` und `nowPlaying` im ViewModel sind dann leer).
+- **Eingeschränkte Einstellung:** Ab Android 13 sperrt das System den Benachrichtigungs-Zugriff für Apps, die nicht aus
+  einem Store kommen (auch Atrium als APK aus den Releases); der Schalter ist dann ausgegraut („Eingeschränkte
+  Einstellung“). Der Nutzer öffnet zuerst die App-Info von Atrium, wählt oben rechts im Menü „Eingeschränkte
+  Einstellungen zulassen“ und schaltet danach den Zugriff ein.
+- **Punkte** (`NotificationDots` in `core`): bekommt je Benachrichtigung ein `NotificationInfo` ohne Android-Typen
+  (Paket, Profilnummer, `canShowBadge` aus dem Ranking, Gruppen-Zusammenfassung, dauerhaft, im Standard-Kanal, hat Titel
+  oder Text) und zählt je Paket und Profil (`DotKey`). Es zählt, was `canShowBadge` hat, keine Gruppen-Zusammenfassung ist
+  (`FLAG_GROUP_SUMMARY`), Titel oder Text hat und nicht dauerhaft (`FLAG_ONGOING_EVENT`) im Standard-Kanal
+  (`NotificationChannel.DEFAULT_CHANNEL_ID`) steht, wie im Launcher von AOSP. Fehlt das Ranking einer Benachrichtigung,
+  zählt sie nicht. Ein Punkt hängt an allen Einträgen desselben Pakets im selben Profil (`hasDot(AppKey)` über
+  `packageName` und `userSerial`). Die Zahl kennt `core`, gezeigt wird sie nicht.
+- **Dienst:** Bei `onListenerConnected` liest er alle aktiven Benachrichtigungen (`activeNotifications`,
+  `currentRanking`), danach bei `onNotificationPosted`, `onNotificationRemoved` und `onNotificationRankingUpdate` neu,
+  im Hintergrund (`Dispatchers.Default`); ein Kanal mit `CONFLATED` macht aus vielen Meldungen kurz hintereinander
+  höchstens ein weiteres Lesen. Die Profilnummer ist wie bei den Apps `UserManager.getSerialNumberForUser`
+  (Benachrichtigungen des Arbeitsprofils kommen beim Dienst des Hauptprofils mit an). Eine Benachrichtigung mit
+  unlesbaren Extras zählt nicht; scheitert das Lesen ganz, bleiben die vorigen Punkte und nur die Klasse der Ausnahme
+  wird geloggt. Bei `onListenerDisconnected` (und `onDestroy`) sind alle Punkte weg.
+- **Weitergabe** (`notifications.NotificationHub`): prozessweites Objekt mit einem `StateFlow<NotificationDots>`, das
+  nur Paket, Profil und Anzahl enthält. Jede Verbindung des Dienstes bekommt eine Nummer; ein Ergebnis, das beim Trennen
+  noch gerechnet wurde, gehört zur alten Nummer und fällt weg. Das ViewModel verbindet es mit dem Zugriff (`dots`).
+- **Oberfläche der Punkte:** am Symbol in allen vier Layouts des App-Menüs, in den Suchtreffern und auf den Plätzen der
+  Startseite (Schnellzugriffe und Dock), nicht an den Knöpfen der Leiste, nicht in „Versteckte Apps“ und in der
+  Auswahl-Liste der Plätze. Gezeichnet von `ui.NotificationDot` (Maße in docs/design.md), bei pausierten Apps in derselben
+  Abdunklung wie das Symbol. Bedienungshilfen nennen den Zustand „neue Benachrichtigungen“ an der App bzw. am Platz,
+  zusätzlich zu „pausiert“.
+- **Musik-Karte, Quelle** (`media.MediaSource`): `MediaSessionManager.getActiveSessions` mit der Komponente des Dienstes.
+  `OnActiveSessionsChangedListener` und je Sitzung ein `MediaController.Callback` (Metadaten, Wiedergabe, Ende der
+  Sitzung) sind nur zwischen `onStart` und `onStop` angemeldet (wie `calendar.CalendarSource`) und nur mit Zugriff; beim
+  Start liest die Quelle einmal. Metadaten und Wiedergabe merkt sie sich aus den Rückrufen, statt sie bei jeder Meldung neu
+  zu holen. `onStop` vergisst alles, die Karte ist dann leer. Meldungen kommen auf dem Main-Thread an
+  `LauncherViewModel.setNowPlaying`.
+- **Wahl** (`MusicCard.choose` in `core`): aus den Sitzungen (`PlayerSession`: Paket, spielt) in der Reihenfolge des
+  Systems die erste, die spielt, sonst die erste der Liste; ohne Sitzung keine Karte. „Spielt“ heißt
+  `PlaybackState.isActive` (spielt, puffert, spult).
+- **Inhalt** (`media.NowPlaying`): Titel (`METADATA_KEY_TITLE`, sonst `DISPLAY_TITLE`; leer zeigt die Karte
+  „(Ohne Titel)“), Interpret (`ARTIST`, sonst `ALBUM_ARTIST`), Name der App aus dem Paket
+  (`PackageManager.getApplicationLabel`, sonst das Paket), spielt ja/nein und das Cover (`METADATA_KEY_ART`, `ALBUM_ART`
+  oder `DISPLAY_ICON`). Die zweite Zeile „Interpret · App“ und den Text für Bedienungshilfen („Titel, Interpret, App“)
+  baut `MusicCard.subtitle` bzw. `MusicCard.spoken`; leere Teile fallen weg. Das ViewModel verkleinert das Cover im
+  Hintergrund auf 40 dp (kürzere Seite, die Karte schneidet mittig zu); `media.CoverCache` merkt sich das letzte, so
+  wird bei Abspielen und Pause nicht neu verkleinert. Scheitert das Verkleinern, zeigt die Karte das Notensymbol.
+- **Bedienung:** Der Knopf ruft `transportControls.pause()`, wenn die gezeigte Sitzung spielt, sonst `play()`. Tippen auf
+  die Karte sendet die `sessionActivity` der Sitzung (mit `ActivityOptions`, die der App den Start erlauben, solange
+  Atrium sichtbar ist: ab Android 16 `MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE`, in Android 14 und 15 `…_ALLOWED`,
+  in Android 13 ohne Angabe), sonst den
+  Start-Intent der App (`getLaunchIntentForPackage`, eigene Aufgabe). Gelingt es, schließt das App-Menü wie beim Start
+  einer App, sonst kommt „<App> lässt sich gerade nicht öffnen“. Name und Start-Intent gibt es nur für Apps, die Atrium
+  sieht (`<queries>` mit `MAIN`/`LAUNCHER`); sonst steht das Paket da bzw. kommt die Meldung.
+- **Lage** (`ui.NowPlayingCard`, Maße in docs/design.md): In 1b Akkordeon und 1c A–Z steht die Karte fest unter dem
+  Suchfeld, auch beim Suchen, und scrollt nicht mit. In 4c (links und rechts) steht sie oben im Inhaltsbereich über dem
+  Namen des Bereichs, nur wenn der erste Bereich der Leiste gewählt ist, nicht bei Suchergebnissen. Bedienungshilfen
+  lesen die Karte als ein Element („Titel, Interpret, App“), Tippen heißt „Öffnen“, dazu die Aktion „Abspielen“ bzw.
+  „Pause“.
+- **Datenschutz:** Gelesen wird nur auf dem Gerät. Von Benachrichtigungen bleiben nur Paket, Profil und Anzahl im
+  Speicher; Titel und Text werden nur für den Filter „hat Titel oder Text“ geprüft und nicht behalten. Titel, Interpret
+  und Cover der Musik-Karte liegen nur im Speicher von Quelle und ViewModel, solange Atrium sichtbar ist. Nichts davon
+  steht in Dateien, SharedPreferences, Logs oder Absturzmeldungen (Fehler nur mit der Klasse der Ausnahme, ohne Pakete
+  oder Titel), nichts wird verschickt; Benachrichtigungen werden weder angezeigt noch geschlossen oder beantwortet. Keine
+  Internet-Berechtigung.
 
 ## Apps
 
@@ -255,8 +331,9 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
 
 - **Gemeinsam:** Mit Suchtext zeigt jedes Layout dieselbe Trefferliste (`Results`, ohne Überschriften, Enter startet
   den besten Treffer). Starten, langes Drücken („App-Info“, „Bereich …“, „Verstecken“), Pull-to-close, versteckte Apps,
-  Hinweise „Arbeit“ und „Klon“ und gedämpfte Apps eines pausierten Profils gelten in jedem Layout; „Geschäftlich“
-  steht überall zuletzt.
+  Hinweise „Arbeit“ und „Klon“, gedämpfte Apps eines pausierten Profils und Benachrichtigungspunkte gelten in jedem
+  Layout; „Geschäftlich“ steht überall zuletzt. Die Musik-Karte steht je nach Layout unter dem Suchfeld oder über dem
+  ersten Bereich (Abschnitt „Benachrichtigungen und Musik“).
 - **Layout im Inhalt:** `MenuContent` trägt das Layout, für das er gerechnet ist (`layout`); die Oberfläche zeichnet
   danach, nicht nach der neuesten Wahl. So passen Suchfeld und Inhalt auch zusammen, solange der neue Inhalt im
   Hintergrund noch rechnet.
@@ -376,4 +453,8 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
 
 - `READ_CALENDAR` (Schritt 06): nur lesen, für die Kalender-Listen (Abschnitt „Kalender“). Abgefragt erst auf Tippen
   auf „Kalender freigeben“, nie beim Start.
-- Schritt 07 braucht den Benachrichtigungs-Zugriff. Internet ist nicht vorgesehen.
+- Benachrichtigungs-Zugriff (Schritt 07): keine `uses-permission`, sondern ein Dienst, den nur das System binden darf
+  (`BIND_NOTIFICATION_LISTENER_SERVICE` am `NotificationService`, nicht exportiert). Den Zugriff erteilt der Nutzer in den
+  Einstellungen über „Benachrichtigungen freigeben“ im Startmenü, nie beim Start; derselbe Zugriff gibt die
+  Mediensitzungen der Musik-Karte frei (Abschnitt „Benachrichtigungen und Musik“).
+- Internet ist nicht vorgesehen (keine `INTERNET`-Berechtigung).
