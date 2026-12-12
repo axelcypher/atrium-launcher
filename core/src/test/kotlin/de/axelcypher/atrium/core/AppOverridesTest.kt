@@ -122,12 +122,13 @@ class AppOverridesTest {
             .setIcon(work, pack).overrides
         // Nur das Hauptprofil ist gelesen; die Musik-App fehlt darin, das Arbeitsprofil fehlt ganz.
         val present = listOf(mail.key, AppKey("org.example.other", "Main", 0))
-        val first = overrides.sweep(present, emptyMap(), now = 1_000)
+        val seen = setOf(mail.key, music, work)
+        val first = overrides.sweep(present, emptyMap(), now = 1_000, seen = seen)
         assertSame(overrides, first.overrides)
         assertEquals(mapOf(music to 1_000L), first.missingSince)
-        val early = overrides.sweep(present, first.missingSince, now = 1_000 + AppOverrides.MISSING_GRACE_MILLIS - 1)
+        val early = overrides.sweep(present, first.missingSince, now = 1_000 + AppOverrides.MISSING_GRACE_MILLIS - 1, seen = seen)
         assertSame(overrides, early.overrides)
-        val late = overrides.sweep(present, first.missingSince, now = 1_000 + AppOverrides.MISSING_GRACE_MILLIS)
+        val late = overrides.sweep(present, first.missingSince, now = 1_000 + AppOverrides.MISSING_GRACE_MILLIS, seen = seen)
         assertNull(late.overrides[music])
         assertEquals(setOf(mail.key, work), late.overrides.entries.keys)
         assertTrue(late.missingSince.isEmpty())
@@ -136,10 +137,11 @@ class AppOverridesTest {
     @Test
     fun `kehrt die App zurueck, beginnt die Frist neu`() {
         val overrides = AppOverrides.EMPTY.setIcon(music, pack).overrides
-        val missing = overrides.sweep(listOf(mail.key), emptyMap(), now = 0)
-        val back = overrides.sweep(listOf(mail.key, music), missing.missingSince, now = 10)
+        val seen = setOf(mail.key, music)
+        val missing = overrides.sweep(listOf(mail.key), emptyMap(), now = 0, seen = seen)
+        val back = overrides.sweep(listOf(mail.key, music), missing.missingSince, now = 10, seen = seen)
         assertTrue(back.missingSince.isEmpty())
-        val again = overrides.sweep(listOf(mail.key), back.missingSince, now = AppOverrides.MISSING_GRACE_MILLIS)
+        val again = overrides.sweep(listOf(mail.key), back.missingSince, now = AppOverrides.MISSING_GRACE_MILLIS, seen = seen)
         assertSame(overrides, again.overrides)
         assertEquals(mapOf(music to AppOverrides.MISSING_GRACE_MILLIS), again.missingSince)
     }
@@ -147,8 +149,39 @@ class AppOverridesTest {
     @Test
     fun `leere Liste loescht nichts`() {
         val overrides = AppOverrides.EMPTY.setIcon(music, pack).overrides
-        val sweep = overrides.sweep(emptyList(), emptyMap(), now = Long.MAX_VALUE)
+        val sweep = overrides.sweep(emptyList(), emptyMap(), now = Long.MAX_VALUE, seen = setOf(music))
         assertSame(overrides, sweep.overrides)
         assertTrue(sweep.missingSince.isEmpty())
+    }
+
+    @Test
+    fun `Eintrag einer App, die es hier noch nie gab, bleibt ueber die Frist hinaus`() {
+        // Review 13 R1: aus einer Sicherung auf einem neuen Gerät, die App ist noch nicht installiert.
+        val overrides = AppOverrides.EMPTY.setIcon(music, pack).overrides
+        val present = listOf(mail.key)
+        val first = overrides.sweep(present, emptyMap(), now = 0, seen = present.toSet())
+        assertTrue(first.missingSince.isEmpty())
+        val later = overrides.sweep(present, first.missingSince, now = 10 * AppOverrides.MISSING_GRACE_MILLIS, seen = present.toSet())
+        assertSame(overrides, later.overrides)
+        assertTrue(later.missingSince.isEmpty())
+    }
+
+    @Test
+    fun `erscheint die App einmal und verschwindet dann, faellt ihr Eintrag nach der Frist weg`() {
+        val overrides = AppOverrides.EMPTY.setIcon(music, pack).overrides
+        val seen = HashSet<AppKey>()
+        fun sweep(present: List<AppKey>, missing: Map<AppKey, Long>, now: Long): AppOverrideSweep {
+            seen += present
+            return overrides.sweep(present, missing, now, seen)
+        }
+        val before = sweep(listOf(mail.key), emptyMap(), now = 0)
+        assertTrue(before.missingSince.isEmpty())
+        // Installiert: Ab jetzt gilt die App als gesehen.
+        val installed = sweep(listOf(mail.key, music), before.missingSince, now = 1_000)
+        assertSame(overrides, installed.overrides)
+        val gone = sweep(listOf(mail.key), installed.missingSince, now = 2_000)
+        assertEquals(mapOf(music to 2_000L), gone.missingSince)
+        val late = sweep(listOf(mail.key), gone.missingSince, now = 2_000 + AppOverrides.MISSING_GRACE_MILLIS)
+        assertNull(late.overrides[music])
     }
 }

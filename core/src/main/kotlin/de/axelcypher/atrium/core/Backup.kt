@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+import java.math.BigInteger
 import java.nio.charset.CharacterCodingException
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -72,7 +73,7 @@ public enum class BackupError {
     /** Kein JSON-Objekt, nicht UTF-8, ohne Kennung `"format": "atrium-backup"` oder ohne gültige Formatversion. */
     NOT_A_BACKUP,
 
-    /** Formatversion größer als [Backup.VERSION]: aus einer neueren Version von Atrium. */
+    /** Formatversion größer als [Backup.VERSION], auch jenseits von [Int]: aus einer neueren Version von Atrium. */
     NEWER_VERSION,
 
     /** Kein Abschnitt, den diese Version kennt und lesen kann. */
@@ -180,10 +181,11 @@ public object Backup {
             return BackupRead.Failed(BackupError.NOT_A_BACKUP)
         }
         if (root !is JsonObject || string(root[FORMAT_KEY]) != FORMAT) return BackupRead.Failed(BackupError.NOT_A_BACKUP)
-        val version = (root[VERSION_KEY] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
+        // Als ganze Zahl jeder Größe: Auch eine Fassung jenseits von Int ist neuer, nicht kaputt (Review 13 R4).
+        val version = (root[VERSION_KEY] as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toBigIntegerOrNull()
         when {
-            version == null || version < 1 -> return BackupRead.Failed(BackupError.NOT_A_BACKUP)
-            version > VERSION -> return BackupRead.Failed(BackupError.NEWER_VERSION)
+            version == null || version < BigInteger.ONE -> return BackupRead.Failed(BackupError.NOT_A_BACKUP)
+            version > BigInteger.valueOf(VERSION.toLong()) -> return BackupRead.Failed(BackupError.NEWER_VERSION)
         }
         val content = root[SECTIONS] as? JsonObject ?: JsonObject(emptyMap())
         val parts = ArrayList<BackupPart<*>>()

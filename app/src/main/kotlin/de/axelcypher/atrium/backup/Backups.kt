@@ -31,7 +31,8 @@ import java.time.Instant
  * Wiederherstellen geht in zwei Schritten: [open] liest die Datei ganz und zeigt die Rückfrage mit Übersicht ([dialog]),
  * erst [confirm] spielt sie ein. Dabei wird zuerst jeder Abschnitt vorbereitet; scheitert das, ändert sich nichts. Dann
  * setzt ein Zug auf dem Main-Thread alle Abschnitte, ohne Pause dazwischen, und jeder Store speichert wie bei einer
- * Änderung in der Oberfläche. Fehler zeigt [dialog], Erfolg eine kurze Meldung ([notices]).
+ * Änderung in der Oberfläche; wirft ein Abschnitt dabei, gehen die schon gesetzten auf den Stand vorher zurück
+ * ([applyAll]). Fehler zeigt [dialog], Erfolg eine kurze Meldung ([notices]).
  */
 class Backups(context: Context, private val scope: CoroutineScope, private val entries: List<BackupEntry<*>>) {
     private val resolver = context.applicationContext.contentResolver
@@ -82,13 +83,14 @@ class Backups(context: Context, private val scope: CoroutineScope, private val e
         _dialog.value = when (read) {
             null -> BackupDialog.Failed(BackupProblem.READ_FAILED)
             is BackupRead.Failed -> BackupDialog.Failed(problemOf(read.error))
-            is BackupRead.Restorable -> BackupDialog.Confirm(preview(read)).also { pending = read }
+            is BackupRead.Restorable -> BackupDialog.Confirm(previewOf(entries, read)).also { pending = read }
         }
     }
 
     /**
      * „Wiederherstellen“ in der Rückfrage: spielt die gelesene Sicherung ein. Erst wird jeder Abschnitt vorbereitet (wartet,
      * bis sein Store gelesen ist; Kalender-IDs auf das Gerät gezogen), dann setzt ein Zug alle; danach gilt alles sofort.
+     * Wirft ein Abschnitt beim Setzen, kommt der vorige Stand zurück und der Fehler-Dialog erscheint, ohne Absturz.
      */
     fun confirm() {
         val read = pending ?: return
@@ -104,7 +106,12 @@ class Backups(context: Context, private val scope: CoroutineScope, private val e
                 _dialog.value = BackupDialog.Failed(BackupProblem.APPLY_FAILED)
                 return@launch
             }
-            steps.forEach { it() }
+            val failed = applyAll(steps)
+            if (failed != null) {
+                Log.w(TAG, "Sicherung nicht eingespielt, vorheriger Stand zurück: ${failed.javaClass.name}")
+                _dialog.value = BackupDialog.Failed(BackupProblem.APPLY_FAILED)
+                return@launch
+            }
             noticeChannel.trySend(BackupNotice.RESTORED)
         }
     }
@@ -123,18 +130,6 @@ class Backups(context: Context, private val scope: CoroutineScope, private val e
     private suspend fun fail(uri: Uri, problem: BackupProblem) {
         BackupFiles.discard(resolver, uri)
         _dialog.value = BackupDialog.Failed(problem)
-    }
-
-    private fun preview(read: BackupRead.Restorable): BackupPreview {
-        val names = entries.associate { it.section.key to it.name }
-        return BackupPreview(
-            created = read.info.created,
-            appVersion = read.info.appVersion,
-            contents = entries.flatMap { it.summarize(read) },
-            broken = read.broken.mapNotNull(names::get),
-            missing = read.missing.mapNotNull(names::get),
-            newer = read.unknown.isNotEmpty(),
-        )
     }
 
     private companion object {

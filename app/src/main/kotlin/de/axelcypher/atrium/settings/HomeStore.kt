@@ -28,45 +28,30 @@ class HomeStore(context: Context) {
     private val prefs: SharedPreferences by lazy { this.context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE) }
 
     /**
-     * Gespeicherte Plätze, nie eine Ausnahme. Ein kaputter Platz bleibt allein leer ([HomeSlotsJson.decode]). Ist `slots`
-     * als Ganzes unlesbar (anderer Typ, kein JSON, andere Fassung), bleibt der Text unter `slots_unreadable` liegen,
-     * statt beim nächsten Schreiben verloren zu gehen, und alle Plätze sind leer; geloggt wird nur das, nie ein Wert.
+     * Gespeicherte Plätze, nie eine Ausnahme; gelesen mit [decode] wie der Abschnitt der Sicherung. Ein kaputter Platz
+     * bleibt allein leer ([HomeSlotsJson.decode]). Ist `slots` als Ganzes unlesbar (anderer Typ, kein JSON, andere
+     * Fassung), bleibt der Text unter `slots_unreadable` liegen, statt beim nächsten Schreiben verloren zu gehen, und alle
+     * Plätze sind leer; geloggt wird nur das, nie ein Wert.
      */
     suspend fun read(): HomeSlots = withContext(Dispatchers.IO) {
-        if (!prefs.contains(SLOTS)) return@withContext HomeSlotsJson.decodeLegacy(HomeSlot.ALL.associate { legacy(it) })
-        val text = string(SLOTS)
-        val slots = text?.let(HomeSlotsJson::decode)
-        if (slots == null) {
+        val values = prefs.all
+        if (unreadable(values)) {
             Log.w(TAG, "Plätze der Startseite nicht lesbar, sie gelten als leer")
-            if (text != null) prefs.edit { putString(UNREADABLE, text) }
+            (values[SLOTS] as? String)?.let { text -> prefs.edit { putString(UNREADABLE, text) } }
         }
-        slots ?: HomeSlots.EMPTY
+        decode(values)
     }
 
     /**
-     * Schreibt alle Plätze aus [slots] in einem Zug und entfernt dabei die Einträge der alten Form. Nur auf dem
-     * Main-Thread, damit die Reihenfolge der Aufrufe gilt; erst nach [read] aufrufen (das ViewModel ändert vorher keinen
-     * Platz).
+     * Schreibt alle Plätze aus [slots] in einem Zug ([encode], wie der Abschnitt der Sicherung) und entfernt dabei die
+     * Einträge der alten Form. Nur auf dem Main-Thread, damit die Reihenfolge der Aufrufe gilt; erst nach [read] aufrufen
+     * (das ViewModel ändert vorher keinen Platz).
      */
     fun write(slots: HomeSlots) {
         prefs.edit {
-            putString(SLOTS, HomeSlotsJson.encode(slots))
+            for ((key, value) in encode(slots)) putString(key, value)
             HomeSlot.ALL.forEach { remove(HomeSlotsJson.nameOf(it)) }
         }
-    }
-
-    /** Eintrag der alten Form für [slot]; ein Wert anderen Typs gilt als leer. */
-    private fun legacy(slot: HomeSlot): Pair<String, String?> {
-        val name = HomeSlotsJson.nameOf(slot)
-        val value = string(name)
-        if (value == null && prefs.contains(name)) Log.w(TAG, "Platz $name nicht lesbar, er gilt als leer")
-        return name to value
-    }
-
-    private fun string(key: String): String? = try {
-        prefs.getString(key, null)
-    } catch (_: ClassCastException) {
-        null
     }
 
     /** Ersetzt alle Plätze durch [slots] (Wiederherstellen, Schritt 13). Nur auf dem Main-Thread und erst nach [read]. */
@@ -89,9 +74,9 @@ class HomeStore(context: Context) {
         private const val UNREADABLE = "slots_unreadable"
 
         /**
-         * Plätze aus den gespeicherten Werten [values] (`SharedPreferences.getAll`): mit `slots` die Form seit Schritt 17
-         * (ganz unlesbar: alle leer), sonst die alte Form je Platz. Ein unlesbarer Wert gilt als leerer Platz, fremde
-         * Schlüssel zählen nicht.
+         * Plätze aus den gespeicherten Werten [values] (`SharedPreferences.getAll`, Speichern und Sicherung): mit `slots`
+         * die Form seit Schritt 17 (ganz unlesbar: alle leer, [unreadable]), sonst die alte Form je Platz. Ein unlesbarer
+         * Wert gilt als leerer Platz, fremde Schlüssel zählen nicht.
          */
         internal fun decode(values: Map<String, *>): HomeSlots =
             if (values.containsKey(SLOTS)) {
@@ -100,7 +85,11 @@ class HomeStore(context: Context) {
                 HomeSlotsJson.decodeLegacy(HomeSlot.ALL.associate { HomeSlotsJson.nameOf(it) to values[HomeSlotsJson.nameOf(it)] as? String })
             }
 
-        /** Die gespeicherten Werte zu [slots]: die Form seit Schritt 17 unter `slots`. */
+        /** `slots` steht in [values], lässt sich aber als Ganzes nicht lesen (anderer Typ, kein JSON, andere Fassung). */
+        internal fun unreadable(values: Map<String, *>): Boolean =
+            values.containsKey(SLOTS) && (values[SLOTS] as? String)?.let(HomeSlotsJson::decode) == null
+
+        /** Die gespeicherten Werte zu [slots] (Speichern und Sicherung): die Form seit Schritt 17 unter `slots`. */
         internal fun encode(slots: HomeSlots): Map<String, String> = mapOf(SLOTS to HomeSlotsJson.encode(slots))
     }
 }

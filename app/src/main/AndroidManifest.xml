@@ -87,10 +87,12 @@
 
         <!--
           Verknüpfungen anderer Apps auf die Startseite (Schritt 17): Android schickt ACTION_CONFIRM_PIN_SHORTCUT nur an
-          den Standard-Startbildschirm, mit einer Anfrage, die nur das System ausstellt (LauncherApps.PinItemRequest).
-          Unsichtbares Sprungbrett in eigener Aufgabe: Android startet die Activity mit FLAG_ACTIVITY_CLEAR_TASK, das
-          leert so nur ihre eigene Aufgabe, nicht die der Startseite. Exportiert wie AddItemActivity in Launcher3, damit
-          das System sie starten kann; eine gefälschte Anfrage legt höchstens einen Platz an, der leer aussieht.
+          den Standard-Startbildschirm. Unsichtbares Sprungbrett in eigener Aufgabe: Android startet die Activity mit
+          FLAG_ACTIVITY_CLEAR_TASK, das leert so nur ihre eigene Aufgabe, nicht die der Startseite. Exportiert wie
+          AddItemActivity in Launcher3, damit das System sie starten kann; deshalb kann auch jede andere App sie mit einer
+          selbst gebauten Anfrage (LauncherApps.PinItemRequest) starten. Eine solche kann höchstens „Platz wählen“ mit
+          erfundenem Namen zeigen: Die Anfrage bleibt im Prozess (MainActivity bekommt nur eine Marke), und abgelegt wird
+          nur, was das System nach dem Annehmen als angeheftet meldet (docs/architecture.md, „Berechtigungen“).
         -->
         <activity
             android:name=".PinShortcutActivity"

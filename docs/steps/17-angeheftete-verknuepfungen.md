@@ -1,6 +1,6 @@
 # 17 – Verknüpfungen auf der Startseite
 
-Status: Review
+Status: bestanden (8.3)
 Abhängig von: 16 (Popup mit Verknüpfungen, Platz wählen)
 Komplexität: komplex
 
@@ -54,3 +54,21 @@ Nicht dazu: Ordner (Schritt 18), Widgets anderer Apps, Verknüpfungen im App-Men
 - Tests in `core` für Modell, Speicherformat (alt und neu, kaputt) und Ablegen.
 - `./gradlew lint testDebugUnitTest :core:test :app:assembleDebug` grün
 - Code-Doku in `docs/` aktualisiert
+
+## Nach dem Review (12.12.2026)
+
+Bericht: [docs/reviews/17-angeheftete-verknuepfungen-attempt-1.md](../reviews/17-angeheftete-verknuepfungen-attempt-1.md)
+(8.3, bestanden nach der Schwelle 7). Behoben:
+
+- R1: Gefälschte Anfragen lassen Atrium nicht mehr abstürzen und täuschen nichts vor. `PinShortcutActivity` legt die
+  Anfrage im Prozess ab (`core.Handoff`) und reicht nur eine zufällige Marke weiter; `MainActivity` übergeht Intents ohne
+  passende Marke. Die Verknüpfung der Anfrage wird einmal im `try` gelesen, `itemOf`, `labelOf`, `userOf` und
+  `shortcutOf` fangen jede `RuntimeException`. Abgelegt wird nur, was das System nach dem Annehmen als angeheftet meldet,
+  mit Name und Symbol vom System. Doku („Startseite“, „Berechtigungen“) und Manifest-Kommentar richtiggestellt; Tests in
+  `core` (`HandoffTest`).
+- R2: Annehmen und Nachlesen laufen auf `pinWork`, nacheinander mit dem An- und Abheften.
+- R3: Der fehlende sichtbare Name steht als Frage an den Auftraggeber unter „Offene Punkte“ in `docs/plan.md`.
+- R4 teilweise: Die Mischregel des Lesens ist `ShortcutPins.readGroup`/`merge` in `core` mit Tests (`ShortcutPinsTest`),
+  der Übergang alt/neu von `HomeStore` ist in `app/src/test` getestet (`HomeStoreCodecTest`). `place`, `pinLater`,
+  `unpinLater`, `acceptLater` und `startPinRequest` brauchen Android und bleiben ohne Tests (wie 01 R7).
+- R5: `ShortcutPins` steht in einer eigenen Datei.

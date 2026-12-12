@@ -18,7 +18,8 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Apps, Plätze der Startseite, eigene Namen und Symbole, Layout und Hintergrund des App-Menüs, Kalender-Optionen und
   Gesten. „Wiederherstellen …“ zeigt vorher eine kurze Übersicht (Datum, Inhalt) und ersetzt dann die jetzige
   Einrichtung, sofort und ohne Neustart. Fremde, zu große oder neuere Dateien werden mit klarer Meldung abgelehnt,
-  nicht lesbare Teile übersprungen; Kalender gelten nur, wenn es sie auf dem Gerät gibt. Die Datei enthält nur Verweise
+  nicht lesbare Teile übersprungen; Kalender gelten nur, wenn es sie auf dem Gerät gibt. Eigene Namen und Symbole von
+  Apps, die noch nicht installiert sind, bleiben erhalten, bis die App da ist. Die Datei enthält nur Verweise
   und Namen, keine Termine oder Benachrichtigungen; Atrium schickt nichts ins Netz, die System-Sicherung bleibt aus.
 - Gesten (Schritt 19, wie in Nova): Nach unten wischen auf der Startseite öffnet die Benachrichtigungen, Doppeltippen
   auf eine freie Stelle sperrt den Bildschirm. Beides lässt sich in den Einstellungen im neuen Abschnitt „Gesten“

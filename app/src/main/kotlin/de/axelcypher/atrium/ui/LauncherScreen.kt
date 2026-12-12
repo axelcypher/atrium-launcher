@@ -263,7 +263,8 @@ interface LauncherActions {
     fun startPlacing(tile: HomeTile)
     /**
      * Legt [tile] auf [slot] (Platz gewählt oder aus App-Menü bzw. Popup gezogen); ein belegter Platz wird ersetzt.
-     * `false`, wenn nichts abgelegt wurde.
+     * `false`, wenn nichts abgelegt wurde oder erst später (Anfrage einer anderen App, nach der Antwort des Systems); dann
+     * zeigt die Startseite keine Vorschau.
      */
     fun place(tile: HomeTile, slot: HomeSlot): Boolean
     /** Geste der Startseite (Schritt 19): Benachrichtigungen bzw. Sperren, sonst Hinweis oder kurze Meldung. */

@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 
 /**
@@ -30,21 +31,15 @@ internal object BackupFiles {
         data object Failed : Read
     }
 
-    /** Liest [uri], höchstens ein Byte mehr als [Backup.MAX_BYTES]: Eine größere Datei wird nicht ganz geladen. */
+    /**
+     * Liest [uri], höchstens ein Byte mehr als [Backup.MAX_BYTES] ([readAtMost]): Eine größere Datei wird nicht ganz
+     * geladen.
+     */
     suspend fun read(resolver: ContentResolver, uri: Uri): Read = withContext(Dispatchers.IO) {
         try {
             val input = resolver.openInputStream(uri) ?: return@withContext Read.Failed
-            input.use {
-                val buffer = ByteArrayOutputStream()
-                val chunk = ByteArray(CHUNK)
-                while (true) {
-                    val count = it.read(chunk)
-                    if (count < 0) break
-                    buffer.write(chunk, 0, count)
-                    if (buffer.size() > Backup.MAX_BYTES) return@withContext Read.TooLarge
-                }
-                Read.Bytes(buffer.toByteArray())
-            }
+            val bytes = input.use { readAtMost(it, Backup.MAX_BYTES) }
+            if (bytes == null) Read.TooLarge else Read.Bytes(bytes)
         } catch (e: IOException) {
             Read.Failed.also { log("gelesen", e) }
         } catch (e: SecurityException) {
@@ -54,6 +49,22 @@ internal object BackupFiles {
         } catch (e: IllegalStateException) {
             Read.Failed.also { log("gelesen", e) }
         }
+    }
+
+    /**
+     * Liest [input] bis zum Ende, aber nie mehr als [max] und ein Byte: Jeder Lesevorgang ist auf den Rest bis dahin
+     * begrenzt (Review 13 R5). `null`, wenn es mehr als [max] Bytes sind. Ohne Android, deshalb ohne Gerät getestet.
+     */
+    fun readAtMost(input: InputStream, max: Int): ByteArray? {
+        val limit = max + 1
+        val buffer = ByteArrayOutputStream()
+        val chunk = ByteArray(CHUNK)
+        while (buffer.size() < limit) {
+            val count = input.read(chunk, 0, minOf(CHUNK, limit - buffer.size()))
+            if (count < 0) break
+            buffer.write(chunk, 0, count)
+        }
+        return if (buffer.size() > max) null else buffer.toByteArray()
     }
 
     /** Schreibt [text] als UTF-8 nach [uri] und ersetzt, was dort steht; `false`, wenn es nicht ging. */

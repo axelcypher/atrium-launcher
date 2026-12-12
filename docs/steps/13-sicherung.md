@@ -1,6 +1,6 @@
 # 13 – Sicherung
 
-Status: Review
+Status: bestanden (8.85)
 Abhängig von: 08 (Einstellungen); läuft parallel zu 17 und vor 18
 Komplexität: komplex
 
@@ -51,3 +51,20 @@ Nicht dazu: automatische Sicherung, Cloud, Import aus Nova (Entscheidung vom 11.
 - Tests in `core` für Format, Versionen, kaputte Daten und Kalender-IDs.
 - `./gradlew lint testDebugUnitTest :core:test :app:assembleDebug` grün
 - Code-Doku in `docs/` aktualisiert
+
+## Nach dem Review (12.12.2026)
+
+Bericht: [docs/reviews/13-sicherung-attempt-1.md](../reviews/13-sicherung-attempt-1.md) (8.85, bestanden). Behoben:
+
+- R1: Eigene Namen und Symbole von Apps, die beim Einspielen fehlen, bleiben, bis die App einmal erscheint;
+  `AppOverrides.sweep` räumt nur Apps auf, die in dieser Sitzung schon geladen waren (Tests in `core`,
+  `AppOverridesTest`). Annahme in `docs/plan.md` und Abschnitt „Sicherung“ in `docs/architecture.md` angepasst.
+- R2: `HomeStore` und `MenuLayoutStore` lesen und schreiben über dieselben `decode`/`encode` wie ihr Abschnitt der
+  Sicherung (Tests in `app/src/test`, `HomeStoreCodecTest`, `MenuLayoutCodecTest`).
+- R3: Wirft ein Abschnitt beim Setzen, gehen er und die schon gesetzten auf den Stand vor dem Einspielen zurück, und
+  „Wiederherstellen nicht möglich“ erscheint (`applyAll`).
+- R4: Eine Formatversion jenseits von `Int` ergibt `NEWER_VERSION`.
+- R5: Gelesen wird wirklich höchstens 1 MiB und ein Byte (`BackupFiles.readAtMost`).
+- R6 bleibt Prüfpunkt am Gerät ((5) in `docs/architecture.md`, „Sicherung“).
+- R7 teilweise: Vorbereiten, Setzen mit Zurücksetzen, Übersicht und Lesen mit Grenze sind ohne Android getestet
+  (`BackupFlowTest`); Sperre gegen doppelte Aufträge und Entfernen der halben Datei brauchen Android (offen wie 01 R7).

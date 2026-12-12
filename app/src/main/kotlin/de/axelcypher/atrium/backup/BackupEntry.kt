@@ -30,15 +30,65 @@ class BackupEntry<T : Any>(
     fun summarize(read: BackupRead.Restorable): List<BackupText> = read[section]?.let(summary).orEmpty()
 
     /**
-     * Bereitet das Einspielen aus [read] vor, ohne etwas zu ändern: wartet, bis der Store gelesen ist, und passt den
-     * Zustand an das Gerät an. Rückgabe: setzt ihn, ohne zu warten; `null`, wenn der Abschnitt in [read] fehlt.
+     * Bereitet das Einspielen aus [read] vor, ohne etwas zu ändern: wartet, bis der Store gelesen ist, merkt sich den
+     * jetzigen Zustand und passt den eingespielten an das Gerät an. Rückgabe: setzt ihn bzw. den vorigen wieder, ohne zu
+     * warten ([PreparedSection]); `null`, wenn der Abschnitt in [read] fehlt.
      */
-    suspend fun prepared(read: BackupRead.Restorable): (() -> Unit)? {
+    suspend fun prepared(read: BackupRead.Restorable): PreparedSection? {
         val value = read[section] ?: return null
-        current()
+        val before = current()
         val ready = prepare(value)
-        return { apply(ready) }
+        return PreparedSection(apply = { apply(ready) }, undo = { apply(before) })
     }
+}
+
+/**
+ * Ein vorbereiteter Abschnitt der Sicherung ([BackupEntry.prepared]): [apply] setzt den eingespielten Zustand, [undo] den
+ * Zustand beim Vorbereiten (wenn ein späterer Abschnitt scheitert, [applyAll]).
+ */
+class PreparedSection(val apply: () -> Unit, val undo: () -> Unit)
+
+/**
+ * Setzt [sections] nacheinander in einem Zug (Review 13 R3). Wirft einer beim Setzen, setzt es ihn und alle schon
+ * gesetzten in umgekehrter Reihenfolge auf den Zustand beim Vorbereiten zurück, damit nichts halb übernommen bleibt; ein
+ * Fehler dabei hält das Zurücksetzen der übrigen nicht auf. Wirft nie (außer `Error`). Rückgabe: der erste Fehler, `null`,
+ * wenn alles gesetzt ist. Ohne Android, deshalb ohne Gerät getestet.
+ */
+fun applyAll(sections: List<PreparedSection>): RuntimeException? {
+    val touched = ArrayList<PreparedSection>(sections.size)
+    for (section in sections) {
+        touched += section
+        try {
+            section.apply()
+        } catch (e: RuntimeException) {
+            for (done in touched.asReversed()) {
+                try {
+                    done.undo()
+                } catch (_: RuntimeException) {
+                    // Weiter mit den übrigen: Je mehr zurückgesetzt ist, desto weniger bleibt halb.
+                }
+            }
+            return e
+        }
+    }
+    return null
+}
+
+/**
+ * Übersicht vor dem Einspielen von [read] mit den Abschnitten [entries] (Dialog „Einrichtung wiederherstellen?“): was
+ * die Datei je Abschnitt enthält, welche bekannten Abschnitte nicht lesbar sind oder fehlen (Namen der [entries]) und ob
+ * sie Teile aus einer neueren Version trägt. Ohne Android, deshalb ohne Gerät getestet.
+ */
+fun previewOf(entries: List<BackupEntry<*>>, read: BackupRead.Restorable): BackupPreview {
+    val names = entries.associate { it.section.key to it.name }
+    return BackupPreview(
+        created = read.info.created,
+        appVersion = read.info.appVersion,
+        contents = entries.flatMap { it.summarize(read) },
+        broken = read.broken.mapNotNull(names::get),
+        missing = read.missing.mapNotNull(names::get),
+        newer = read.unknown.isNotEmpty(),
+    )
 }
 
 /** Ein Stück der Übersicht vor dem Einspielen. */

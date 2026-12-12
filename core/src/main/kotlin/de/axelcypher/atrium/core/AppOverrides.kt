@@ -36,8 +36,9 @@ public data class AppOverrideSweep(val overrides: AppOverrides, val missingSince
  * wird mit einem [AppOverrideError] abgewiesen, der Zustand bleibt dann gleich. Es gilt immer: Jeder Eintrag hat einen
  * gültigen Namen oder ein Symbol, kein Symbol zeigt auf die App selbst, und es sind höchstens [MAX_ENTRIES].
  *
- * Einträge dürfen Apps nennen, die es gerade nicht gibt (Profil gerade weg, App wird aktualisiert); erst [sweep] lässt sie
- * weg, wenn ihre App aus einem vollständig gelesenen Profil länger als [MISSING_GRACE_MILLIS] fehlt.
+ * Einträge dürfen Apps nennen, die es gerade nicht gibt (Profil gerade weg, App wird aktualisiert, aus einer Sicherung
+ * und noch nicht installiert); erst [sweep] lässt sie weg, wenn ihre App in dieser Sitzung schon einmal geladen war und
+ * dann aus einem vollständig gelesenen Profil länger als [MISSING_GRACE_MILLIS] fehlt.
  */
 public class AppOverrides private constructor(
     /** Alle Einträge, in der Reihenfolge, in der sie dazukamen bzw. gelesen wurden. */
@@ -101,18 +102,26 @@ public class AppOverrides private constructor(
         change(app) { it.copy(icon = icon?.takeUnless { own -> own == AreaIcon.App(app) }) }
 
     /**
-     * Lässt Einträge weg, deren App verschwunden ist. [present] sind die Apps der eben vollständig geladenen Liste. Als
-     * gelesen gilt nur ein Profil, aus dem dort mindestens eine App steht: Ein Profil, das gerade fehlt, gesperrt oder
-     * pausiert ohne Apps ist, kostet so keinen Eintrag. Eine App aus einem gelesenen Profil, die fehlt, fällt erst weg,
-     * wenn sie seit [missingSince] (aus dem vorigen Aufruf, sonst ab [now]) mindestens [MISSING_GRACE_MILLIS] fehlt:
-     * Während eines Updates ist eine App kurz nicht in der Liste, ihr Name soll dabei nicht verloren gehen. [now] ist eine
-     * Uhr, die nicht zurückspringt (Zeit seit dem Einschalten).
+     * Lässt Einträge weg, deren App verschwunden ist. [present] sind die Apps der eben vollständig geladenen Liste,
+     * [seen] alle Apps, die in dieser Sitzung schon in einer solchen Liste standen (Review 13 R1). Verschwunden ist nur
+     * eine App aus [seen]: Der Eintrag einer App, die es hier noch nie gab (aus einer Sicherung auf einem neuen Gerät,
+     * noch nicht installiert), bleibt, bis sie einmal erscheint. Als gelesen gilt nur ein Profil, aus dem in [present]
+     * mindestens eine App steht: Ein Profil, das gerade fehlt, gesperrt oder pausiert ohne Apps ist, kostet so keinen
+     * Eintrag. Eine verschwundene App aus einem gelesenen Profil fällt erst weg, wenn sie seit [missingSince] (aus dem
+     * vorigen Aufruf, sonst ab [now]) mindestens [MISSING_GRACE_MILLIS] fehlt: Während eines Updates ist eine App kurz
+     * nicht in der Liste, ihr Name soll dabei nicht verloren gehen. [now] ist eine Uhr, die nicht zurückspringt (Zeit seit
+     * dem Einschalten).
      */
-    public fun sweep(present: Collection<AppKey>, missingSince: Map<AppKey, Long>, now: Long): AppOverrideSweep {
+    public fun sweep(
+        present: Collection<AppKey>,
+        missingSince: Map<AppKey, Long>,
+        now: Long,
+        seen: Set<AppKey>,
+    ): AppOverrideSweep {
         val installed = present.toHashSet()
         val profiles = installed.mapTo(HashSet()) { it.userSerial }
         val since = entries.keys
-            .filter { it.userSerial in profiles && it !in installed }
+            .filter { it in seen && it.userSerial in profiles && it !in installed }
             .associateWith { missingSince[it] ?: now }
         val gone = since.filterValues { now - it >= MISSING_GRACE_MILLIS }.keys
         val kept = if (gone.isEmpty()) this else AppOverrides(entries - gone)

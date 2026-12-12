@@ -65,7 +65,7 @@ class AppOverridesReviewTest {
         val music = AppKey("org.example.music", "Main", 0)
         val overrides = AppOverrides.EMPTY.setIcon(music, AreaIcon.Pack("org.example.icons", "m")).overrides
         val stale = mapOf(AppKey("org.example.gone", "Main", 0) to 0L)
-        val sweep = overrides.sweep(listOf(AppKey("org.example.mail", "Main", 0)), stale, now = 5)
+        val sweep = overrides.sweep(listOf(AppKey("org.example.mail", "Main", 0)), stale, now = 5, seen = setOf(music))
         assertEquals(mapOf(music to 5L), sweep.missingSince)
         assertSame(overrides, sweep.overrides)
     }

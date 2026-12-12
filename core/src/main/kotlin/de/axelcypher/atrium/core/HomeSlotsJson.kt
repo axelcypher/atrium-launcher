@@ -125,16 +125,3 @@ public object HomeSlotsJson {
     private const val USER = "user"
 }
 
-/**
- * Welche Verknüpfungen eines Pakets Atrium angeheftet hält (Schritt 17), ohne Android: `LauncherApps.pinShortcuts` ersetzt
- * alle angehefteten Kennungen des Pakets auf einmal; die übrigen müssen also mitgegeben werden.
- */
-public object ShortcutPins {
-    /** Kennungen nach dem Anheften von [id] zu [pinned]; `null`, wenn [id] schon dabei ist (nichts zu tun). */
-    public fun pin(pinned: Collection<String>, id: String): List<String>? =
-        if (id in pinned) null else pinned.distinct() + id
-
-    /** Kennungen nach dem Abheften von [id] aus [pinned]; `null`, wenn [id] nicht dabei ist (nichts zu tun). */
-    public fun unpin(pinned: Collection<String>, id: String): List<String>? =
-        if (id !in pinned) null else pinned.distinct() - id
-}

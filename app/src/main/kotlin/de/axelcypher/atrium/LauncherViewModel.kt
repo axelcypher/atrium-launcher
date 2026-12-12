@@ -1,7 +1,6 @@
 package de.axelcypher.atrium
 
 import android.app.Application
-import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
@@ -23,6 +22,7 @@ import de.axelcypher.atrium.apps.AppShortcuts
 import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.apps.InstalledApps
+import de.axelcypher.atrium.apps.PinOffer
 import de.axelcypher.atrium.apps.PopupShortcuts
 import de.axelcypher.atrium.apps.applyOverrides
 import de.axelcypher.atrium.areas.AreaStore
@@ -60,6 +60,7 @@ import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.RailSelection
+import de.axelcypher.atrium.core.ShortcutPins
 import de.axelcypher.atrium.icons.AppIcons
 import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconPacks
@@ -266,8 +267,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // null, bis die gespeicherten Plätze gelesen sind: Vorher zeigt die Startseite keinen Platz und ändert keinen.
     private val _slots = MutableStateFlow<HomeSlots?>(null)
 
-    // Schritt 17: Aufrufe zum An- und Abheften und das Lesen der angehefteten Verknüpfungen laufen nacheinander im
-    // Hintergrund. So überholt ein Abheften nie das Anheften derselben Verknüpfung, und das Lesen sieht ihren Stand danach.
+    // Schritt 17: Aufrufe zum An- und Abheften, das Annehmen von Anfragen anderer Apps und das Lesen der angehefteten
+    // Verknüpfungen laufen nacheinander im Hintergrund. So überholt ein Abheften nie das Anheften derselben Verknüpfung,
+    // kein pinShortcuts verliert eine eben angenommene, und das Lesen sieht ihren Stand danach.
     private val pinWork = Dispatchers.IO.limitedParallelism(1)
     private val pinnedReads = Channel<Unit>(Channel.CONFLATED)
 
@@ -511,6 +513,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     // Seit wann Apps mit eigenem Namen oder Symbol in der Liste fehlen; nur im Speicher und nur auf dem Main-Thread.
     private var overridesMissing: Map<AppKey, Long> = emptyMap()
+
+    // Apps, die in dieser Sitzung schon in einer geladenen Liste standen: Nur ihre Einträge räumt sweepMissing auf (Review
+    // 13 R1). Nur im Speicher und nur auf dem Main-Thread.
+    private val overridesSeen = HashSet<AppKey>()
     private var overridesRecheck: Job? = null
 
     private val stopWatching = installed.watch { reloads.trySend(Unit) }
@@ -574,6 +580,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             apply = {
                 overrides.value = it
                 overrideStore.write(it)
+                // Review 13 R1: Eingespielte Einträge von Apps, die gerade fehlen (neues Gerät), bleiben, bis die App
+                // einmal erscheint; erst danach räumt sweepMissing sie auf, wenn sie wieder verschwindet.
+                overridesSeen.retainAll(installedApps.value.apps.mapTo(HashSet()) { it.entry.key })
+                overridesMissing = emptyMap()
             },
         ),
         BackupEntry(
@@ -718,18 +728,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /**
      * [info] mit Verweis für einen Platz, Namen [label] und weißem Symbol in [AppShortcut.BITMAP_SIZE_DP]; `null` ohne
      * Namen oder ohne Profil. Hat sich die Verknüpfung seit [before] nicht geändert, bleibt es bei ihr (kein neues
-     * Symbol). Im Hintergrund.
+     * Symbol). Im Hintergrund. Wirft nie: Auch eine Verknüpfung aus einer gefälschten Anfrage kostet höchstens sich selbst
+     * (Review 17 R1).
      */
     private fun shortcutOf(
         info: ShortcutInfo,
         before: Map<HomeItem.Shortcut, AppShortcut> = emptyMap(),
         label: String? = appShortcuts.labelOf(info),
-    ): AppShortcut? {
-        val item = appShortcuts.itemOf(info) ?: return null
-        val name = label ?: return null
-        val old = before[item]
-        if (old != null && old.label == name && old.info.lastChangedTimestamp == info.lastChangedTimestamp) return old
-        return AppShortcut(info, item, name, shortcutIcon(info))
+    ): AppShortcut? = try {
+        val item = appShortcuts.itemOf(info)
+        val name = label
+        val old = item?.let(before::get)
+        when {
+            item == null || name == null -> null
+            old != null && old.label == name && old.info.lastChangedTimestamp == info.lastChangedTimestamp -> old
+            else -> AppShortcut(info, item, name, shortcutIcon(info))
+        }
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Verknüpfung nicht lesbar: ${e.javaClass.name}")
+        null
     }
 
     private fun shortcutIcon(info: ShortcutInfo): Bitmap? {
@@ -738,7 +755,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return appShortcuts.icon(info, metrics.densityDpi)?.let { icons.whiteIcon(it, sizePx) }
     }
 
-    /** Name einer Verknüpfung auf einem Platz: ohne kurzen und langen Namen „(Ohne Namen)“. */
+    /** Name einer Verknüpfung auf einem Platz: ohne kurzen und langen Namen (oder unlesbar) „(Ohne Namen)“. */
     private fun pinnedLabel(info: ShortcutInfo): String =
         appShortcuts.labelOf(info) ?: getApplication<Application>().getString(R.string.shortcut_unnamed)
 
@@ -761,21 +778,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     // Profil entfernt: Seine Verknüpfungen gibt es nicht mehr.
                     val user = appShortcuts.userOf(group.second) ?: continue
                     val infos = appShortcuts.pinned(group.first, items.map { it.id }, user)
-                    if (infos == null) {
-                        items.forEach { item -> before[item]?.let { found[item] = it } }
-                        continue
-                    }
-                    infos.filter { it.isEnabled }.forEach { info ->
-                        shortcutOf(info, before, pinnedLabel(info))?.takeIf { it.item in wanted }?.let { found[it.item] = it }
-                    }
+                    val shortcuts = infos?.filter { it.isEnabled }
+                        ?.mapNotNull { info -> shortcutOf(info, before, pinnedLabel(info)) }
+                        ?.associateBy { it.item }
+                    found += ShortcutPins.readGroup(items, shortcuts, before)
                 }
                 found
             }
         }
-        // Während des Lesens gelegt oder noch nicht angeheftet: behalten, bis ein Lesen sie findet.
+        // Während des Lesens gelegt oder noch nicht angeheftet: behalten, bis ein Lesen sie findet (ShortcutPins.merge).
         val now = _slots.value?.shortcuts.orEmpty()
-        val current = pinned.value.orEmpty()
-        pinned.value = (current.filterKeys { it !in wanted || it in pinning } + read).filterKeys { it in now }
+        pinned.value = ShortcutPins.merge(pinned.value.orEmpty(), read, wanted, pinning, now)
     }
 
     /**
@@ -1122,14 +1135,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Anfrage einer anderen App, eine Verknüpfung auf die Startseite zu legen ([intent] von `PinShortcutActivity`, Schritt
-     * 17; nur gültige Anfragen für Verknüpfungen, [AppShortcuts.pinRequest]): liest Name und Symbol im Hintergrund,
-     * schließt dann alles und lässt einen Platz wählen. Tippen auf einen Platz nimmt die Anfrage an ([place]); Zurück und
-     * alles andere, was das Platz-Wählen beendet, lehnt sie ab (sie verfällt).
+     * Anfrage [offer] einer anderen App, eine Verknüpfung auf die Startseite zu legen (von `PinShortcutActivity` im Prozess
+     * übergeben, Schritt 17; nur gültige Anfragen für Verknüpfungen, [AppShortcuts.pinRequest]): liest Name und Symbol im
+     * Hintergrund, schließt dann alles und lässt einen Platz wählen. Tippen auf einen Platz nimmt die Anfrage an
+     * ([place]); Zurück und alles andere, was das Platz-Wählen beendet, lehnt sie ab (sie verfällt). Name und Symbol
+     * kommen hier aus der Anfrage und können bei einer gefälschten erfunden sein; abgelegt wird nur, was das System nach
+     * dem Annehmen als angeheftet meldet ([acceptLater]).
      */
-    fun startPinRequest(intent: Intent) {
-        val request = appShortcuts.pinRequest(intent) ?: return
-        val info = request.shortcutInfo ?: return
+    fun startPinRequest(offer: PinOffer) {
+        val info = offer.info
         pinRequestRead?.cancel()
         pinRequestRead = viewModelScope.launch {
             // Erst wenn Plätze und Verknüpfungen gelesen sind (Kaltstart über die Anfrage).
@@ -1139,7 +1153,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val tile = tileOf(shortcut, loaded.value.apps.associateBy { it.entry.key.userSerial })
             goHome()
             _placing.value = tile
-            pinRequest = PinRequest(request, tile)
+            pinRequest = PinRequest(offer.request, tile)
         }
     }
 
@@ -1151,29 +1165,49 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Legt [tile] auf [slot] (Tippen beim Platz-Wählen oder Ziehen aus App-Menü oder Popup); ein belegter Platz wird ersetzt
-     * ([HomeSlots.set]). Beendet das Platz-Wählen. Eine Verknüpfung aus der Anfrage einer anderen App nimmt Atrium dabei an
-     * (Android heftet sie an); eine aus dem Popup heftet es im Hintergrund selbst an, und gelingt das nicht, wird ihr Platz
-     * wieder leer ([pinLater]). `false`, wenn nichts abgelegt wurde (Anfrage nicht mehr gültig, Plätze nicht gelesen);
-     * dann erscheint ein Hinweis, wo es nötig ist ([notices]).
+     * ([HomeSlots.set]). Beendet das Platz-Wählen. Eine Verknüpfung aus dem Popup heftet Atrium im Hintergrund selbst an,
+     * und gelingt das nicht, wird ihr Platz wieder leer ([pinLater]). Rückgabe `true`: [tile] liegt jetzt auf [slot] (die
+     * Startseite darf es sofort zeigen). `false`: nichts abgelegt (Plätze nicht gelesen, Platz gibt es nicht) oder noch
+     * nicht: Die Anfrage einer anderen App nimmt Atrium im Hintergrund an und legt erst ab, was das System danach als
+     * angeheftet meldet ([acceptLater]); bis dahin zeigt der Platz, was vorher dort lag.
      */
     fun place(tile: HomeTile, slot: HomeSlot): Boolean {
         val request = pinRequest?.takeIf { it.tile == tile }
         stopPlacing()
         if (_slots.value == null || pinned.value == null || !slot.exists) return false
+        if (request != null) {
+            acceptLater(request, slot)
+            return false
+        }
         if (tile is HomeTile.Shortcut) {
             val shortcut = tile.shortcut
-            if (request != null) {
-                if (!appShortcuts.accept(request.request)) {
-                    _notices.trySend(Notice.SHORTCUT_NOT_PLACED)
-                    return false
-                }
-            } else {
-                pinLater(shortcut.item)
-            }
+            pinLater(shortcut.item)
             pinned.update { it?.plus(shortcut.item to shortcut) }
         }
         updateSlots { it.set(slot, tile.item) }
         return true
+    }
+
+    /**
+     * Nimmt die Anfrage [request] einer anderen App an und legt ihre Verknüpfung auf [slot] (Review 17 R1, R2): Annehmen
+     * und Nachlesen laufen auf `pinWork`, nacheinander mit dem An- und Abheften aus dem Popup, sodass kein `pinShortcuts`
+     * desselben Pakets die eben angenommene Verknüpfung wieder abheftet. Abgelegt wird nur, was das System danach als
+     * angeheftet meldet, mit Name und Symbol vom System; eine gefälschte Anfrage, die das Annehmen nur behauptet, legt
+     * nichts ab. Sonst bleibt der Platz, wie er ist, und ein Hinweis erscheint.
+     */
+    private fun acceptLater(request: PinRequest, slot: HomeSlot) {
+        val item = request.tile.shortcut.item
+        viewModelScope.launch {
+            val shortcut = withContext(pinWork) {
+                appShortcuts.accept(request.request, item)?.let { info -> shortcutOf(info, label = pinnedLabel(info)) }
+            }
+            if (shortcut == null || shortcut.item != item || _slots.value == null) {
+                _notices.trySend(Notice.SHORTCUT_NOT_PLACED)
+                return@launch
+            }
+            pinned.update { it?.plus(item to shortcut) }
+            updateSlots { it.set(slot, item) }
+        }
     }
 
     /**
@@ -1385,7 +1419,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     private fun sweepMissing(present: List<AppKey>) {
         val current = overrides.value ?: return
-        val sweep = current.sweep(present, overridesMissing, SystemClock.elapsedRealtime())
+        overridesSeen += present
+        val sweep = current.sweep(present, overridesMissing, SystemClock.elapsedRealtime(), overridesSeen)
         overridesMissing = sweep.missingSince
         if (sweep.overrides != current) {
             overrides.value = sweep.overrides

@@ -6,7 +6,7 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen, Lesen mit dem Speicher zusammenführen), `Handoff` (Übergabe einer Anfrage im Prozess), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
 | `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
 
 ## Startbildschirm
@@ -97,8 +97,9 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   die Startseite legen“ (`notices`, von `MainActivity` gezeigt, solange sie zu sehen ist). Liegt eine Verknüpfung nach
   einer Änderung auf keinem Platz mehr (`HomeSlots.droppedShortcuts`: „Vom Platz entfernen“, ersetzt; Verschieben und
   Tauschen verlieren keine), heftet `AppShortcuts.unpin` sie ab, die übrigen Kennungen des Pakets bleiben; liegt sie
-  bis dahin wieder auf einem Platz, bleibt sie. An- und Abheften und das Lesen laufen nacheinander auf einem eigenen
-  Hintergrund-Dispatcher (`limitedParallelism(1)`), so überholt nichts das andere. Gelesen werden die Verknüpfungen
+  bis dahin wieder auf einem Platz, bleibt sie. An- und Abheften, das Annehmen von Anfragen anderer Apps und das Lesen
+  laufen nacheinander auf einem eigenen Hintergrund-Dispatcher (`pinWork`, `limitedParallelism(1)`), so überholt nichts
+  das andere, und kein `pinShortcuts` verliert eine eben angenommene Verknüpfung (Review 17 R2). Gelesen werden die Verknüpfungen
   der Plätze je Paket und Profil mit `FLAG_MATCH_PINNED` und ihren Kennungen, nur aktive (eine deaktivierte oder
   entfernte zeigt ihr Platz leer), mit Namen (kurzer, sonst langer, sonst „(Ohne Namen)“) und weißem Symbol in 48 dp
   (`AppIcons.whiteIcon`, Stufen 2–3 aus „Symbole“); Name und Symbol liegen nur im Speicher. Neu gelesen wird, wenn sich
@@ -106,7 +107,8 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   (`AppShortcuts.watch`) und in jedem `onStart` (`refreshShortcuts`); ein Symbol wird nur neu geladen, wenn sich die
   Verknüpfung geändert hat (`lastChangedTimestamp`). Lässt sich ein Paket gerade nicht lesen (Profil pausiert oder
   gesperrt, Atrium nicht Standard-Startbildschirm), bleibt, was zuletzt gelesen war; eine eben gelegte, noch nicht
-  angeheftete Verknüpfung bleibt bis zum nächsten Lesen. Ist Atrium nicht Standard-Startbildschirm, gibt es keine
+  angeheftete Verknüpfung bleibt bis zum nächsten Lesen (beide Regeln als `ShortcutPins.readGroup` und
+  `ShortcutPins.merge` in `core`, dort getestet). Ist Atrium nicht Standard-Startbildschirm, gibt es keine
   angehefteten Verknüpfungen zu lesen und ihre Plätze sehen leer aus; Anfragen anderer Apps kommen dann gar nicht an.
   Profil und Pause einer Verknüpfung (Hinweis „Arbeit“/„Klon“, gedämpft) gelten wie bei den Apps ihres Profils.
   Tippen startet sie (`AppShortcuts.start`, `startShortcut` mit den Grenzen des Knopfs); geht das nicht, kommt „Die
@@ -116,13 +118,18 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
 - **Anfragen anderer Apps** (Schritt 17, `PinShortcutActivity`): Android schickt `ACTION_CONFIRM_PIN_SHORTCUT` nur an den
   Standard-Startbildschirm und startet die Activity in neuer, geleerter Aufgabe (`FLAG_ACTIVITY_CLEAR_TASK`). Deshalb ist
   es ein unsichtbares Sprungbrett (`Theme.NoDisplay`, eigene Aufgabe mit leerer `taskAffinity`, nicht in den letzten
-  Apps): Es liest die Anfrage (`LauncherApps.getPinItemRequest`; nur `REQUEST_TYPE_SHORTCUT`, gültig, mit
-  `ShortcutInfo`, Widgets nicht), reicht sie mit eigener Aktion an `MainActivity` weiter (`onCreate` bzw.
-  `onNewIntent`) und schließt. `LauncherViewModel.startPinRequest` prüft sie noch einmal, liest Name und Symbol im
+  Apps): Es liest die Anfrage (`AppShortcuts.pinRequest` über `LauncherApps.getPinItemRequest`; nur
+  `REQUEST_TYPE_SHORTCUT`, gültig, mit `ShortcutInfo`, Widgets nicht; die Verknüpfung wird einmal gelesen, jeder Fehler
+  ergibt keine Anfrage), legt sie im Prozess ab (`core.Handoff`) und reicht an `MainActivity` nur eine zufällige Marke
+  mit eigener Aktion weiter (`onCreate` bzw. `onNewIntent`), dann schließt es. `MainActivity` holt die Anfrage mit der
+  Marke genau einmal ab (`PinShortcutActivity.take`); ein Intent ohne passende Marke bewirkt nichts (Review 17 R1). Endet
+  der Prozess dazwischen, verfällt die Anfrage. `LauncherViewModel.startPinRequest` liest Name und Symbol der Anfrage im
   Hintergrund (wie oben), schließt alles und lässt einen Platz wählen (Punkt „Platz wählen“). Tippen auf einen Platz
-  nimmt an (`PinItemRequest.accept`, auf dem Main-Thread wie in Launcher3; Android heftet sie für Atrium an), lehnt das
-  System ab, bleibt der Platz unverändert und der Toast erscheint. Zurück und alles andere, was das Platz-Wählen
-  beendet, lehnt ab: Die Anfrage verfällt.
+  nimmt an (`AppShortcuts.accept` auf `pinWork`, nacheinander mit dem An- und Abheften; Android heftet sie für Atrium
+  an) und liest danach beim System nach, ob sie wirklich angeheftet ist (`FLAG_MATCH_PINNED`). Erst dann liegt sie auf
+  dem Platz, mit Name und Symbol vom System (ohne Vorschau, wenige Millisekunden später); lehnt das System ab oder ist
+  sie danach nicht angeheftet, bleibt der Platz unverändert und der Toast erscheint. Zurück und alles andere, was das
+  Platz-Wählen beendet, lehnt ab: Die Anfrage verfällt.
 - **Bedienung:** Tippen auf einen belegten Platz startet die App (mit den Grenzen des Knopfs für die Animation), auf
   einen leeren tut es nichts. Langes Drücken öffnet das Popup des Platzes (`slotMenu`, Schritt 16; dasselbe Popup wie
   im App-Menü, dort beschrieben, an der Lage des Knopfs aus `SlotDragState`), auf einem belegten Platz zugleich mit dem
@@ -493,7 +500,11 @@ verschickt nichts davon.
     letzten) und geht leer weiter, damit die nächste Änderung ihn nicht unbesehen ersetzt. Von der System-Sicherung
     ausgenommen wie die übrigen Einstellungen; Sichern als Datei über `AppOverrideStore.BACKUP` (Abschnitt „Sicherung“).
   - **Verschwundene Apps:** Einträge zu Apps, die es nicht mehr gibt, fallen erst nach einem vollständigen Laden weg
-    (`AppOverrides.sweep` in `LauncherViewModel.reload`): Als gelesen gilt ein Profil nur, wenn aus ihm mindestens eine
+    (`AppOverrides.sweep` in `LauncherViewModel.reload`), und nur, wenn die App in dieser Sitzung schon einmal in einer
+    geladenen Liste stand (`overridesSeen`, nur im Speicher; Review 13 R1): Einträge aus einer Sicherung für Apps, die
+    noch nicht installiert sind, bleiben so, bis die App erscheint. Nach dem Einspielen zählen nur die Apps, die gerade da
+    sind; ebenso bleibt ein Eintrag stehen, dessen App deinstalliert wurde, während Atrium nicht lief (er kostet nichts
+    und gilt wieder, wenn die App zurückkommt). Als gelesen gilt ein Profil nur, wenn aus ihm mindestens eine
     App in der Liste steht, damit ein kurz fehlendes, gesperrtes oder leeres Profil (Arbeitsprofil pausiert, gerade
     entfernt) nichts löscht. Eine App aus einem gelesenen Profil muss außerdem mindestens eine Minute fehlen (Zeit seit dem
     Einschalten, nur im Speicher): Während eines Updates ist sie kurz nicht in der Liste. Fehlt noch eine, räumt das
@@ -853,8 +864,9 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   `SharedPreferences.getAll`, gelesen mit dem Codec des Stores). Neue Felder eines Stores kommen so von selbst in die
   Sicherung; die Sicherung selbst kennt kein Format eines Stores. Die Datei ist eingerückt, damit sie lesbar bleibt.
 - **Lesen** (`Backup.decode`, wirft nie): größer als 1 MiB: `TOO_LARGE` (die Datei wird nur bis 1 MiB und ein Byte
-  gelesen); kein UTF-8, kein JSON-Objekt, ohne `"format": "atrium-backup"` oder ohne ganze Zahl ab 1 als `version`:
-  `NOT_A_BACKUP`; eine größere `version`: `NEWER_VERSION`. Dann wird nichts übernommen. Sonst liest jeder bekannte
+  gelesen, jeder Lesevorgang ist auf den Rest begrenzt, `BackupFiles.readAtMost`); kein UTF-8, kein JSON-Objekt, ohne
+  `"format": "atrium-backup"` oder ohne ganze Zahl ab 1 als `version`: `NOT_A_BACKUP`; eine größere `version` (jeder
+  Größe, auch jenseits von `Int`): `NEWER_VERSION`. Dann wird nichts übernommen. Sonst liest jeder bekannte
   Abschnitt sich selbst, nachsichtig wie sein Store (kaputte Einträge fallen einzeln weg, kaputte Werte gelten als
   Standard); ist er als Ganzes nicht lesbar (falscher Typ, andere Fassung seiner Speicherform, Ausnahme des Stores),
   kostet das nur ihn (`broken`). Unbekannte Abschnitte aus neueren Versionen werden übersprungen (`unknown`), fehlende
@@ -873,8 +885,9 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   `prepare` (an das Gerät anpassen, nur lesen) und Setzen wie eine Änderung in der Oberfläche (gilt sofort, wird
   gespeichert). Format, Datei, Dialog und ihre Tests bleiben unverändert; ältere Sicherungen ohne den Abschnitt lassen
   ihn, wie er ist. Ändert ein Store seine Speicherform, muss sein `BACKUP` alte Abschnitte lesen wie seine alten Daten
-  (etwa `HomeStore` nach Schritt 17: alte Plätze nur mit Apps); dafür nutzt `HomeStore.BACKUP` dieselben
-  `HomeStore.decode`/`encode` wie das Speichern.
+  (etwa `HomeStore` nach Schritt 17: alte Plätze nur mit Apps); dafür nutzen `HomeStore.BACKUP` und
+  `MenuLayoutStore.BACKUP` dieselben `decode`/`encode` ihres Companions wie `read` und `write` des Stores (Review 13 R2;
+  in `app/src/test` getestet, `HomeStoreCodecTest`, `MenuLayoutCodecTest`).
 - **Kalender-IDs** sind gerätebezogen: Beim Einspielen zieht `CalendarChoice.restore` (`core`, dort getestet) eine eigene
   Auswahl auf die Kalender des Geräts (`CalendarReader.calendars`, im `prepare` des Abschnitts); bleibt keine übrig oder
   lassen sie sich nicht lesen (ohne Berechtigung), gilt „Wie in der Kalender-App“. „Wie in der Kalender-App“ und die
@@ -884,9 +897,10 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   Profilnummern (`AppKey`), Kennungen der Bereiche, Verweise auf Symbole, Kalender-IDs, Einstellungen, App-Version und
   Zeitpunkt. Keine Termine, keine Namen oder Konten von Kalendern, keine Benachrichtigungen, keine Namen von
   Verknüpfungen. Apps, die auf dem Gerät fehlen, bleiben wie sonst als Verweis stehen (Bereiche, versteckte Apps,
-  Plätze; kommen sie, stehen sie da). Eigene Namen und Symbole fehlender Apps fallen dagegen wie bisher nach einem
-  vollständigen Laden und einer Minute weg (Abschnitt „Apps“, „Verschwundene Apps“); auf einem neuen Gerät also erst die
-  Apps installieren, dann wiederherstellen. Weitere Profile (Arbeitsprofil, Klon) haben auf einem anderen Gerät meist
+  Plätze, eigene Namen und Symbole; kommen sie, stehen sie da). Eigene Namen und Symbole räumt Atrium erst auf, wenn
+  ihre App nach dem Einspielen einmal erschienen und dann verschwunden ist (Review 13 R1; Abschnitt „Apps“,
+  „Verschwundene Apps“); auf einem neuen Gerät lassen sich die Apps also auch nach dem Wiederherstellen installieren.
+  Weitere Profile (Arbeitsprofil, Klon) haben auf einem anderen Gerät meist
   eine andere Profilnummer; deren Verweise passen dort nicht. Geloggt wird nur die Art eines Fehlers, nie Inhalt oder
   Ort der Datei.
 - **Ablauf** (`backup.Backups`, im ViewModel `backups`; Datei in `backup.BackupFiles` auf `Dispatchers.IO`, Format auf
@@ -900,9 +914,13 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   lesbar ist oder fehlt und deshalb bleibt, ob Teile aus einer neueren Version übersprungen werden, und dass die jetzige
   Einrichtung ersetzt wird. Lässt sich die Datei nicht einspielen, steht stattdessen „Wiederherstellen nicht möglich“ mit
   Grund und „Die Einrichtung bleibt, wie sie ist.“. „Wiederherstellen“ bereitet erst jeden Abschnitt vor (wartet, bis
-  sein Store gelesen ist; Kalender-IDs); scheitert das, ändert sich nichts. Dann setzt ein Zug auf dem Main-Thread alle
-  Abschnitte wie Änderungen in der Oberfläche (dazwischen zeichnet nichts): Sie gelten sofort ohne Neustart, und jeder
-  Store speichert wie sonst. „Einrichtung wiederhergestellt“ meldet das Ende (Meldungen über einen Kanal, gezeigt erst,
+  sein Store gelesen ist; Kalender-IDs) und merkt sich seinen jetzigen Stand; scheitert das, ändert sich nichts. Dann
+  setzt ein Zug auf dem Main-Thread alle Abschnitte wie Änderungen in der Oberfläche (dazwischen zeichnet nichts): Sie
+  gelten sofort ohne Neustart, und jeder Store speichert wie sonst. Wirft ein Abschnitt dabei, setzt `applyAll` ihn und
+  die schon gesetzten auf den gemerkten Stand zurück und „Wiederherstellen nicht möglich“ erscheint, ohne Absturz
+  (Review 13 R3). Vorbereiten, Setzen mit Zurücksetzen, Übersicht (`previewOf`) und Lesen mit Grenze sind in
+  `app/src/test` getestet (`BackupFlowTest`); Sperre gegen doppelte Aufträge und Entfernen der halben Datei brauchen
+  Android und sind nur am Code geprüft (wie 01 R7). „Einrichtung wiederhergestellt“ meldet das Ende (Meldungen über einen Kanal, gezeigt erst,
   wenn Atrium nach der Dateiauswahl wieder zu sehen ist). „Abbrechen“, Zurück und die Home-Taste (`goHome`) schließen
   die Rückfrage ohne Änderung; ein zweiter Auftrag, während einer läuft, wird ignoriert.
 - **Grenzen:** Jeder Store speichert wie sonst (SharedPreferences mit `apply`, `areas.json` über den Sammler), nicht in
@@ -913,7 +931,9 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   Namen, Layout, Hintergrund, Kalendern und Gesten bringt „Wiederherstellen …“ mit dieser Datei alles zurück, sofort und
   ohne Neustart, die Übersicht nennt die richtigen Zahlen. (3) Eine fremde Datei (etwa ein Foto oder eine andere JSON)
   zeigt „Die Datei ist keine Sicherung von Atrium.“, ohne dass sich etwas ändert. (4) Zurück und Home in der Rückfrage
-  ändern nichts.
+  ändern nichts. (5) Review 13 R6: `MainActivity` hat `stateNotNeeded`; endet der Prozess während der Dateiauswahl (etwa
+  mit „Prozesse nicht beibehalten“ in den Entwickleroptionen), geht das Ergebnis verloren. Prüfen, ob beim Sichern dann
+  eine leere Datei ohne Meldung liegen bleibt; wenn ja, ist das ein offener Punkt für einen eigenen Schritt.
 
 ## Hintergrund des App-Menüs
 
@@ -1176,9 +1196,15 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
 - Verknüpfungen auf der Startseite (Schritt 17): ebenso keine `uses-permission`; Anheften, Abheften und Lesen der
   angehefteten Verknüpfungen erlaubt `LauncherApps` nur dem Standard-Startbildschirm. `PinShortcutActivity` ist
   exportiert (sonst könnte das System sie nicht starten, wie `AddItemActivity` in Launcher3) und nimmt nur
-  `ACTION_CONFIRM_PIN_SHORTCUT` an; auch `MainActivity` (exportiert für HOME) prüft eine weitergereichte Anfrage selbst.
-  Eine gefälschte Anfrage legt höchstens einen Verweis auf einen Platz, der leer aussieht: Gezeigt wird nur, was Atrium
-  wirklich angeheftet hat (`FLAG_MATCH_PINNED`).
+  `ACTION_CONFIRM_PIN_SHORTCUT` an. Damit kann jede installierte App sie ohne Berechtigung mit einer selbst gebauten
+  Anfrage starten (`PinItemRequest` lässt sich aus einem Parcel bauen; jede Frage an sie beantwortet dann diese App).
+  Schutz (Review 17 R1): Jeder Aufruf an die Anfrage und jedes Lesen ihrer Verknüpfung ist abgefangen
+  (`AppShortcuts.pinRequest`, `accept`, `itemOf`, `labelOf`, `LauncherViewModel.shortcutOf`), Atrium stürzt also nicht
+  ab. Die Anfrage bleibt im Prozess; `MainActivity` (exportiert für HOME) bekommt nur eine Marke und übergeht einen
+  Intent ohne passende. Abgelegt wird nur, was das System nach dem Annehmen als angeheftet meldet, mit Name und Symbol
+  vom System; eine Fälschung, die das Annehmen nur behauptet, legt nichts ab. Was bleibt: Eine Fälschung kann „Platz
+  wählen“ mit erfundenem Namen und Symbol zeigen (wie jede App, die ihre eigene Verknüpfung anheften lässt), bis der
+  Nutzer einen Platz tippt oder zurückgeht.
 
 ## Auto-Update
 

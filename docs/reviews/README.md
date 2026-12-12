@@ -54,6 +54,8 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 16-app-langdruck | 1 | 8.9 | bestanden | [16-app-langdruck-attempt-1.md](16-app-langdruck-attempt-1.md) |
 | 19-gesten | 1 | 8.9 | bestanden | [19-gesten-attempt-1.md](19-gesten-attempt-1.md) |
 | 20-app-name-und-symbol | 1 | 9.0 | bestanden | [20-app-name-und-symbol-attempt-1.md](20-app-name-und-symbol-attempt-1.md) |
+| 13-sicherung | 1 | 8.85 | bestanden | [13-sicherung-attempt-1.md](13-sicherung-attempt-1.md) |
+| 17-angeheftete-verknuepfungen | 1 | 8.3 | bestanden (Schwelle 7) | [17-angeheftete-verknuepfungen-attempt-1.md](17-angeheftete-verknuepfungen-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -153,3 +155,22 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   (Modultabelle) und R6 (eigene Zelle der App unter „Apps“ wie „Originalsymbol“ hell hinterlegt) sind behoben. Die
   Review-Tests stehen in `core/src/test` (`AppOverridesReviewTest`). Dialog, Symbol-Auswahl und Wirkung in den Layouts
   sind nur am Code geprüft, ohne Gerät.
+- 13-sicherung: R6 offen als Prüfpunkt am Gerät (Prozessende während der Dateiauswahl, `stateNotNeeded`; (5) in
+  `docs/architecture.md`, „Sicherung“). R7 teilweise offen (Vorbereiten, Setzen mit Zurücksetzen, Übersicht und Lesen mit
+  Grenze sind in `app/src/test` getestet, `BackupFlowTest`; die Sperre gegen doppelte Aufträge und das Entfernen der
+  halben Datei in `Backups` brauchen Android, wie 01 R7). R1 (eigene Namen und Symbole fehlender Apps bleiben, bis die App
+  einmal erscheint, `AppOverrides.sweep` mit `seen`), R2 (`HomeStore` und `MenuLayoutStore` lesen und schreiben über
+  dieselben `decode`/`encode` wie ihr Abschnitt), R3 (Setzen mit Zurücksetzen, `applyAll`), R4 (Formatversion jenseits
+  von `Int` ergibt `NEWER_VERSION`) und R5 (höchstens 1 MiB und ein Byte gelesen, `BackupFiles.readAtMost`) sind behoben.
+  Die Review-Tests gingen mit dem Worktree verloren; die Befunde sind mit eigenen Tests belegt (`AppOverridesTest`,
+  `BackupTest`, `HomeStoreCodecTest`, `MenuLayoutCodecTest`, `BackupFlowTest`).
+- 17-angeheftete-verknuepfungen: 8.3 nach der damaligen Schwelle 8.5 durchgefallen, nach der Schwelle 7 bestanden; R1 und
+  R2 trotzdem behoben. R3 offen als Frage an den Auftraggeber (kurzer Name auf der Startseite nicht sichtbar,
+  `docs/plan.md`, „Offene Punkte“). R4 teilweise offen (Mischregel als `ShortcutPins.readGroup`/`merge` in `core`
+  getestet, `ShortcutPinsTest`; Übergang alt/neu von `HomeStore` in `app/src/test`, `HomeStoreCodecTest`; `place`,
+  `pinLater`, `unpinLater`, `acceptLater` und `startPinRequest` im `LauncherViewModel` bleiben ohne Tests, wie 01 R7). R1
+  (gefälschte Anfragen: Übergabe an `MainActivity` nur prozessintern per Marke, `core.Handoff` mit `HandoffTest`; jedes
+  Lesen der Anfrage abgefangen; abgelegt nur, was das System nach dem Annehmen als angeheftet meldet; Doku und
+  Manifest-Kommentar richtiggestellt), R2 (Annehmen auf `pinWork`, nacheinander mit dem An- und Abheften) und R5
+  (`ShortcutPins` in eigener Datei) sind behoben. Die Review-Tests (`HomeSlotsJsonReviewTest`) gingen mit dem Worktree
+  verloren. Anheften, Annehmen und die Anfrage einer anderen App sind nur am Code geprüft, ohne Gerät.

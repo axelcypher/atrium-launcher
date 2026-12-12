@@ -431,10 +431,11 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Anfrage einer anderen App, eine Verknüpfung auf die Startseite zu legen, weitergereicht von [PinShortcutActivity]
-     * (Schritt 17): Die Startseite lässt einen Platz wählen. Das ViewModel prüft die Anfrage selbst noch einmal.
+     * (Schritt 17): Die Startseite lässt einen Platz wählen. Die Anfrage selbst liegt nur im Prozess; der Intent trägt
+     * eine Marke, ohne passende bewirkt er nichts ([PinShortcutActivity.take], Review 17 R1).
      */
     private fun placeShortcutFrom(intent: Intent) {
-        if (intent.action == PinShortcutActivity.ACTION_PLACE_SHORTCUT) model.startPinRequest(intent)
+        PinShortcutActivity.take(intent)?.let(model::startPinRequest)
     }
 
     override fun onStart() {

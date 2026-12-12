@@ -43,6 +43,14 @@ class AppShortcut(val info: ShortcutInfo, val item: HomeItem.Shortcut, val label
 }
 
 /**
+ * Anfrage einer anderen App, eine Verknüpfung auf die Startseite zu legen (Schritt 17, [AppShortcuts.pinRequest]), mit
+ * ihrer Verknüpfung [info], einmal gelesen. Die Anfrage kann gefälscht sein (`PinItemRequest` lässt sich von jeder App
+ * bauen, ihre Antworten kommen dann von dieser App): [info] dient nur der Anzeige beim Platz-Wählen; was auf dem Platz
+ * steht, liest [AppShortcuts.accept] danach beim System. Liegt nur im Speicher und nur innerhalb des Prozesses.
+ */
+class PinOffer(val request: LauncherApps.PinItemRequest, val info: ShortcutInfo)
+
+/**
  * Verknüpfungen der App [app] (`null`: kein Popup offen), wie sie das Popup zeigt. Die Oberfläche zeigt sie nur, wenn
  * [app] die App des offenen Popups ist, sonst die eines vorigen Popups nie.
  */
@@ -83,10 +91,17 @@ class AppShortcuts(context: Context) {
         emptyList()
     }
 
-    /** Name einer Verknüpfung: der kurze, ohne ihn der lange; `null`, wenn beide fehlen (dann fehlt sie im Popup). */
-    fun labelOf(shortcut: ShortcutInfo): String? =
+    /**
+     * Name einer Verknüpfung: der kurze, ohne ihn der lange; `null`, wenn beide fehlen (dann fehlt sie im Popup) oder sich
+     * nicht lesen lassen (gefälschte Anfrage, Review 17 R1).
+     */
+    fun labelOf(shortcut: ShortcutInfo): String? = try {
         shortcut.shortLabel?.toString()?.trim()?.takeIf { it.isNotEmpty() }
             ?: shortcut.longLabel?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Name einer Verknüpfung nicht lesbar: ${e.javaClass.name}")
+        null
+    }
 
     /** Symbol einer Verknüpfung in der Dichte [density]; `null`, wenn sie keins hat oder es sich nicht lesen lässt. */
     fun icon(shortcut: ShortcutInfo, density: Int): Drawable? = try {
@@ -109,16 +124,25 @@ class AppShortcuts(context: Context) {
         false
     }
 
-    /** Verweis auf [shortcut] für einen Platz der Startseite; `null`, wenn das Profil weg ist oder etwas nicht passt. */
+    /**
+     * Verweis auf [shortcut] für einen Platz der Startseite; `null`, wenn das Profil weg ist oder etwas nicht passt. Wirft
+     * nie: Eine gefälschte Anfrage kann eine Verknüpfung ohne Paket, Kennung oder Profil liefern (Review 17 R1).
+     */
     fun itemOf(shortcut: ShortcutInfo): HomeItem.Shortcut? = try {
         val serial = userManager.getSerialNumberForUser(shortcut.userHandle)
         if (serial < 0) null else HomeItem.Shortcut(shortcut.`package`, shortcut.id, serial)
-    } catch (_: IllegalArgumentException) {
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Verweis auf eine Verknüpfung nicht lesbar: ${e.javaClass.name}")
         null
     }
 
-    /** Profil mit der Seriennummer [serial]; `null`, wenn es das Profil nicht (mehr) gibt. */
-    fun userOf(serial: Long): UserHandle? = userManager.getUserForSerialNumber(serial)
+    /** Profil mit der Seriennummer [serial]; `null`, wenn es das Profil nicht (mehr) gibt oder das System ablehnt. */
+    fun userOf(serial: Long): UserHandle? = try {
+        userManager.getUserForSerialNumber(serial)
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Profil nicht lesbar: ${e.javaClass.name}")
+        null
+    }
 
     /**
      * Von Atrium angeheftete Verknüpfungen der App [packageName] im Profil [user] mit den Kennungen [ids]
@@ -170,14 +194,19 @@ class AppShortcuts(context: Context) {
     /**
      * Anfrage einer anderen App, eine Verknüpfung anzuheften (`ACTION_CONFIRM_PIN_SHORTCUT`, Schritt 17): nur Verknüpfungen
      * (`REQUEST_TYPE_SHORTCUT`, keine Widgets), nur gültige und nur, solange Atrium Standard-Startbildschirm ist (sonst
-     * schickt Android sie gar nicht). `null` sonst.
+     * schickt Android sie gar nicht). `null` sonst und bei jedem Fehler beim Lesen. Die Verknüpfung wird hier einmal
+     * gelesen ([PinOffer.info]): Jede Frage an eine gefälschte Anfrage beantwortet die App, die sie gebaut hat.
      */
-    fun pinRequest(intent: Intent): LauncherApps.PinItemRequest? = try {
-        launcherApps.getPinItemRequest(intent)?.takeIf {
-            it.requestType == LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT &&
-                it.isValid &&
-                it.shortcutInfo != null &&
-                launcherApps.hasShortcutHostPermission()
+    fun pinRequest(intent: Intent): PinOffer? = try {
+        val request = launcherApps.getPinItemRequest(intent)
+        if (request == null ||
+            request.requestType != LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT ||
+            !launcherApps.hasShortcutHostPermission() ||
+            !request.isValid
+        ) {
+            null
+        } else {
+            request.shortcutInfo?.let { PinOffer(request, it) }
         }
     } catch (e: RuntimeException) {
         Log.w(TAG, "Anfrage zum Anheften nicht lesbar: ${e.javaClass.name}")
@@ -185,14 +214,22 @@ class AppShortcuts(context: Context) {
     }
 
     /**
-     * Nimmt [request] an: Android heftet die Verknüpfung für Atrium an. `false`, wenn sie nicht mehr gilt (schon
-     * beantwortet, App weg) oder das System ablehnt.
+     * Nimmt [request] an (Android heftet die Verknüpfung für Atrium an) und liest danach beim System nach, ob [item]
+     * wirklich angeheftet und aktiv ist: Eine gefälschte Anfrage meldet `true`, ohne dass etwas angeheftet wurde (Review 17
+     * R1). Rückgabe: die Verknüpfung, wie das System sie meldet; `null`, wenn die Anfrage nicht mehr gilt (schon
+     * beantwortet, App weg), das System ablehnt oder die Verknüpfung danach nicht angeheftet ist. Im Hintergrund, nacheinander
+     * mit [pin] und [unpin] (Review 17 R2).
      */
-    fun accept(request: LauncherApps.PinItemRequest): Boolean = try {
-        request.isValid && request.accept()
-    } catch (e: RuntimeException) {
-        Log.w(TAG, "Anfrage zum Anheften nicht annehmbar: ${e.javaClass.name}")
-        false
+    fun accept(request: LauncherApps.PinItemRequest, item: HomeItem.Shortcut): ShortcutInfo? {
+        val accepted = try {
+            request.isValid && request.accept()
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Anfrage zum Anheften nicht annehmbar: ${e.javaClass.name}")
+            false
+        }
+        if (!accepted) return null
+        val user = userOf(item.userSerial) ?: return null
+        return pinned(item.packageName, listOf(item.id), user)?.firstOrNull { it.isEnabled && itemOf(it) == item }
     }
 
     /**

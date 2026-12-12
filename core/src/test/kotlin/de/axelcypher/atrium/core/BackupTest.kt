@@ -138,6 +138,16 @@ class BackupTest {
     }
 
     @Test
+    fun `Formatversion jenseits von Int ist neuer, nicht kaputt`() {
+        // Review 13 R4.
+        for (version in listOf("2147483648", "4294967296", "9223372036854775808", "123456789012345678901234567890")) {
+            val text = """{"format":"atrium-backup","version":$version,"sections":{"menu_layout":{}}}"""
+            assertEquals(version, BackupError.NEWER_VERSION, failed(text))
+        }
+        assertEquals(BackupError.NOT_A_BACKUP, failed("""{"format":"atrium-backup","version":-9223372036854775809}"""))
+    }
+
+    @Test
     fun `unbekannte Abschnitte aus neueren Versionen werden uebersprungen`() {
         val text = """{"format":"atrium-backup","version":1,"sections":{
             "folders":{"version":3,"list":[]},

@@ -26,25 +26,25 @@ class MenuLayoutStore(context: Context) {
     private val prefs: SharedPreferences by lazy { this.context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE) }
 
     /**
-     * Gespeichertes Layout; ohne Wahl, bei unbekannter Kennung oder bei einem Wert anderen Typs (z. B. aus einer anderen
-     * Version) [MenuLayout.DEFAULT], nie eine Ausnahme.
+     * Gespeichertes Layout ([decode], wie der Abschnitt der Sicherung); ohne Wahl, bei unbekannter Kennung oder bei einem
+     * Wert anderen Typs (z. B. aus einer anderen Version) [MenuLayout.DEFAULT], nie eine Ausnahme.
      */
     suspend fun read(): MenuLayout = withContext(Dispatchers.IO) {
-        val id = try {
-            prefs.getString(KEY_LAYOUT, null)
-        } catch (_: ClassCastException) {
+        val values = prefs.all
+        if (values[KEY_LAYOUT].let { it != null && it !is String }) {
             Log.w(TAG, "Layout des App-Menüs nicht lesbar, es gilt das Standard-Layout")
-            null
         }
-        MenuLayout.fromId(id)
+        decode(values)
     }
 
     /**
-     * Schreibt [layout]; nur auf dem Main-Thread, damit die Reihenfolge der Aufrufe gilt. Wartet höchstens auf das erste
-     * Laden der Datei, das [read] beim Start schon angestoßen hat.
+     * Schreibt [layout] ([encode], wie der Abschnitt der Sicherung); nur auf dem Main-Thread, damit die Reihenfolge der
+     * Aufrufe gilt. Wartet höchstens auf das erste Laden der Datei, das [read] beim Start schon angestoßen hat.
      */
     fun write(layout: MenuLayout) {
-        prefs.edit { putString(KEY_LAYOUT, layout.id) }
+        prefs.edit {
+            for ((key, value) in encode(layout)) putString(key, value)
+        }
     }
 
     companion object {
@@ -54,9 +54,18 @@ class MenuLayoutStore(context: Context) {
          */
         val BACKUP: BackupSection<MenuLayout> = BackupSection(
             "menu_layout",
-            { layout -> StoredValues.encode(mapOf(KEY_LAYOUT to layout.id)) },
-            { text -> StoredValues.decode(text)?.let { MenuLayout.fromId(it[KEY_LAYOUT] as? String) } },
+            { layout -> StoredValues.encode(encode(layout)) },
+            { text -> StoredValues.decode(text)?.let(::decode) },
         )
+
+        /**
+         * Layout aus den gespeicherten Werten [values] (`SharedPreferences.getAll`, Speichern und Sicherung); fehlt die
+         * Kennung, ist sie unbekannt oder kein Text, gilt [MenuLayout.DEFAULT]. Fremde Schlüssel zählen nicht.
+         */
+        internal fun decode(values: Map<String, *>): MenuLayout = MenuLayout.fromId(values[KEY_LAYOUT] as? String)
+
+        /** Die gespeicherten Werte zu [layout] (Speichern und Sicherung): die feste Kennung unter `menu_layout`. */
+        internal fun encode(layout: MenuLayout): Map<String, String> = mapOf(KEY_LAYOUT to layout.id)
 
         private const val TAG = "Atrium"
         private const val FILE_NAME = "settings"
