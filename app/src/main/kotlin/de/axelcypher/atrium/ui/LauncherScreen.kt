@@ -236,7 +236,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     // Unschärfe unter den Ebenen mit Abdunklung (Schritt 15), nicht unter Startmenü und Platz-Menü: Hintergrundbild
     // (Fenster) und Startseite (eigene Ebene) mit demselben Radius und derselben Feder.
     val menuBlur = rememberMenuBlur(
-        covered = state.menuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null,
+        covered = state.menuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null || state.iconPicker != null,
         backdrop = state.menuBackdrop,
     )
     WindowBlur(menuBlur)
@@ -256,7 +256,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             HomeScreen(
                 now = state.now,
                 use24Hour = state.use24Hour,
-                covered = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null,
+                covered = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null || state.iconPicker != null,
                 home = slotDrag.shown(state.home),
                 icons = state.icons,
                 slotMenu = state.slotMenu,

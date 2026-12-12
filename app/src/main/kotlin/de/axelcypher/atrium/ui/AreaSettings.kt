@@ -98,7 +98,7 @@ internal fun LazyListScope.areaSettings(
     item(key = "areas_heading") { SectionHeading(stringResource(R.string.settings_areas)) }
     if (!settings.ready) return
     item(key = ROWS_KEY) { AreaRows(settings, editor, actions, list) }
-    item(key = "areas_new") { ActionRow(stringResource(R.string.area_new)) { editor.creating = true } }
+    item(key = "areas_new") { ActionRow(stringResource(R.string.area_new), onClick = { editor.creating = true }) }
 }
 
 /**
