@@ -586,9 +586,11 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
 - **Symbol** (`AreaIcon`, Schritt 14): nur ein Verweis, nie eine Bitmap: `AreaIcon.Pack(pack, drawable)` (Paket des
   Icon-Packs und Name der Zeichnung; nur Buchstaben, Ziffern und `_`, höchstens 255 Zeichen, sonst wirft der
   Konstruktor) oder `AreaIcon.App(appKey)` (das normale Symbol der App, ohne ein eigenes aus Schritt 20; auch eigene
-  Symbole von Apps nutzen diesen Typ). Gezeichnet wird es wie die anderen Symbole (Abschnitt „Symbole“); fehlt das
-  Ziel, zeigt der Bereich wieder sein Kürzel, und der Verweis bleibt (kommt die App oder das Pack zurück, ist das Symbol
-  wieder da).
+  Symbole von Apps nutzen diesen Typ) oder seit Schritt 22 `AreaIcon.Lucide(name)` (mitgeliefertes Lucide-Symbol, Name
+  wie in Lucide: Kleinbuchstaben und Ziffern, Wörter durch `-` getrennt, höchstens 255 Zeichen). Gezeichnet wird es wie
+  die anderen Symbole (Abschnitt „Symbole“); fehlt das Ziel (auch ein Lucide-Name, den die mitgelieferte Fassung nicht
+  kennt), zeigt der Bereich wieder sein Kürzel, und der Verweis bleibt (kommt die App oder das Pack zurück, ist das
+  Symbol wieder da).
 - **Versteckte Apps** behalten ihren Bereich (beim Wiederzeigen stehen sie wieder dort), fehlen im Menü
   und in der Suche und stehen in „Versteckte Apps“ (Eintrag im Startmenü). Auch Apps aus „Geschäftlich“
   lassen sich verstecken.
@@ -618,7 +620,10 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   }
   ```
 
-  `icon` fehlt ohne Symbol. Die Fassung bleibt 1 (Schritt 14): Die Erweiterung ist rein additiv. Alte Dateien (ohne
+  `icon` fehlt ohne Symbol; ein Lucide-Symbol (Schritt 22) steht als `"icon": { "lucide": "train-front" }` da (ebenso bei
+  den eigenen Symbolen der Apps). Die Fassung bleibt 1 (Schritt 14): Die Erweiterung ist rein additiv; eine Version vor
+  Schritt 22 liest ein Lucide-Symbol als kaputtes Symbol (Bereich mit Kürzel, App mit ihrem normalen Symbol).
+  Alte Dateien (ohne
   `icon`, ohne „Geschäftlich“) lesen sich unverändert, „Geschäftlich“ kommt dann hinten dazu und belegt seinen Namen
   zuerst (ein Standardbereich namens „Geschäftlich“ heißt wie bisher „Apps“). Eine Version vor Schritt 14 liest eine
   neue Datei weiter, eigene Bereiche und ihre Zuordnungen bleiben (Test `AreasManageReviewTest` mit den alten Quellen
@@ -901,6 +906,10 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
 - **Sicherung** (Schritt 13, `ui.backupSection` in `ui/BackupSection.kt`, am Ende der Seite nach den Kalendern): „Sichern
   …“ und „Wiederherstellen …“ (Zeilen wie „Kalender freigeben“, für Bedienungshilfen Knöpfe). Ablauf, Rückfrage und
   Fehler im Abschnitt „Sicherung“.
+- **Lizenzen** (Schritt 22, `ui.licenseSection` in `ui/LicenseSection.kt`, ganz am Ende nach „Sicherung“): „Lucide-Symbole“
+  (Zeile wie „Sichern …“) öffnet einen Dialog mit dem Lizenztext von Lucide (`assets/lucide/LICENSE.txt`, im Hintergrund
+  gelesen, scrollt; Knopf „OK“, Zurück schließt ebenso). Ob er offen ist, hält die Seite selbst (wie die Dialoge der
+  Bereiche); ist der Text nicht lesbar, steht dort „Der Lizenztext lässt sich gerade nicht lesen.“.
 - **Kalender:** zuerst die Zahlen „Tage voraus“ (1–31, Standard 7), „Ganztägig höchstens“ und „Mit Uhrzeit höchstens“
   (0–10, Standard 3 und 5) mit „−“ und „+“, dann die Auswahl der Kalender. Grenzen, Standardwerte und das Ziehen auf die
   Grenzen stehen in `AgendaOptions` (`core`, dort getestet); die Oberfläche schaltet „−“ bzw. „+“ an der Grenze aus. Ohne
@@ -1237,9 +1246,10 @@ der verlangten Pixelgröße, in Stufen; jeder Fehler (Pack entfernt, Ressource k
 Ergebnis führt zur nächsten Stufe, nie zum Absturz:
 
 1. **Eigenes Symbol oder Pack:** Hat die App ein eigenes Symbol (Schritt 20, `InstalledApp.customIcon`), gilt es: eine
-   Zeichnung aus dem geladenen Pack (unverändert wie unten) oder das normale Symbol einer anderen App (deren Stufen 1–3
-   ohne ihr eigenes Symbol, so gibt es keine Ketten). Fehlt die Zeichnung, das Pack oder die App, gilt die normale
-   Reihenfolge. Sonst nennt `IconPackFilter.find(paket, klasse)` ein Drawable, das im Pack existiert. Es wird
+   Zeichnung aus dem geladenen Pack (unverändert wie unten), ein Lucide-Symbol (Schritt 22, unten „Lucide“) oder das
+   normale Symbol einer anderen App (deren Stufen 1–3 ohne ihr eigenes Symbol, so gibt es keine Ketten). Fehlt die
+   Zeichnung, das Pack, das Lucide-Symbol oder die App, gilt die normale Reihenfolge. Sonst nennt
+   `IconPackFilter.find(paket, klasse)` ein Drawable, das im Pack existiert. Es wird
    unverändert gezeichnet (mittig, unverzerrt); Whicons-Symbole sind schon weiß.
 2. **Einfarbige Ebene:** `AdaptiveIconDrawable.monochrome` der App, weiß.
 3. **Silhouette:** bei adaptiven Symbolen der Vordergrund, sonst das ganze Symbol, weiß (Alpha bleibt). Die
@@ -1303,10 +1313,14 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
   Verweis zu einem anderen Paket als dem geladenen Pack, ist das Pack weg oder fehlt die Zeichnung, ergibt das `null`
   und die Oberfläche zeigt das Kürzel. Sie haben einen eigenen Zwischenspeicher (ein Sechzehntel des Heaps, Schlüssel
   Pack, Name, Größe), damit das Durchblättern der Auswahl die App-Symbole nicht verdrängt; Laden, Teilen und Abbrechen
-  laufen über denselben Weg wie bei den Apps (`loadShared`), `reload` leert beide.
+  laufen über denselben Weg wie bei den Apps (`loadShared`), `reload` leert beide. Lucide-Symbole (Schritt 22) laden
+  ebenso (`IconSource.loadLucide`, `ui.lucideLook`) in denselben Zwischenspeicher (Schlüssel Name und Größe); ein Name,
+  den die mitgelieferte Fassung nicht kennt, ergibt `null`, also das Kürzel.
 - **Symbol-Auswahl** (`ui.IconPicker`, Ebene über App-Menü und Einstellungen, `LauncherViewModel.openIconPicker` für einen
-  Bereich, `openAppIconPicker` für eine App, Schritt 20; Ziel, Titel und gewähltes Symbol in `IconPickerTarget`): zwei
-  Quellen als Reiter, „Whicons“ und „Apps“; ohne Pack (oder mit leerer Liste) nur die Apps, ohne Reiter. Die Zeichnungen
+  Bereich, `openAppIconPicker` für eine App, Schritt 20; Ziel, Titel und gewähltes Symbol in `IconPickerTarget`): drei
+  Quellen als Reiter, „Whicons“, „Lucide“ (Schritt 22) und „Apps“; ohne Pack (oder mit leerer Liste) fehlt „Whicons“. Die
+  Lucide-Symbole liest beim ersten Öffnen `LucideIcons.catalog` im Hintergrund (danach bleiben sie im Speicher, siehe
+  „Lucide“); bis dahin bleibt ihr Raster leer. Die Zeichnungen
   liest `IconPack.drawableNames` beim Öffnen im Hintergrund: die Liste, die das Pack selbst anbietet
   (`res/xml/drawable.xml`, sonst `assets/drawable.xml`, je `<item drawable="…"/>`, über `IconChoice.Builder`: nur gültige
   Namen, ohne Doppel, höchstens 20 000), sonst die festen Ziele aus `appfilter.xml` (`IconPackFilter.drawables`, durch
@@ -1316,15 +1330,54 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
   aus `drawable.xml` liegt nur im Speicher, solange die Auswahl offen ist; die Ziele aus `appfilter.xml` gehören zum
   geladenen Pack und bleiben mit ihm im Speicher. Die Apps sind die nicht versteckten wie in „App wählen …“, mit ihrem
   normalen Symbol (darauf zeigt die Wahl).
-  Suche: ein Feld für beide Reiter; Zeichnungen nach ihrem Namen (`IconChoice.Index.filter`: Anfang, Wortanfang,
+  Suche: ein Feld für alle Reiter; Zeichnungen nach ihrem Namen (`IconChoice.Index.filter`: Anfang, Wortanfang,
   enthalten, in der Vergleichsform der App-Suche, `_` als Leerzeichen; die Vergleichsformen bildet `IconChoice.Index`
-  einmal nach dem Lesen, im Hintergrund, die Suche vergleicht dann nur noch), Apps wie die App-Suche. Raster mit Zellen ab 72 dp: Symbol
-  40 dp über dem Namen (Zeichnungen mit `_` als Leerzeichen, `IconChoice.label`); das aktuelle Symbol ist hell
-  hinterlegt. Für eine App steht ohne Suche in beiden Reitern zuerst „Originalsymbol“ (ihr normales Symbol, gewählt,
+  einmal nach dem Lesen, im Hintergrund, die Suche vergleicht dann nur noch), Lucide-Symbole nach Name und Suchbegriffen
+  (`LucideCatalog.filter`, englisch, deshalb im Reiter „Lucide“ der Hinweis „Suche auf Englisch, z. B. train“; fünf Stufen:
+  Name beginnt, Wortanfang im Namen, im Namen enthalten, Wortanfang in einem Suchbegriff, in einem Suchbegriff enthalten;
+  nie über zwei Begriffe hinweg), Apps wie die App-Suche. Raster mit Zellen ab 72 dp: Symbol
+  40 dp über dem Namen (Zeichnungen mit `_` als Leerzeichen, `IconChoice.label`; Lucide mit `-` als Leerzeichen,
+  `LucideCatalog.label`); das aktuelle Symbol ist hell
+  hinterlegt. Für eine App steht ohne Suche in jedem Reiter zuerst „Originalsymbol“ (ihr normales Symbol, gewählt,
   solange sie kein eigenes hat); ihre eigene Zelle unter „Apps“ bedeutet dasselbe und ist dann ebenso hell hinterlegt
   (`IconPickerTarget.isCurrent`). Tippen speichert den Verweis (`Areas.setIcon` bzw. `AppOverrides.setIcon`, beides
   `LauncherViewModel.chooseIcon`) und schließt die Auswahl; Zurück, Home-Taste und Ziehen am
-  Rasteranfang schließen ohne Änderung. Ist das aktuelle Symbol eine App, beginnt die Auswahl bei „Apps“.
+  Rasteranfang schließen ohne Änderung. Die Auswahl beginnt beim Reiter des aktuellen Symbols (App: „Apps“, Lucide:
+  „Lucide“), sonst beim ersten: „Whicons“, ohne Pack „Lucide“ (für Bereiche wie für Apps; die Schritt-Datei nennt nur
+  Bereiche, Apps folgen derselben Regel, damit die Auswahl überall gleich beginnt).
+- **Lucide** (Schritt 22, Wunsch des Auftraggebers vom 12.12.2026): allgemeine Strich-Symbole für Bereiche („Shopping“,
+  „ÖPNV“, „Travel“) und eigene Symbole von Apps, fest in Atrium. Quelle ist das npm-Paket `lucide-static` in der
+  gepinnten Fassung **1.91.0** (2184 Symbole, Lizenz ISC; die aus Feather übernommenen Symbole MIT).
+  - **Skript** `tools/lucide/build_lucide.py` (Python 3, ohne fremde Module; Aufruf `python3 -I
+    tools/lucide/build_lucide.py`, mit `--tarball` für ein schon geladenes Archiv): lädt das Archiv der gepinnten
+    Fassung aus der npm-Registry, prüft dessen SHA-512 (`dist.integrity`), liest im Speicher nur `icon-nodes.json` (die
+    Elemente aller SVGs als JSON, ohne Aliasnamen), `tags.json`, `package.json` und `LICENSE` (nichts wird entpackt oder
+    ausgeführt) und schreibt `app/src/main/assets/lucide/icons.txt` und `LICENSE.txt`. Neue Fassung: `VERSION` und
+    `INTEGRITY` im Skript ändern, Skript laufen lassen, Datei und Doku (Zahl, Größe) mit einchecken.
+  - **Datei** `icons.txt`: Zeilen mit `#` vorn sind Kommentare (Fassung, Herkunft), sonst je Symbol
+    `name<TAB>suchbegriffe<TAB>pfaddaten`, Suchbegriffe durch Kommas, Pfaddaten im 24er Raster. Das Skript macht aus
+    allen Elementen einen Pfad (`circle` und `ellipse` als zwei Bögen, `rect` mit runden Ecken als Linien und Bögen,
+    `line`, `polyline`, `polygon` als Linien), setzt vor jeden Abschnitt seinen Befehlsbuchstaben und schreibt das erste
+    Moveto jedes Elements absolut, damit die Elemente aneinandergehängt bleiben, was sie sind. Gefüllt sind in Lucide nur
+    kleine Punkte (Kreise bis r = 1), die ein Strich der Breite 2 ganz deckt; alles andere Gefüllte lehnt das Skript ab.
+    Größe: 649 KB, im APK gepackt 193 KB (die Lizenz 1,5 KB); um so viel wächst die APK, der Code dazu ist klein.
+  - **Lesen** (`LucideCatalog.parse` in `core`, dort getestet, auch mit der mitgelieferten Datei): wirft nie; eine Zeile,
+    die nicht passt (andere Zahl an Feldern, ungültiger Name, keine Pfaddaten), fällt allein weg, bei doppelten Namen
+    gilt die erste. `icons.LucideIcons.catalog` liest die Datei einmal je Prozess, wenn sie zuerst gebraucht wird
+    (Auswahl geöffnet oder ein Symbol gezeichnet), immer im Hintergrund, und hält den Katalog samt Vergleichsformen der
+    Suche danach im Speicher. Ist sie nicht lesbar (darf nicht vorkommen), gibt es keine Lucide-Symbole.
+  - **Zeichnen** (`LucideIcons.render`): wie die Lucide-Vorgabe weißer Strich, 24er Raster auf die Größe skaliert,
+    Strichbreite 2 im Raster, runde Enden und Ecken, Kantenglättung; als Bitmap in 48 dp wie alle Symbole, also passend
+    skaliert in Kopfzeile (20 dp), Leiste (24 dp), Einstellungen, Raster der Auswahl, App-Menü und Startseite. Die
+    Pfade parst `androidx.compose.ui.graphics.vector.PathParser` einmal und hält sie in einem `LruCache` (256 Pfade);
+    ein Test in `app` liest alle Pfade der Datei mit diesem Parser. Die Bitmaps liegen im Zwischenspeicher der
+    Zeichnungen (oben). Gezeichnet wird das ganze Raster ohne eigenen Rand: Der Inhalt liegt in Lucide meist zwischen 2 und
+    22, füllt also wie die weißen Symbole der Apps gut 80 % des Felds.
+  - **Verweis:** `AreaIcon.Lucide(name)` (Abschnitt „Bereiche“), in den Speicherformen `{"lucide":"name"}`. Kennt die
+    mitgelieferte Fassung einen Namen nicht (etwa nach einem Update von Lucide umbenannt), gilt er als kein Symbol: der
+    Bereich zeigt sein Kürzel, die App ihr normales Symbol; der Verweis bleibt.
+  - **Lizenz:** Text in `app/src/main/assets/lucide/LICENSE.txt` (unverändert aus dem Paket, mit Copyright-Vermerk von
+    Lucide und Feather), in der App unter Einstellungen → „Lizenzen“ → „Lucide-Symbole“ (Abschnitt „Einstellungen“).
 - **Paket-Sichtbarkeit:** `<queries>` im Manifest enthält zusätzlich die beiden Pack-Aktionen; keine neue
   Berechtigung. Darüber liest Atrium auch `drawable.xml` des Packs (`getResourcesForApplication`).
 - **Annahmen:** Das Pack liegt im Hauptprofil; Symbole im Pack sind Ressourcen vom Typ `drawable`.

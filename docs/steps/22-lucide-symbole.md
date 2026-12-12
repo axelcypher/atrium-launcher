@@ -1,6 +1,6 @@
 # 22 – Lucide-Symbole
 
-Status: offen
+Status: Review
 Abhängig von: 14 (Symbol-Auswahl), 20 (eigene Symbole je App)
 Komplexität: komplex
 

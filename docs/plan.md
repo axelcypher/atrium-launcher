@@ -157,6 +157,11 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   wenn die gezogene App 0,5 s über der anderen ruht; Verknüpfungen kommen nicht in Ordner. „Aus Ordner entfernen“ in
   einem Ordner der Startseite nimmt die App nur heraus (wie in Nova); „Auflösen“ legt die Apps auf den Platz des
   Ordners und freie Plätze, was nicht passt, bleibt im App-Menü.
+- Lucide-Symbole (Schritt 22): Lucide 1.91.0 hat 2184 Symbole (die Schritt-Datei schätzt rund 1.500); alle kommen mit.
+  Die Reiter stehen in der Reihenfolge „Whicons“, „Lucide“, „Apps“; die Auswahl beginnt beim Reiter des aktuellen
+  Symbols, sonst beim ersten, ohne Pack also bei „Lucide“, für Apps wie für Bereiche (die Schritt-Datei nennt nur
+  Bereiche). „Lizenzen“ in den Einstellungen ist ein Dialog mit dem Lizenztext. Das Skript liest `icon-nodes.json` des
+  Pakets (dieselben Elemente wie die SVG-Dateien, ohne Aliasnamen) statt der einzelnen SVG-Dateien.
 
 ## Schritte
 
@@ -183,7 +188,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | bestanden (8.9) |
 | 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | bestanden (9.0) |
 | 21 | [Unschärfe ohne System-Blur, Kontrast der Einstellungen](steps/21-unschaerfe-ohne-system.md) | Rückmeldung vom 12.12.2026: Atrium verwischt das Hintergrundbild selbst, wo das System es nicht erlaubt; Einstellungsseite fast deckend | 15 | Review |
-| 22 | [Lucide-Symbole](steps/22-lucide-symbole.md) | Wunsch vom 12.12.2026: rund 1.500 allgemeine Strich-Symbole (ISC) fest in Atrium, als Reiter der Symbol-Auswahl für Bereiche und Apps | 14, 20 | in Arbeit |
+| 22 | [Lucide-Symbole](steps/22-lucide-symbole.md) | Wunsch vom 12.12.2026: rund 1.500 allgemeine Strich-Symbole (ISC) fest in Atrium, als Reiter der Symbol-Auswahl für Bereiche und Apps | 14, 20 | Review |
 | 23 | [Termin mit URL öffnet die URL](steps/23-termin-url.md) | Wunsch vom 12.12.2026: Tippen auf einen Termin öffnet sein URL-Feld (ICSx5), sonst den Termin; nie Links aus der Beschreibung | 06, 08 | Review |
 
 04 und 05 konnten parallel laufen; jeder ändert nur seine eigenen Dateien. Ebenso liefen 08 und 12 parallel (12:

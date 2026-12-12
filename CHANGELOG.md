@@ -26,6 +26,11 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Atrium mindestens 75 % ab. Wird das Hintergrundbild später anders gesetzt, gilt die Kopie nicht mehr. Die
   Einstellungsseite hat jetzt immer einen fast deckenden dunklen Hintergrund und ist auch auf hellen Bildern gut
   lesbar. Das gewählte Bild gehört nicht zur Sicherung.
+- Lucide-Symbole (Schritt 22): Die Symbol-Auswahl für Bereiche und eigene App-Symbole hat den neuen Reiter „Lucide“
+  mit rund 2.200 allgemeinen Strich-Symbolen (etwa für „Shopping“, „ÖPNV“ oder „Travel“), die fest in Atrium mitkommen,
+  auch ohne Whicons. Die Suche findet sie nach Namen und Suchbegriffen auf Englisch („train“, „cart“). Ein gewähltes
+  Symbol steht weiß überall, wo der Bereich bzw. die App erscheint, und kommt mit in die Sicherung. Die Einstellungen
+  haben am Ende „Lizenzen“ mit dem Lizenztext von Lucide (ISC). Die App wird dadurch rund 0,2 MB größer.
 - Verknüpfungen auf der Startseite (Schritt 17, wie in Nova): „Zum Startbildschirm hinzufügen“ in einer anderen App
   (etwa Chrome, Kontakte, Maps) lässt einen Platz wählen, der Hinweis zeigt Symbol und Name der Verknüpfung; Tippen auf
   einen Platz legt sie ab, Zurück lehnt ab. Auch Verknüpfungen aus dem Popup einer App lassen sich nach langem Drücken

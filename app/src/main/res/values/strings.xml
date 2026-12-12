@@ -146,7 +146,9 @@
     <string name="icon_picker_title">Symbol für „%1$s“</string>
     <string name="icon_source_pack">Whicons</string>
     <string name="icon_source_apps">Apps</string>
+    <string name="icon_source_lucide">Lucide</string>
     <string name="icon_search_hint">Symbole durchsuchen</string>
+    <string name="icon_search_hint_lucide">Suche auf Englisch, z. B. train</string>
     <string name="icon_none">Kein Symbol gefunden</string>
     <string name="icon_choose">Wählen</string>
     <string name="icon_current">gewählt</string>
@@ -169,6 +171,10 @@
     <string name="gesture_service_description">Atrium nutzt diese Bedienungshilfe nur für zwei Gesten auf seiner Startseite: Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen auf eine freie Stelle sperrt den Bildschirm. Sie liest keine Inhalte von Bildschirm, Apps oder Eingaben und reagiert auf nichts anderes. Beide Gesten lassen sich in den Einstellungen von Atrium ausschalten.</string>
     <string name="icon_original">Originalsymbol</string>
     <string name="settings_backup">Sicherung</string>
+    <string name="settings_licenses">Lizenzen</string>
+    <string name="license_lucide">Lucide-Symbole</string>
+    <string name="license_close">OK</string>
+    <string name="license_unreadable">Der Lizenztext lässt sich gerade nicht lesen.</string>
     <string name="backup_save">Sichern …</string>
     <string name="backup_restore">Wiederherstellen …</string>
     <string name="backup_confirm_title">Einrichtung wiederherstellen?</string>

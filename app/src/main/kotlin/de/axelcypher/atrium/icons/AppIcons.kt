@@ -52,6 +52,12 @@ data class IconSource(private val icons: AppIcons, val day: Int, val generation:
 
     /** Zeichnung [icon] aus dem Icon-Pack; `null`, wenn das Pack nicht geladen ist oder sie fehlt (dann das Kürzel). */
     suspend fun loadDrawable(icon: AreaIcon.Pack, sizePx: Int): Bitmap? = icons.loadDrawable(icon, sizePx)
+
+    /** Fertiges Lucide-Symbol [icon] aus dem Zwischenspeicher, ohne zu laden (Schritt 22). */
+    fun cachedLucide(icon: AreaIcon.Lucide, sizePx: Int): Bitmap? = icons.cachedLucide(icon, sizePx)
+
+    /** Lucide-Symbol [icon]; `null`, wenn diese Fassung von Lucide den Namen nicht kennt (dann das Kürzel). */
+    suspend fun loadLucide(icon: AreaIcon.Lucide, sizePx: Int): Bitmap? = icons.loadLucide(icon, sizePx)
 }
 
 /**
@@ -113,6 +119,9 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
     /** Schlüssel einer Zeichnung des Packs im eigenen Zwischenspeicher. */
     private data class DrawableKey(val pack: String, val drawable: String, val sizePx: Int)
 
+    /** Schlüssel eines Lucide-Symbols (Schritt 22), im selben Zwischenspeicher wie die Zeichnungen des Packs. */
+    private data class LucideKey(val name: String, val sizePx: Int)
+
     /**
      * Liest das Icon-Pack [packageName] neu und leert den Zwischenspeicher; nur im Hintergrund aufrufen.
      * Ladevorgänge, die vorher begonnen haben, landen nicht mehr im Zwischenspeicher. Rückgabe: neuer Ladestand.
@@ -169,6 +178,10 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
     fun cachedDrawable(icon: AreaIcon.Pack, sizePx: Int): Bitmap? =
         synchronized(lock) { drawableCache.get(DrawableKey(icon.pack, icon.drawable, sizePx)) }
 
+    /** Siehe [IconSource.cachedLucide]. */
+    fun cachedLucide(icon: AreaIcon.Lucide, sizePx: Int): Bitmap? =
+        synchronized(lock) { drawableCache.get(LucideKey(icon.name, sizePx)) }
+
     /** Siehe [IconSource.load]. */
     suspend fun load(app: InstalledApp, sizePx: Int, day: Int): Bitmap? = loadShared(cache, app.component.packageName) {
         val key = keyOf(app, sizePx, day)
@@ -183,6 +196,11 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         DrawableKey(icon.pack, icon.drawable, sizePx) to { pack: IconPack? ->
             pack?.takeIf { it.packageName == icon.pack }?.let { drawableIcon(it, icon.drawable, sizePx) }
         }
+    }
+
+    /** Siehe [IconSource.loadLucide]. Zeichnet unabhängig vom Pack (Lucide gehört zu Atrium). */
+    suspend fun loadLucide(icon: AreaIcon.Lucide, sizePx: Int): Bitmap? = loadShared(drawableCache, icon.name) {
+        LucideKey(icon.name, sizePx) to { _: IconPack? -> LucideIcons.render(context, icon.name, sizePx) }
     }
 
     /**
@@ -277,14 +295,15 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
     }
 
     /**
-     * Zuerst das eigene Symbol (Schritt 20): eine Zeichnung aus dem geladenen Pack oder das normale Symbol einer anderen App;
-     * fehlt sie oder lässt sie sich nicht zeichnen, das normale Symbol der App ([renderOwn]).
+     * Zuerst das eigene Symbol (Schritt 20): eine Zeichnung aus dem geladenen Pack, ein Lucide-Symbol (Schritt 22) oder das
+     * normale Symbol einer anderen App; fehlt es oder lässt es sich nicht zeichnen, das normale Symbol der App ([renderOwn]).
      */
     private fun render(app: InstalledApp, pack: IconPack?, sizePx: Int, day: Int): Bitmap? {
         when (val custom = app.customIcon) {
             is AreaIconTarget.Drawable -> pack?.takeIf { it.packageName == custom.icon.pack }
                 ?.let { attempt(app) { drawableIcon(it, custom.icon.drawable, sizePx) } }
             is AreaIconTarget.App -> renderOwn(custom.app, pack, sizePx, day)
+            is AreaIconTarget.Lucide -> attempt(app) { LucideIcons.render(context, custom.icon.name, sizePx) }
             null -> null
         }?.let { return it }
         return renderOwn(app, pack, sizePx, day)

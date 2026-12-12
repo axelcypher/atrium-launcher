@@ -56,15 +56,17 @@ import de.axelcypher.atrium.IconPickerTarget
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.IconChoice
+import de.axelcypher.atrium.core.LucideCatalog
 import de.axelcypher.atrium.icons.IconSource
 
 /**
  * Symbol-Auswahl eines Bereichs (Schritt 14) oder einer App (Schritt 20, [target], docs/architecture.md, „Symbole“), im
- * Stil der Einstellungsseite: Titel „Symbol für „Name““, darüber zwei Reiter „Whicons“ (die Zeichnungen, die das Pack
- * anbietet) und „Apps“ (die Symbole der Apps, ohne versteckte); ohne Pack nur die Apps ohne Reiter. Darunter das Suchfeld
- * (Name der Zeichnung bzw. der App) und das Raster; für eine App steht ohne Suche in beiden Reitern zuerst
- * „Originalsymbol“. Tippen wählt das Symbol und schließt die Auswahl; gespeichert wird nur ein Verweis. Das gewählte ist
- * hell hinterlegt ([IconPickerTarget.isCurrent]; ohne eigenes Symbol einer App auch ihre eigene Zelle unter „Apps“).
+ * Stil der Einstellungsseite: Titel „Symbol für „Name““, darunter die Reiter „Whicons“ (die Zeichnungen, die das Pack
+ * anbietet; ohne Pack fehlt der Reiter), „Lucide“ (die mitgelieferten Strich-Symbole, Schritt 22) und „Apps“ (die Symbole
+ * der Apps, ohne versteckte). Darunter das Suchfeld (Name der Zeichnung, Name und Suchbegriffe des Lucide-Symbols, auf
+ * Englisch, bzw. Name der App) und das Raster; für eine App steht ohne Suche in jedem Reiter zuerst „Originalsymbol“.
+ * Tippen wählt das Symbol und schließt die Auswahl; gespeichert wird nur ein Verweis. Das gewählte ist hell hinterlegt
+ * ([IconPickerTarget.isCurrent]; ohne eigenes Symbol einer App auch ihre eigene Zelle unter „Apps“).
  * Schließen ohne Änderung: Zurück, Home-Taste oder am Rasteranfang nach unten ziehen.
  */
 @Composable
@@ -83,9 +85,10 @@ fun IconPicker(
     // Über dem App-Menü oder der Einstellungsseite: Zurück schließt nur die Auswahl.
     BackHandler(enabled = open) { actions.closeIconPicker() }
     val pullToClose = rememberPullToClose(actions::closeIconPicker)
-    // Ein App-Symbol als Wahl beginnt bei den Apps, sonst beim Pack (wenn es eins gibt).
-    var showApps by remember(target?.key) { mutableStateOf(target?.current is AreaIcon.App) }
-    val appsOnly = !choices.packOffered
+    // Gewählter Reiter; ohne Wahl der des aktuellen Symbols, sonst der erste (Whicons, ohne Pack Lucide).
+    var chosenTab by remember(target?.key) { mutableStateOf<IconTab?>(null) }
+    val tab = (chosenTab ?: IconTab.startFor(target?.current))
+        .let { if (it == IconTab.PACK && !choices.packOffered) IconTab.LUCIDE else it }
     Column(
         modifier
             .fillMaxSize()
@@ -106,26 +109,30 @@ fun IconPicker(
         )
         // Gerade geöffnet, der Inhalt rechnet noch: erst nur der Titel, damit die Reiter nicht nachträglich auftauchen.
         if (choices == IconChoices.CLOSED) return@Column
-        if (!appsOnly) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SourceTab(stringResource(R.string.icon_source_pack), selected = !showApps, Modifier.weight(1f)) {
-                    showApps = false
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (choices.packOffered) {
+                SourceTab(stringResource(R.string.icon_source_pack), selected = tab == IconTab.PACK, Modifier.weight(1f)) {
+                    chosenTab = IconTab.PACK
                 }
-                SourceTab(stringResource(R.string.icon_source_apps), selected = showApps, Modifier.weight(1f)) {
-                    showApps = true
-                }
+            }
+            SourceTab(stringResource(R.string.icon_source_lucide), selected = tab == IconTab.LUCIDE, Modifier.weight(1f)) {
+                chosenTab = IconTab.LUCIDE
+            }
+            SourceTab(stringResource(R.string.icon_source_apps), selected = tab == IconTab.APPS, Modifier.weight(1f)) {
+                chosenTab = IconTab.APPS
             }
         }
         TextInput(
             value = query,
             onValueChange = actions::setIconQuery,
-            hint = stringResource(R.string.icon_search_hint),
+            // Lucide hat nur englische Namen und Suchbegriffe.
+            hint = stringResource(if (tab == IconTab.LUCIDE) R.string.icon_search_hint_lucide else R.string.icon_search_hint),
             imeAction = ImeAction.Done,
             onImeAction = {},
             clearable = true,
@@ -133,7 +140,12 @@ fun IconPicker(
         )
         val drawables = choices.drawables
         val pack = choices.pack
-        val empty = if (showApps || appsOnly) choices.apps.isEmpty() else drawables?.isEmpty() == true
+        val lucide = choices.lucide
+        val empty = when (tab) {
+            IconTab.PACK -> drawables?.isEmpty() == true
+            IconTab.LUCIDE -> lucide?.isEmpty() == true
+            IconTab.APPS -> choices.apps.isEmpty()
+        }
         if (empty && query.isNotBlank()) {
             Text(
                 stringResource(R.string.icon_none),
@@ -148,7 +160,7 @@ fun IconPicker(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            // Nur bei einer App: ihr normales Symbol als erste Wahl, ohne Suche in beiden Reitern.
+            // Nur bei einer App: ihr normales Symbol als erste Wahl, ohne Suche in jedem Reiter.
             val original = target?.original
             if (original != null && query.isBlank()) {
                 item(key = "original") {
@@ -157,7 +169,7 @@ fun IconPicker(
                     }
                 }
             }
-            if (showApps || appsOnly) {
+            if (tab == IconTab.APPS) {
                 items(choices.apps, key = { "app:${it.entry.key}" }) { app ->
                     val icon = AreaIcon.App(app.entry.key)
                     IconCell(app.entry.label, selected = target?.isCurrent(icon) == true, onClick = { actions.chooseIcon(icon) }) {
@@ -165,7 +177,15 @@ fun IconPicker(
                         CellImage(look)
                     }
                 }
-            } else if (drawables != null && pack != null) {
+            } else if (tab == IconTab.LUCIDE && lucide != null) {
+                items(lucide, key = { "lucide:${it.name}" }) { symbol ->
+                    // Namen sind schon geprüft (LucideCatalog.parse); passt einer doch nicht, bleibt die Zelle leer.
+                    val icon = remember(symbol.name) { AreaIcon.Lucide.of(symbol.name) } ?: return@items
+                    IconCell(LucideCatalog.label(symbol.name), selected = target?.isCurrent(icon) == true, onClick = { actions.chooseIcon(icon) }) {
+                        CellImage(lucideLook(icon, icons))
+                    }
+                }
+            } else if (tab == IconTab.PACK && drawables != null && pack != null) {
                 items(drawables, key = { "drawable:$it" }) { name ->
                     // Namen sind schon geprüft (IconChoice.Builder); passt einer doch nicht, bleibt die Zelle leer.
                     val icon = remember(pack, name) { AreaIcon.Pack.of(pack, name) } ?: return@items
@@ -178,7 +198,27 @@ fun IconPicker(
     }
 }
 
-/** Reiter „Whicons“ oder „Apps“: 40 dp hoch, Ecken 14; gewählt Weiß 16 %, Text weiß und fett, sonst gedämpft. */
+/** Quelle der Symbole, je ein Reiter (Schritt 22: drei statt zwei). */
+private enum class IconTab {
+    PACK,
+    LUCIDE,
+    APPS,
+    ;
+
+    companion object {
+        /**
+         * Reiter beim Öffnen: der des aktuellen Symbols, ohne Symbol der erste ([PACK]; ohne Pack zeigt die Auswahl
+         * stattdessen [LUCIDE], bei Bereichen wie bei Apps).
+         */
+        fun startFor(current: AreaIcon?): IconTab = when (current) {
+            is AreaIcon.App -> APPS
+            is AreaIcon.Lucide -> LUCIDE
+            is AreaIcon.Pack, null -> PACK
+        }
+    }
+}
+
+/** Reiter „Whicons“, „Lucide“ oder „Apps“: 40 dp hoch, Ecken 14; gewählt Weiß 16 %, Text weiß und fett, sonst gedämpft. */
 @Composable
 private fun SourceTab(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(

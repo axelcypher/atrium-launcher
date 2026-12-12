@@ -25,6 +25,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +62,8 @@ import de.axelcypher.atrium.settings.CalendarSettings
  * Abschnitt „Kalender“ mit Zeitraum, Höchstzahlen und der Auswahl der Kalender ([calendars], ohne Berechtigung
  * stattdessen „Kalender freigeben“; ließen sie sich nicht lesen, [calendarsUnreadable], ein Hinweis). Kalender ohne
  * Anzeigenamen heißen „(Ohne Namen)“. Nach „App-Menü“ steht der Abschnitt „Bereiche“ ([areaSettings], Schritt 14), danach
- * „Gesten“ ([gestures], Schritt 19); am Ende „Sicherung“ ([backupSection], Schritt 13).
+ * „Gesten“ ([gestures], Schritt 19); am Ende „Sicherung“ ([backupSection], Schritt 13) und „Lizenzen“ ([licenseSection],
+ * Schritt 22).
  * Jede Änderung gilt sofort. Schließen: Zurück, Home-Taste oder am Listenanfang nach
  * unten ziehen.
  */
@@ -77,6 +82,7 @@ fun SettingsPage(
 ) {
     val pullToClose = rememberPullToClose(actions::goHome)
     val areaEditor = rememberAreaEditor()
+    var showLicense by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
     val options = calendarSettings.options
     val selection = calendarSettings.calendars
@@ -164,9 +170,11 @@ fun SettingsPage(
                 }
             }
             backupSection(actions)
+            licenseSection { showLicense = true }
         }
     }
     AreaDialogs(areaEditor, areaSettings.areas, actions)
+    if (showLicense) LicenseDialog { showLicense = false }
 }
 
 /** Überschrift eines Abschnitts, für Bedienungshilfen eine Überschrift. */

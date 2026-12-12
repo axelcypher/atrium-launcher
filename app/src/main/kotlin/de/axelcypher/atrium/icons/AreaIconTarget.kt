@@ -21,6 +21,11 @@ sealed interface AreaIconTarget {
         override val reference: AreaIcon get() = icon
     }
 
+    /** Lucide-Symbol (Schritt 22); kennt diese Fassung von Lucide den Namen nicht, lädt es als `null`. */
+    data class Lucide(val icon: AreaIcon.Lucide) : AreaIconTarget {
+        override val reference: AreaIcon get() = icon
+    }
+
     /**
      * Symbol einer installierten App mit ihrem normalen Symbol (Whicons, sonst weiß), ohne ein eigenes Symbol dieser App:
      * So gibt es keine Ketten und keine Kreise.
@@ -37,6 +42,7 @@ sealed interface AreaIconTarget {
         fun of(icon: AreaIcon, apps: Map<AppKey, InstalledApp>): AreaIconTarget? = when (icon) {
             is AreaIcon.Pack -> Drawable(icon)
             is AreaIcon.App -> apps[icon.app]?.let { App(it.withOwnIcon()) }
+            is AreaIcon.Lucide -> Lucide(icon)
         }
 
         /**

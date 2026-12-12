@@ -17,7 +17,8 @@ import kotlinx.serialization.json.put
  * ```
  *
  * Je App (Textform des [AppKey]) `name` und/oder `icon`; das Symbol in derselben Form wie bei Bereichen ([AreasJson]),
- * `{"pack":…,"drawable":…}` oder `{"app":"paket/klasse#0"}`. Was fehlt, ist nicht gesetzt.
+ * `{"pack":…,"drawable":…}`, `{"app":"paket/klasse#0"}` oder (Schritt 22) `{"lucide":"name"}`. Was fehlt, ist nicht
+ * gesetzt. Eine Version vor Schritt 22 liest ein Lucide-Symbol als kaputtes Symbol (die App zeigt ihr normales Symbol).
  *
  * Lesen ist nachsichtig und wirft nie: Unbekannte Felder zählen nicht; ein kaputter Eintrag (kein Objekt, kaputter
  * Schlüssel) fällt allein weg, ein kaputter Name (kein Text, leer, zu lang) oder ein kaputtes Symbol nur mit sich selbst,

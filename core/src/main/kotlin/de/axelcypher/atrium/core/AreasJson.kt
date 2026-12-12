@@ -26,6 +26,8 @@ import kotlinx.serialization.json.put
  * übergeht `icon`), die Lage von „Geschäftlich“ (sie verwirft es, der Name ist dort vergeben; umbenannt zeigt sie es als
  * leeren Bereich, und es kommt mit Name und Lage zurück) und der Name eines Standardbereichs „Geschäftlich“ (dort „Apps“).
  * Einen eigenen Bereich namens „Geschäftlich“, den sie verwürfe, gibt es nicht ([AreaError.RESERVED_NAME]).
+ * Seit Schritt 22 auch `"icon":{"lucide":"name"}` (Lucide-Symbol); eine Version davor liest es als kaputtes Symbol (der
+ * Bereich bleibt, mit dem Kürzel).
  *
  * Lesen ist nachsichtig und wirft nie: Unbekannte Felder zählen nicht, kaputte Einträge fallen einzeln weg (dazu
  * die Regeln von [Areas.of]), ein kaputtes Symbol nur mit sich selbst (der Bereich bleibt, mit dem Kürzel). Eine
@@ -83,8 +85,8 @@ public object AreasJson {
     }
 
     /**
-     * Textform eines Symbols: `{"pack":"paket","drawable":"name"}` oder `{"app":"paket/klasse#0"}`; auch für eigene
-     * Symbole von Apps ([AppOverridesJson]).
+     * Textform eines Symbols: `{"pack":"paket","drawable":"name"}`, `{"app":"paket/klasse#0"}` oder (Schritt 22)
+     * `{"lucide":"name"}`; auch für eigene Symbole von Apps ([AppOverridesJson]).
      */
     internal fun encodeIcon(icon: AreaIcon): JsonObject = when (icon) {
         is AreaIcon.Pack -> buildJsonObject {
@@ -92,6 +94,7 @@ public object AreasJson {
             put(DRAWABLE, icon.drawable)
         }
         is AreaIcon.App -> buildJsonObject { put(APP, icon.app.toString()) }
+        is AreaIcon.Lucide -> buildJsonObject { put(LUCIDE, icon.name) }
     }
 
     private fun decodeArea(element: JsonElement): Area? = try {
@@ -111,6 +114,9 @@ public object AreasJson {
         val icon = element as? JsonObject ?: return null
         val app = icon[APP]?.let(::string)
         if (app != null) return AppKey.parse(app)?.let(AreaIcon::App)
+        val lucide = icon[LUCIDE]?.let(::string)
+        // Lesen prüft nur die Form; einen Namen, den diese Fassung von Lucide nicht kennt, zeigt das Zeichnen als kein Symbol.
+        if (lucide != null) return AreaIcon.Lucide.of(lucide)
         val pack = icon[PACK]?.let(::string) ?: return null
         val drawable = icon[DRAWABLE]?.let(::string) ?: return null
         // Paket und Namen prüft der Konstruktor; was nicht passt, fällt weg.
@@ -122,6 +128,7 @@ public object AreasJson {
     private const val PACK = "pack"
     private const val DRAWABLE = "drawable"
     private const val APP = "app"
+    private const val LUCIDE = "lucide"
 }
 
 @Serializable

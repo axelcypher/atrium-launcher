@@ -58,6 +58,8 @@ import de.axelcypher.atrium.core.HomeItem
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
 import de.axelcypher.atrium.core.IconChoice
+import de.axelcypher.atrium.core.LucideCatalog
+import de.axelcypher.atrium.core.LucideSymbol
 import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
@@ -73,6 +75,7 @@ import de.axelcypher.atrium.icons.AppIcons
 import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconPacks
 import de.axelcypher.atrium.icons.IconSource
+import de.axelcypher.atrium.icons.LucideIcons
 import de.axelcypher.atrium.icons.PackDrawables
 import de.axelcypher.atrium.media.CoverCache
 import de.axelcypher.atrium.media.NowPlaying
@@ -522,16 +525,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val packDrawables = MutableStateFlow<PackDrawables?>(null)
     private var packDrawablesRead: Job? = null
 
+    // Lucide-Symbole (Schritt 22): beim ersten Öffnen der Auswahl im Hintergrund gelesen, danach im Speicher (LucideIcons).
+    private val lucide = MutableStateFlow<LucideCatalog?>(null)
+    private var lucideRead: Job? = null
+
     /** Suchtext der Symbol-Auswahl; die Oberfläche setzt ihn direkt (wie [query]). */
     var iconQuery: String by mutableStateOf("")
 
     /**
-     * Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps (ohne versteckte, mit ihrem normalen Symbol, denn darauf
-     * zeigt die Wahl), beide nach [iconQuery] gefiltert ([IconChoice.Index.filter], [MenuContent.results]);
-     * [IconChoices.CLOSED], solange sie zu ist.
+     * Inhalt der Symbol-Auswahl: Zeichnungen des Packs, Lucide-Symbole (Schritt 22) und Apps (ohne versteckte, mit ihrem
+     * normalen Symbol, denn darauf zeigt die Wahl), alle nach [iconQuery] gefiltert ([IconChoice.Index.filter],
+     * [LucideCatalog.filter], [MenuContent.results]); [IconChoices.CLOSED], solange sie zu ist.
      */
     val iconChoices: StateFlow<IconChoices> =
-        combine(packDrawables, loaded, _areas, snapshotFlow { iconQuery }) { source, state, areas, query ->
+        combine(packDrawables, lucide, loaded, _areas, snapshotFlow { iconQuery }) { source, symbols, state, areas, query ->
             if (source == null) {
                 IconChoices.CLOSED
             } else {
@@ -539,6 +546,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     pack = source.pack,
                     packOffered = source.pack != null && source.index?.names?.isEmpty() != true,
                     drawables = source.index?.filter(query),
+                    lucide = symbols?.filter(query),
                     apps = MenuContent.results(state.apps, areas, state.search, query) { it.entry }.map(InstalledApp::withOwnIcon),
                 )
             }
@@ -1603,13 +1611,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         startIconPicker(IconTarget.Area(id))
     }
 
-    /** Öffnet die Symbol-Auswahl für [target] und liest die Zeichnungen des Packs (siehe [openIconPicker]). */
+    /**
+     * Öffnet die Symbol-Auswahl für [target] und liest die Zeichnungen des Packs (siehe [openIconPicker]), beim ersten Mal
+     * auch die Lucide-Symbole.
+     */
     private fun startIconPicker(target: IconTarget) {
         iconQuery = ""
         _iconPicker.value = target
         val pack = icons.packName()
         packDrawables.value = PackDrawables(pack, if (pack == null) IconChoice.Index.EMPTY else null)
         packDrawablesRead?.cancel()
+        if (lucide.value == null && lucideRead?.isActive != true) {
+            // Nicht beim Schließen abgebrochen: Die Datei gehört zur App, liest sich schnell und bleibt ohnehin im Speicher.
+            lucideRead = viewModelScope.launch {
+                lucide.value = withContext(Dispatchers.IO) { LucideIcons.catalog(getApplication()) }
+            }
+        }
         if (pack == null) return
         packDrawablesRead = viewModelScope.launch {
             // Schließen bricht das Lesen ab (auch mitten in der Datei); was dann noch ankommt, zählt nicht.
@@ -1818,22 +1835,25 @@ enum class Notice {
 }
 
 /**
- * Inhalt der Symbol-Auswahl eines Bereichs (Schritt 14).
+ * Inhalt der Symbol-Auswahl eines Bereichs (Schritt 14) oder einer App (Schritt 20).
  *
  * @property pack Paket des Icon-Packs, aus dem [drawables] stammen; `null` ohne Pack
  * @property packOffered die Auswahl bietet Zeichnungen des Packs an (Pack geladen, Liste nicht leer oder noch nicht gelesen)
  * @property drawables Zeichnungen des Packs, gefiltert; `null`, solange sie gelesen werden
+ * @property lucide Lucide-Symbole (Schritt 22), gefiltert; `null`, solange die Datei gelesen wird
  * @property apps Apps (ohne versteckte), alphabetisch oder nach Güte der Suche
  */
 data class IconChoices(
     val pack: String?,
     val packOffered: Boolean,
     val drawables: List<String>?,
+    val lucide: List<LucideSymbol>?,
     val apps: List<InstalledApp>,
 ) {
     companion object {
         /** Auswahl zu: nichts. */
-        val CLOSED = IconChoices(pack = null, packOffered = false, drawables = emptyList(), apps = emptyList())
+        val CLOSED =
+            IconChoices(pack = null, packOffered = false, drawables = emptyList(), lucide = emptyList(), apps = emptyList())
     }
 }
 

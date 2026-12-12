@@ -25,12 +25,14 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Zahl in den Einstellungen | Name 16 sp links; rechts „−“ und „+“ (20 sp) in runden Knöpfen 48 × 48, dazwischen der Wert (16 sp, Ziffern gleich breit, 32 breit, mittig), 8 zum Rand; Knopf an der Grenze `#6F6F6F` |
 | Bereich in den Einstellungen | Zeile fest 56 hoch, 20 Einzug; Kachel wie in der Kopfzeile von 1b (34 × 34, Symbol 20 oder Kürzel), 12 Abstand, Name 16 sp (bei „Geschäftlich“ darunter „Arbeitsprofil“ 13 sp gedämpft); rechts der Griff: drei Linien 18 × 12 (1.6 dick, gedämpft) in einer Fläche 48 × 48, 8 zum Rand |
 | Gezogener Bereich | liegt über den anderen, folgt dem Finger; Fläche Weiß 16 %, Ecken 14, 8 seitlich (wie der gewählte Knopf der Leiste) |
-| Symbol-Auswahl | wie die Einstellungen (Abdunklung, Titel 20 sp „Symbol für „Name““, für Bereich oder App); Reiter „Whicons“ und „Apps“ je halbe Breite, 40 hoch, 16 seitlich, 8 Abstand, Ecken 14, gewählt Weiß 16 % mit Text weiß und fett (14 sp), sonst gedämpft; Suchfeld wie im App-Menü (16 seitlich, 12 oben und unten); Raster mit Zellen ab 72 breit, 12 seitlich, 4 zwischen den Zeilen: Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile), 8 innen oben und unten; das aktuelle Symbol Weiß 16 %, Ecken 14 |
+| Symbol-Auswahl | wie die Einstellungen (Abdunklung, Titel 20 sp „Symbol für „Name““, für Bereich oder App); Reiter „Whicons“, „Lucide“ und „Apps“ je ein Drittel der Breite (ohne Pack „Lucide“ und „Apps“ je halbe), 40 hoch, 16 seitlich, 8 Abstand, Ecken 14, gewählt Weiß 16 % mit Text weiß und fett (14 sp), sonst gedämpft; Suchfeld wie im App-Menü (16 seitlich, 12 oben und unten); Raster mit Zellen ab 72 breit, 12 seitlich, 4 zwischen den Zeilen: Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile), 8 innen oben und unten; das aktuelle Symbol Weiß 16 %, Ecken 14 |
 | Hinweis unter „Unschärfe“ | „Für das Hintergrundbild am Gerät gerade nicht verfügbar“ direkt unter der Zeile: 13 sp gedämpft, 20 seitlich, 8 unten; nur solange das Gerät keine Unschärfe zwischen Fenstern zeigt (ausgeschaltet oder nicht unterstützt; die Startseite wird dann weiter verwischt) |
 | „Standard“ (Unschärfe und Abdunklung) | Zeile wie „Kalender freigeben“ (16 sp, mindestens 56 hoch); beim Standard ohne Wirkung und `#6F6F6F` |
 | Gesten in den Einstellungen | Schalter wie „Wie in der Kalender-App“ (16 sp, Haken „✓“, mindestens 56 hoch), lange Namen bis zwei Zeilen; „Bedienungshilfe“ 16 sp, darunter „Zum Sperren nötig, liest keine Inhalte“ 13 sp gedämpft, rechts „an“ bzw. „aus“ 16 sp (12 Abstand), 8 oben und unten |
 | Hinweis „Bedienungshilfe für Gesten einschalten“ | Dialog wie „„Spiele“ löschen?“ (Fläche wie das Blatt, Ecken 24); Text je Geste, Knöpfe „Abbrechen“ und „Zur Einstellung“ |
 | Sicherung in den Einstellungen | Abschnitt „Sicherung“ am Ende der Seite; „Sichern …“ und „Wiederherstellen …“ als Zeilen wie „Kalender freigeben“ (16 sp, mindestens 56 hoch) |
+| Lizenzen in den Einstellungen | Abschnitt „Lizenzen“ ganz am Ende, nach „Sicherung“; „Lucide-Symbole“ als Zeile wie „Sichern …“; Dialog wie „Einrichtung wiederherstellen?“ (Fläche wie das Blatt, Ecken 24) mit dem Lizenztext 13 sp, der scrollt, Knopf „OK“ |
+| Lucide-Symbol | weißer Strich wie die Lucide-Vorgabe (24er Raster, Strichbreite 2 im Raster, runde Enden und Ecken), auf die Größe des Platzes skaliert wie jedes Symbol (Bereich: Kachel 20, Leiste 24; App: 28 bis 44 im Dock; Raster der Auswahl 40); ohne Kachel-Hintergrund, nicht eingefärbt |
 | Dialog „Einrichtung wiederherstellen?“ | wie „„Spiele“ löschen?“ (Fläche wie das Blatt, Ecken 24); Text in Absätzen mit 8 Abstand, scrollt bei großer Schrift; Knöpfe „Abbrechen“ und „Wiederherstellen“. Fehler im selben Dialog: Titel „Sichern nicht möglich“ bzw. „Wiederherstellen nicht möglich“, Grund, Knopf „OK“ |
 | Status- und Navigationsleiste | durchsichtig, helle Symbole |
 
@@ -215,9 +217,13 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   steht. „Geschäftlich“ steht nur mit Arbeitsprofil in den Einstellungen; umbenannt trägt die Zeile darunter
   „Arbeitsprofil“, damit klar bleibt, was er ist.
 - **Symbol-Auswahl** (Schritt 14, seit Schritt 20 auch für Apps): Reiter statt einer gemeinsamen Liste, weil das Pack
-  einige tausend Zeichnungen hat; ohne Pack nur „Apps“ ohne Reiter. Die Namen der Zeichnungen stehen lesbar unter dem Symbol („google maps“), damit die
-  Suche nachvollziehbar ist. Eine Zeichnung, die sich nicht zeichnen lässt, bleibt im Raster leer (ohne Kürzel). Ein
-  Suchfeld für beide Reiter; kein Treffer: „Kein Symbol gefunden“.
+  einige tausend Zeichnungen hat; ohne Pack fehlt „Whicons“. Seit Schritt 22 (Wunsch vom 12.12.2026) gibt es dazwischen
+  den Reiter „Lucide“ mit rund 2.200 allgemeinen Strich-Symbolen für Bereiche wie „Shopping“, „ÖPNV“ oder „Travel“,
+  die Whicons nicht hat. Die Auswahl beginnt beim Reiter des aktuellen Symbols, sonst beim ersten (Whicons, ohne Pack
+  Lucide), für Bereiche und Apps gleich. Die Namen der Zeichnungen stehen lesbar unter dem Symbol („google maps“,
+  „train front“), damit die Suche nachvollziehbar ist. Eine Zeichnung, die sich nicht zeichnen lässt, bleibt im Raster
+  leer (ohne Kürzel). Ein Suchfeld für alle Reiter; Lucide sucht in Namen und Suchbegriffen, die nur englisch sind, der
+  Hinweis im Feld lautet dort „Suche auf Englisch, z. B. train“; kein Treffer: „Kein Symbol gefunden“.
 - **Ordner** (Schritt 18, wie in Nova): Das Symbol eines Ordners ist überall gleich (Layouts, Startseite): Kachel in der
   Größe eines App-Symbols, Weiß 16 % (`AtriumColors.FolderTile`), Ecken 30 % der Kante, darauf die Symbole der ersten
   vier Apps im Raster 2×2 (je 34 % der Kante, 8 % Abstand, oben links beginnend; pausierte 40 % deckend, freie Felder

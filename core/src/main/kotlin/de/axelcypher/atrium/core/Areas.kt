@@ -40,12 +40,30 @@ public sealed interface AreaIcon {
 
     /** Symbol der App [app], so wie Atrium es im App-Menü zeichnet (Whicons, sonst weiß). */
     public data class App(val app: AppKey) : AreaIcon
+
+    /**
+     * Strich-Symbol [name] aus Lucide (Schritt 22, [LucideCatalog]), z. B. „train-front“: Kleinbuchstaben und Ziffern,
+     * Wörter durch `-` getrennt. Ob es den Namen gibt, zeigt erst das Zeichnen; ein unbekannter (andere Fassung von Lucide)
+     * gilt dort als kein Symbol, der Verweis bleibt.
+     */
+    public data class Lucide(val name: String) : AreaIcon {
+        init {
+            require(name.length <= MAX_REFERENCE && LUCIDE_NAME.matches(name)) { "Ungültiges Lucide-Symbol: '$name'" }
+        }
+
+        public companion object {
+            /** Verweis aus ungeprüften Werten (Datei); `null`, wenn der Name nicht passt. */
+            public fun of(name: String): Lucide? =
+                name.takeIf { it.length <= MAX_REFERENCE && LUCIDE_NAME.matches(it) }?.let(::Lucide)
+        }
+    }
 }
 
-/** Höchstlänge von Paket- und Zeichnungsnamen eines [AreaIcon.Pack]. */
+/** Höchstlänge von Paket- und Zeichnungsnamen eines [AreaIcon.Pack] und von Namen eines [AreaIcon.Lucide]. */
 private const val MAX_REFERENCE = 255
 private val PACKAGE_NAME = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*")
 private val DRAWABLE_NAME = Regex("[A-Za-z0-9_]+")
+private val LUCIDE_NAME = Regex("[a-z0-9]+(-[a-z0-9]+)*")
 
 /** Warum eine Änderung an [Areas] abgewiesen wurde. */
 public enum class AreaError {
