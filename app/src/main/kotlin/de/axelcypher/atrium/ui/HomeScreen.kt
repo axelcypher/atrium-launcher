@@ -87,28 +87,72 @@ import kotlin.math.roundToInt
 import android.icu.text.DateFormat as IcuDateFormat
 import android.icu.util.TimeZone as IcuTimeZone
 
-/** Knopf und Symbol der Schnellzugriffe (docs/design.md, „Startseite“). */
-private val SHORTCUT_BUTTON = 48.dp
-internal val SHORTCUT_ICON = 32.dp
+/*
+ * Maße der Startseite (Schritt 24, kompakt wie alle Latinum-Apps, docs/design.md, „Startseite“), in der sicheren Fläche:
+ * oben ab der Unterkante der Statusleiste, unten ab der Oberkante der Navigationsleiste.
+ */
 
-/** Knopf und Symbol im Dock; geladen wird in [ICON_BITMAP_SIZE] (AppMenu.kt), nie hochskaliert. */
-internal val DOCK_BUTTON = 60.dp
-internal val DOCK_ICON = 44.dp
+/** Knopf und Symbol der Schnellzugriffe. */
+private val SHORTCUT_BUTTON = 40.dp
+internal val SHORTCUT_ICON = 26.dp
 
-/** Hervorhebung des Platzes unter dem Finger beim Ziehen: wie der gewählte Knopf der Leiste (Ecken 14). */
-private val SLOT_HIGHLIGHT = RoundedCornerShape(14.dp)
+/** Abstand der Schnellzugriffe zueinander, zum linken Rand und nach oben. */
+private val SHORTCUT_GAP = 12.dp
+private val SHORTCUT_START = 20.dp
+private val SHORTCUT_TOP = 22.dp
+
+/** Platz und Symbol im Dock; geladen wird in [ICON_BITMAP_SIZE] (AppMenu.kt), nie hochskaliert. */
+internal val DOCK_BUTTON = 52.dp
+internal val DOCK_ICON = 40.dp
+
+/** Abstand der Reihen im Dock und seitlicher Rand. */
+private val DOCK_ROW_GAP = 12.dp
+private val DOCK_SIDE = 20.dp
+
+/** Abstand des Docks über der Navigationsleiste (im Entwurf 28 vom unteren Rand samt Navigationsleiste). */
+private val DOCK_BOTTOM = 12.dp
+
+/** Hervorhebung eines Platzes (Ziehen, „Platz wählen“): Ecken 12 wie die Bedienelemente. */
+private val SLOT_HIGHLIGHT = RoundedCornerShape(AtriumSize.CornerControl)
+
+/** Hinweis „Platz wählen“: Fläche wie ein Popup (Ecken 16). */
+private val PLACE_HINT_SHAPE = RoundedCornerShape(AtriumSize.CornerCard)
+
+/** Innenabstand des Hinweises „Platz wählen“, Abstand neben dem Symbol und zwischen den Zeilen. */
+private val PLACE_HINT_PADDING_H = 20.dp
+private val PLACE_HINT_PADDING_V = 12.dp
+private val PLACE_HINT_ICON_GAP = 10.dp
+private val PLACE_HINT_LINE_GAP = 4.dp
 
 /** Größte Breite des Hinweises „Platz wählen“ mit einer Verknüpfung (Schritt 17); ein langer Name wird gekürzt. */
 private val PLACE_HINT_WIDTH = 280.dp
 
-/** Schriftgröße der senkrechten Uhrzeit; Spaltenbreite und Zeichenabstand hängen an ihr. */
-private val CLOCK_SIZE = 27.sp
+/** „+“ eines leeren Platzes. */
+private val EMPTY_MARK_SIZE = 18.sp
+
+/** Abstand des Datums zum rechten Rand und nach oben. */
+private val DATE_END = 24.dp
+private val DATE_TOP = 16.dp
+
+/** Schriftgrößen des Datums: Wochentag, Tag als Zahl, Monat. */
+private val DATE_WEEKDAY_SIZE = 18.sp
+private val DATE_DAY_SIZE = 64.sp
+private val DATE_MONTH_SIZE = 16.sp
+
+/** Abstand über und unter dem Tag als Zahl. */
+private val DATE_DAY_ABOVE = 2.dp
+private val DATE_DAY_BELOW = 6.dp
+
+/** Schriftgröße der senkrechten Uhrzeit; Spaltenbreite (26) und Zeichenabstand hängen an ihr. */
+private val CLOCK_SIZE = 20.sp
 private const val CLOCK_COLUMN_WIDTH = 1.3f
 
 /** Abstand der Uhrzeit zum rechten Rand und zum Datum darüber. */
-private val CLOCK_END = 34.dp
-private val CLOCK_TOP = 36.dp
-private const val CLOCK_CHAR_GAP = 0.06f
+private val CLOCK_END = 26.dp
+private val CLOCK_TOP = 27.dp
+
+/** Abstand der Zeichen einer Spalte: Zeilenhöhe 1.12 im Entwurf. */
+private const val CLOCK_CHAR_GAP = 0.12f
 
 /** Schatten der Symbole und des „+“: Weichzeichnung und Versatz nach unten. */
 private val ICON_SHADOW_BLUR = 2.dp
@@ -117,12 +161,12 @@ private val SHADOW_OFFSET = 1.dp
 /** Schatten des Texts: Weichzeichnung. */
 private val TEXT_SHADOW_BLUR = 3.dp
 
-/** Seitlicher Abstand der Kalender-Listen (docs/design.md, „Startseite“). */
-private val AGENDA_SIDE = 26.dp
+/** Seitlicher Abstand der Kalender-Listen. */
+private val AGENDA_SIDE = 22.dp
 
 /** Mindestabstand der Listen unter Schnellzugriffen und Datum, über dem Dock und zu den Spalten der Uhrzeit. */
 private val AGENDA_TOP_GAP = 16.dp
-private val AGENDA_DOCK_GAP = 16.dp
+private val AGENDA_DOCK_GAP = 14.dp
 private val AGENDA_CLOCK_GAP = 8.dp
 
 /** Datum und Uhrzeit in der japanischen Systemschrift: Sprache des Texts Japanisch. */
@@ -189,8 +233,8 @@ fun HomeScreen(
             contents = listOf(
                 {
                     Column(
-                        Modifier.padding(start = 22.dp, top = 26.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        Modifier.padding(start = SHORTCUT_START, top = SHORTCUT_TOP),
+                        verticalArrangement = Arrangement.spacedBy(SHORTCUT_GAP),
                     ) {
                         repeat(HomeSlot.Group.SHORTCUT.size) {
                             slotButton(HomeSlot.shortcut(it), SHORTCUT_BUTTON, SHORTCUT_ICON)
@@ -202,8 +246,8 @@ fun HomeScreen(
                 { HomeAgenda(agenda, calendarAllowed, use24Hour, actions, openApps) },
                 {
                     Column(
-                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        Modifier.fillMaxWidth().padding(start = DOCK_SIDE, end = DOCK_SIDE, bottom = DOCK_BOTTOM),
+                        verticalArrangement = Arrangement.spacedBy(DOCK_ROW_GAP),
                     ) {
                         (0 until HomeSlot.Group.DOCK.size).chunked(HomeSlot.DOCK_COLUMNS).forEach { row ->
                             Row(Modifier.fillMaxWidth()) {
@@ -228,18 +272,24 @@ fun HomeScreen(
 }
 
 /**
- * Hinweis „Platz wählen“, solange die Startseite einen Platz für [placing] wählen lässt: Fläche wie das Blatt, Ecken 14,
- * 15 sp. Bei einer Verknüpfung (Schritt 17, oft aus einer anderen App) steht darüber, was abgelegt wird: ihr Symbol (24)
- * und ihr Name in einer Zeile, darunter „Platz wählen“ in 13 sp. Bedienungshilfen lesen ihn beim Erscheinen vor.
+ * Hinweis „Platz wählen“, solange die Startseite einen Platz für [placing] wählen lässt: Fläche wie ein Popup (Blatt,
+ * Ecken 16), Innenabstand 20/12, 15 sp. Bei einer Verknüpfung (Schritt 17, oft aus einer anderen App) steht darüber, was
+ * abgelegt wird: ihr Symbol (20, Menü-Symbolgröße) und ihr Name in einer Zeile, darunter „Platz wählen“ in 13 sp gedimmt,
+ * beides linksbündig. Bedienungshilfen lesen ihn beim Erscheinen vor.
  */
 @Composable
 private fun PlaceHint(placing: HomeTile, modifier: Modifier) {
     val hint = stringResource(R.string.slot_place_hint)
     val box = modifier
-        .background(AtriumColors.Sheet, SLOT_HIGHLIGHT)
-        .padding(horizontal = 20.dp, vertical = 12.dp)
+        .background(AtriumColors.Sheet, PLACE_HINT_SHAPE)
+        .padding(horizontal = PLACE_HINT_PADDING_H, vertical = PLACE_HINT_PADDING_V)
     if (placing !is HomeTile.Shortcut) {
-        Text(hint, color = AtriumColors.Text, fontSize = 15.sp, modifier = box.semantics { liveRegion = LiveRegionMode.Polite })
+        Text(
+            hint,
+            color = AtriumColors.Text,
+            fontSize = AtriumType.Body,
+            modifier = box.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         return
     }
     val spoken = "${tileLabel(placing)}, $hint"
@@ -248,18 +298,22 @@ private fun PlaceHint(placing: HomeTile, modifier: Modifier) {
             contentDescription = spoken
             liveRegion = LiveRegionMode.Polite
         },
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val icon = placing.shortcut.icon
             if (icon != null) {
-                Image(remember(icon) { icon.asImageBitmap() }, contentDescription = null, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(10.dp))
+                Image(
+                    remember(icon) { icon.asImageBitmap() },
+                    contentDescription = null,
+                    modifier = Modifier.size(AtriumSize.IconMenu),
+                )
+                Spacer(Modifier.width(PLACE_HINT_ICON_GAP))
             }
-            Text(placing.label, color = AtriumColors.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(placing.label, color = AtriumColors.Text, fontSize = AtriumType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.size(4.dp))
-        Text(hint, color = AtriumColors.TextDim, fontSize = 13.sp)
+        Spacer(Modifier.size(PLACE_HINT_LINE_GAP))
+        Text(hint, color = AtriumColors.TextDim, fontSize = AtriumType.Secondary)
     }
 }
 
@@ -320,25 +374,25 @@ private fun DateBlock(
 ) {
     Column(
         Modifier
-            .padding(top = 20.dp, end = 28.dp)
+            .padding(top = DATE_TOP, end = DATE_END)
             .clearAndSetSemantics {
                 contentDescription = spoken
                 customActions = listOf(openClock, openApps)
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(time.weekday, style = style.copy(fontSize = 24.sp, fontWeight = FontWeight.Medium))
+        Text(time.weekday, style = style.copy(fontSize = DATE_WEEKDAY_SIZE, fontWeight = FontWeight.Medium))
         Text(
             time.day.toString(),
             style = style.copy(
-                fontSize = 88.sp,
+                fontSize = DATE_DAY_SIZE,
                 fontWeight = FontWeight.Bold,
-                lineHeight = 88.sp,
+                lineHeight = DATE_DAY_SIZE,
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
             ),
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+            modifier = Modifier.padding(top = DATE_DAY_ABOVE, bottom = DATE_DAY_BELOW),
         )
-        Text(time.month, style = style.copy(fontSize = 21.sp, fontWeight = FontWeight.Medium))
+        Text(time.month, style = style.copy(fontSize = DATE_MONTH_SIZE, fontWeight = FontWeight.Medium))
     }
 }
 
@@ -369,7 +423,7 @@ private fun Clock(time: HiraganaTime, style: TextStyle, actions: LauncherActions
 
 /**
  * Eine senkrechte Spalte der Uhrzeit: ein Zeichen je Zeile, mittig in der Spalte (Breite 1.3 × Schriftgröße,
- * Zeichenabstand 6 % der Schriftgröße). Kleine Kana (っ, ゅ, ょ) stehen wie alle anderen mittig, nicht versetzt. Die
+ * Zeichenabstand 12 % der Schriftgröße). Kleine Kana (っ, ゅ, ょ) stehen wie alle anderen mittig, nicht versetzt. Die
  * Hiragana liegen alle im Basisbereich von Unicode, ein `Char` ist also ein Zeichen (Test in `core`).
  */
 @Composable
@@ -721,12 +775,18 @@ private fun ShadowedIcon(image: ImageBitmap, size: Dp) {
     }
 }
 
-/** „+“ eines leeren Platzes: 20 groß, dünn, Weiß 35 %, mit Schatten wie die Symbole. */
+/** „+“ eines leeren Platzes: 18 groß, dünn, Weiß 35 %, mit Schatten wie die Symbole. */
 @Composable
 private fun EmptyMark() {
     Box(contentAlignment = Alignment.Center) {
-        Text("+", color = AtriumColors.HomeIconShadow, fontSize = 20.sp, fontWeight = FontWeight.Light, modifier = Modifier.shadowCopy())
-        Text("+", color = AtriumColors.EmptySlot, fontSize = 20.sp, fontWeight = FontWeight.Light)
+        Text(
+            "+",
+            color = AtriumColors.HomeIconShadow,
+            fontSize = EMPTY_MARK_SIZE,
+            fontWeight = FontWeight.Light,
+            modifier = Modifier.shadowCopy(),
+        )
+        Text("+", color = AtriumColors.EmptySlot, fontSize = EMPTY_MARK_SIZE, fontWeight = FontWeight.Light)
     }
 }
 

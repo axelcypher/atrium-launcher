@@ -1,6 +1,7 @@
 package de.axelcypher.atrium.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -45,12 +44,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.IconChoices
 import de.axelcypher.atrium.IconPickerTarget
 import de.axelcypher.atrium.R
@@ -60,13 +57,14 @@ import de.axelcypher.atrium.core.LucideCatalog
 import de.axelcypher.atrium.icons.IconSource
 
 /**
- * Symbol-Auswahl eines Bereichs (Schritt 14) oder einer App (Schritt 20, [target], docs/architecture.md, „Symbole“), im
- * Stil der Einstellungsseite: Titel „Symbol für „Name““, darunter die Reiter „Whicons“ (die Zeichnungen, die das Pack
- * anbietet; ohne Pack fehlt der Reiter), „Lucide“ (die mitgelieferten Strich-Symbole, Schritt 22) und „Apps“ (die Symbole
- * der Apps, ohne versteckte). Darunter das Suchfeld (Name der Zeichnung, Name und Suchbegriffe des Lucide-Symbols, auf
- * Englisch, bzw. Name der App) und das Raster; für eine App steht ohne Suche in jedem Reiter zuerst „Originalsymbol“.
- * Tippen wählt das Symbol und schließt die Auswahl; gespeichert wird nur ein Verweis. Das gewählte ist hell hinterlegt
- * ([IconPickerTarget.isCurrent]; ohne eigenes Symbol einer App auch ihre eigene Zelle unter „Apps“).
+ * Symbol-Auswahl eines Bereichs (Schritt 14) oder einer App (Schritt 20, [target], docs/architecture.md, „Symbole“), als
+ * Seite (Schleier [pageVeil], Titel [PageTitle]): Titel „Symbol für „Name““, darunter die Reiter ([AtriumTabs])
+ * „Whicons“ (die Zeichnungen, die das Pack anbietet; ohne Pack fehlt der Reiter), „Lucide“ (die mitgelieferten
+ * Strich-Symbole, Schritt 22) und „Apps“ (die Symbole der Apps, ohne versteckte). Darunter das Suchfeld (Name der
+ * Zeichnung, Name und Suchbegriffe des Lucide-Symbols, auf Englisch, bzw. Name der App) und das Raster (Symbol 44,
+ * Name 11); für eine App steht ohne Suche in jedem Reiter zuerst „Originalsymbol“. Tippen wählt das Symbol und schließt
+ * die Auswahl; gespeichert wird nur ein Verweis. Das gewählte ist hell hinterlegt ([IconPickerTarget.isCurrent]; ohne
+ * eigenes Symbol einer App auch ihre eigene Zelle unter „Apps“).
  * Schließen ohne Änderung: Zurück, Home-Taste oder am Rasteranfang nach unten ziehen.
  */
 @Composable
@@ -92,42 +90,24 @@ fun IconPicker(
     Column(
         modifier
             .fillMaxSize()
-            // Deckend: Die Auswahl liegt über App-Menü oder Einstellungsseite, die sonst durchscheinen.
-            .background(AtriumColors.Sheet.copy(alpha = 1f))
+            // App-Menü, Einstellungsseite und Ordner darunter blendet LauncherScreen aus, solange die Auswahl offen ist.
+            .background(pageVeil())
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Text(
-            stringResource(R.string.icon_picker_title, target?.name.orEmpty()),
-            color = AtriumColors.Text,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .semantics { heading() },
-        )
+        PageTitle(stringResource(R.string.icon_picker_title, target?.name.orEmpty()), Modifier.semantics { heading() })
         // Gerade geöffnet, der Inhalt rechnet noch: erst nur der Titel, damit die Reiter nicht nachträglich auftauchen.
         if (choices == IconChoices.CLOSED) return@Column
-        Row(
-            Modifier
+        // Reiter in der Reihenfolge Whicons (nur mit Pack), Lucide, Apps.
+        val tabs = listOfNotNull(IconTab.PACK.takeIf { choices.packOffered }, IconTab.LUCIDE, IconTab.APPS)
+        AtriumTabs(
+            options = tabs.map { stringResource(it.label) },
+            selected = tabs.indexOf(tab),
+            onSelect = { chosenTab = tabs[it] },
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = AtriumSize.PageMargin)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (choices.packOffered) {
-                SourceTab(stringResource(R.string.icon_source_pack), selected = tab == IconTab.PACK, Modifier.weight(1f)) {
-                    chosenTab = IconTab.PACK
-                }
-            }
-            SourceTab(stringResource(R.string.icon_source_lucide), selected = tab == IconTab.LUCIDE, Modifier.weight(1f)) {
-                chosenTab = IconTab.LUCIDE
-            }
-            SourceTab(stringResource(R.string.icon_source_apps), selected = tab == IconTab.APPS, Modifier.weight(1f)) {
-                chosenTab = IconTab.APPS
-            }
-        }
+        )
         TextInput(
             value = query,
             onValueChange = actions::setIconQuery,
@@ -136,7 +116,7 @@ fun IconPicker(
             imeAction = ImeAction.Done,
             onImeAction = {},
             clearable = true,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = AtriumSize.PageMargin, vertical = 12.dp),
         )
         val drawables = choices.drawables
         val pack = choices.pack
@@ -146,19 +126,14 @@ fun IconPicker(
             IconTab.LUCIDE -> lucide?.isEmpty() == true
             IconTab.APPS -> choices.apps.isEmpty()
         }
-        if (empty && query.isNotBlank()) {
-            Text(
-                stringResource(R.string.icon_none),
-                color = AtriumColors.TextDim,
-                fontSize = 15.sp,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-            )
-        }
+        if (empty && query.isNotBlank()) PageEmptyText(stringResource(R.string.icon_none))
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(72.dp),
+            // Fünf Spalten auf einem üblichen Telefon (Mockup), mit 4 Abstand.
+            columns = GridCells.Adaptive(68.dp),
             modifier = Modifier.fillMaxSize().nestedScroll(pullToClose),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             // Nur bei einer App: ihr normales Symbol als erste Wahl, ohne Suche in jedem Reiter.
             val original = target?.original
@@ -199,10 +174,10 @@ fun IconPicker(
 }
 
 /** Quelle der Symbole, je ein Reiter (Schritt 22: drei statt zwei). */
-private enum class IconTab {
-    PACK,
-    LUCIDE,
-    APPS,
+private enum class IconTab(@StringRes val label: Int) {
+    PACK(R.string.icon_source_pack),
+    LUCIDE(R.string.icon_source_lucide),
+    APPS(R.string.icon_source_apps),
     ;
 
     companion object {
@@ -218,28 +193,8 @@ private enum class IconTab {
     }
 }
 
-/** Reiter „Whicons“, „Lucide“ oder „Apps“: 40 dp hoch, Ecken 14; gewählt Weiß 16 %, Text weiß und fett, sonst gedämpft. */
-@Composable
-private fun SourceTab(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) AtriumColors.RailSelected else Color.Transparent)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text,
-            color = if (selected) AtriumColors.Text else AtriumColors.TextDim,
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        )
-    }
-}
-
 /**
- * Ein Symbol im Raster: 40 dp über dem Namen (10.5 sp, eine Zeile), Ecken 14; das gewählte hell hinterlegt. Für
+ * Ein Symbol im Raster: 44 über dem Namen (11, eine Zeile); das gewählte Weiß 16 % hinterlegt, Ecken 12. Für
  * Bedienungshilfen ein Knopf „Wählen“ mit dem Namen (der Zeichnung bzw. der App) und dem Zustand „gewählt“.
  */
 @Composable
@@ -249,8 +204,8 @@ private fun IconCell(label: String, selected: Boolean, onClick: () -> Unit, imag
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) AtriumColors.RailSelected else Color.Transparent)
+            .clip(RoundedCornerShape(AtriumSize.CornerControl))
+            .background(if (selected) AtriumColors.Selected else Color.Transparent)
             .clickable(onClickLabel = chooseLabel, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 contentDescription = label
@@ -259,12 +214,12 @@ private fun IconCell(label: String, selected: Boolean, onClick: () -> Unit, imag
             .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(ICON_SIZE).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { image() }
+        Box(Modifier.size(AtriumSize.GridIcon).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { image() }
         Spacer(Modifier.height(6.dp))
         Text(
             label,
             color = AtriumColors.GridLabel,
-            fontSize = 10.5.sp,
+            fontSize = AtriumType.GridLabel,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -280,7 +235,7 @@ private fun CellImage(look: IconLook) {
         Image(
             remember(look.bitmap) { look.bitmap.asImageBitmap() },
             contentDescription = null,
-            modifier = Modifier.size(ICON_SIZE),
+            modifier = Modifier.size(AtriumSize.GridIcon),
         )
     }
 }

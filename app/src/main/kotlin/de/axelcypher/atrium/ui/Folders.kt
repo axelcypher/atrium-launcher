@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -66,7 +64,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.HomeTile
 import de.axelcypher.atrium.apps.InstalledApp
@@ -154,15 +151,17 @@ internal fun folderDescription(name: String, count: Int): String =
 /** Einträge im Menü eines Ordners (langes Drücken, im App-Menü und auf der Startseite): „Umbenennen …“, „Auflösen“. */
 @Composable
 internal fun FolderMenuItems(id: String, actions: LauncherActions, dismiss: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.folder_rename)) },
+    AtriumMenuItem(
+        text = stringResource(R.string.folder_rename),
+        icon = R.drawable.lu_pencil,
         onClick = {
             dismiss()
             actions.openFolderRename(id)
         },
     )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.folder_dissolve)) },
+    AtriumMenuItem(
+        text = stringResource(R.string.folder_dissolve),
+        icon = R.drawable.lu_folder_open,
         onClick = {
             dismiss()
             actions.dissolveFolder(id)
@@ -206,7 +205,7 @@ private fun FolderTarget(
         ) {
             Box(Modifier.clearAndSetSemantics {}) { content() }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        AtriumMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             FolderMenuItems(item.folder.id, actions) { expanded = false }
         }
     }
@@ -229,7 +228,7 @@ internal fun FolderTile(
             Text(
                 item.folder.name,
                 color = AtriumColors.GridLabel,
-                fontSize = 10.5.sp,
+                fontSize = AtriumType.GridLabel,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -240,7 +239,7 @@ internal fun FolderTile(
 }
 
 /**
- * Ein Ordner als Zeile (A–Z 40 dp, Leiste 44 dp), wie eine App-Zeile: Symbol ([FolderIcon]), Name und rechts außen
+ * Ein Ordner als Zeile (A–Z 32 dp, Leiste 48 dp), wie eine App-Zeile: Symbol ([FolderIcon]), Name und rechts außen
  * [trailing] (der Bereich in A–Z).
  */
 @Composable
@@ -256,11 +255,11 @@ internal fun FolderRow(
     val dot = item.apps.any { dots.hasDot(it.entry.key) }
     FolderTarget(item, dot, actions, Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().height(height).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(height).padding(horizontal = AtriumSize.PageMargin),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FolderIcon(item.apps, icons, SMALL_ICON_SIZE, dot)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(ROW_ICON_GAP))
             Text(
                 item.folder.name,
                 color = AtriumColors.Text,
@@ -273,7 +272,7 @@ internal fun FolderRow(
                 Text(
                     it,
                     color = AtriumColors.TextDim,
-                    fontSize = 11.sp,
+                    fontSize = AtriumType.GridLabel,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 8.dp).widthIn(max = 120.dp),
@@ -332,10 +331,11 @@ internal fun FolderChoiceItems(
 ) {
     val currentLabel = stringResource(R.string.folder_current)
     choice.folders.forEach { folder ->
-        DropdownMenuItem(
-            text = { Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            trailingIcon = if (folder.id == choice.current) {
-                { Text("✓", modifier = Modifier.semantics { contentDescription = currentLabel }) }
+        AtriumMenuItem(
+            text = folder.name,
+            leading = { MenuIconSpace() },
+            trailing = if (folder.id == choice.current) {
+                { CurrentCheck(currentLabel) }
             } else {
                 null
             },
@@ -346,8 +346,10 @@ internal fun FolderChoiceItems(
         )
     }
     if (choice.canCreate) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.folder_new)) },
+        if (choice.folders.isNotEmpty()) MenuDivider()
+        AtriumMenuItem(
+            text = stringResource(R.string.folder_new),
+            icon = R.drawable.lu_folder_plus,
             onClick = {
                 dismiss()
                 actions.openNewFolder(app, slot)
@@ -447,7 +449,7 @@ internal class FolderDrag {
 }
 
 /**
- * Ein offener Ordner (Schritt 18, docs/design.md): Fläche über dem Inhalt (`AtriumColors.Sheet`, Ecken 24 dp) mittig
+ * Ein offener Ordner (Schritt 18, docs/design.md): Fläche über dem Inhalt (`AtriumColors.Sheet`, Ecken 20 dp) mittig
  * auf abgedunkeltem Grund, oben sein Name, darunter seine Apps im Raster mit vier Spalten (scrollt bei vielen). Tippen
  * daneben schließt ihn. In einer Zelle startet Tippen die App, langes Drücken öffnet ihr Popup (mit „Aus Ordner
  * entfernen“), Ziehen danach schließt das Popup: Loslassen über einer anderen App ordnet um ([LauncherActions.moveInFolder]);
@@ -483,7 +485,7 @@ internal fun FolderSheet(
                 .widthIn(max = 440.dp)
                 .fillMaxWidth()
                 .onGloballyPositioned { drag.placeSheet(it) }
-                .background(AtriumColors.Sheet, RoundedCornerShape(24.dp))
+                .background(AtriumColors.Sheet, RoundedCornerShape(AtriumSize.CornerSheet))
                 // Tippen auf die Fläche selbst schließt nicht.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(top = 18.dp, bottom = 12.dp),
@@ -491,7 +493,7 @@ internal fun FolderSheet(
             Text(
                 view.folder.name,
                 color = AtriumColors.Text,
-                fontSize = 18.sp,
+                fontSize = AtriumType.PageTitle,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -543,7 +545,9 @@ private fun FolderCell(
                 position.coordinates = it
                 drag.placeCell(app, it)
             }
-            .then(if (highlighted) Modifier.background(AtriumColors.RailSelected, RoundedCornerShape(14.dp)) else Modifier)
+            .then(
+                if (highlighted) Modifier.background(AtriumColors.Selected, RoundedCornerShape(AtriumSize.CornerControl)) else Modifier,
+            )
             .clickable { actions.launch(app, position.screenBounds()) }
             .folderHold(app, view, drag, hold, position, haptics, actions)
             .semantics {
@@ -557,7 +561,7 @@ private fun FolderCell(
             },
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(vertical = 6.dp).clearAndSetSemantics {}.alpha(if (lifted) 0f else 1f),
+            Modifier.fillMaxWidth().padding(vertical = 4.dp).clearAndSetSemantics {}.alpha(if (lifted) 0f else 1f),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             AppIcon(app, icons, ICON_SIZE, dot)
@@ -565,7 +569,7 @@ private fun FolderCell(
             Text(
                 app.entry.label,
                 color = if (app.paused) AtriumColors.TextDim else AtriumColors.GridLabel,
-                fontSize = 10.5.sp,
+                fontSize = AtriumType.GridLabel,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,

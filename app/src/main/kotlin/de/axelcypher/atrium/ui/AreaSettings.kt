@@ -1,6 +1,5 @@
 package de.axelcypher.atrium.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -9,15 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,9 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -47,7 +43,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.core.Area
@@ -56,8 +51,11 @@ import de.axelcypher.atrium.core.RowDrag
 import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconSource
 
-/** Höhe einer Zeile im Abschnitt „Bereiche“; fest, damit das Ziehen in ganzen Zeilen rechnet (docs/design.md). */
-private val AREA_ROW_HEIGHT = 56.dp
+/**
+ * Höhe einer Zeile im Abschnitt „Bereiche“ (zweizeilige Listenzeile 60, für „Geschäftlich“ mit „Arbeitsprofil“); fest,
+ * damit das Ziehen in ganzen Zeilen rechnet (docs/design.md).
+ */
+private val AREA_ROW_HEIGHT = AtriumSize.ListRowTwoLine
 
 /** Rand oben und unten in der Liste, in dem das Ziehen sie mitscrollt, und wie weit sie dort höchstens je Bild scrollt. */
 private val AUTO_SCROLL_EDGE = 56.dp
@@ -193,11 +191,12 @@ private fun AreaRows(settings: AreaSettings, editor: AreaEditor, actions: Launch
 }
 
 /**
- * Eine Zeile eines Bereichs, 56 dp hoch: Kachel mit Symbol oder Kürzel ([AreaTile]), Name (bei „Geschäftlich“ darunter
- * „Arbeitsprofil“) und rechts der Griff. Gezogen liegt sie über den anderen, um [offset] verschoben und hell hinterlegt.
- * Für Bedienungshilfen ein Knopf „Bereich bearbeiten“ mit den Aktionen [moveUp] und [moveDown] statt des Ziehens; der
- * Griff selbst ist stumm. [onHandle] nimmt die Gesten des Griffs; neu gestartet wird es nur mit einem anderen Bereich oder
- * [handleKey] (Zeilenhöhe), nicht bei jedem neuen Zeichnen während des Ziehens.
+ * Eine Zeile eines Bereichs, 48 hoch: Kachel mit Symbol oder Kürzel ([AreaTile]), Name 15 (bei „Geschäftlich“ darunter
+ * „Arbeitsprofil“ 13 gedimmt) und rechts der Griff (Lucide „grip-horizontal“ 20 gedimmt). Gezogen liegt sie über den
+ * anderen, um [offset] verschoben und hinterlegt (Weiß 16 %, Ecken 12, 8 vom Rand). Für Bedienungshilfen ein Knopf
+ * „Bereich bearbeiten“ mit den Aktionen [moveUp] und [moveDown] statt des Ziehens; der Griff selbst ist stumm.
+ * [onHandle] nimmt die Gesten des Griffs; neu gestartet wird es nur mit einem anderen Bereich oder [handleKey]
+ * (Zeilenhöhe), nicht bei jedem neuen Zeichnen während des Ziehens. Tippen öffnet das Menü des Bereichs ([AtriumMenu]).
  */
 @Composable
 private fun AreaRow(
@@ -230,46 +229,35 @@ private fun AreaRow(
                 .fillMaxWidth()
                 .height(AREA_ROW_HEIGHT)
                 .padding(horizontal = 8.dp)
-                .background(if (dragging) AtriumColors.RailSelected else Color.Transparent, RoundedCornerShape(14.dp))
+                .background(
+                    if (dragging) AtriumColors.Selected else Color.Transparent,
+                    RoundedCornerShape(AtriumSize.CornerControl),
+                )
                 .clickable(onClickLabel = editLabel, role = Role.Button) { menuOpen = true }
                 .semantics { customActions = moves }
-                .padding(start = 12.dp),
+                // Mit dem Rand von 8 außen steht die Kachel wie die übrigen Zeilen 16 vom Rand.
+                .padding(start = AtriumSize.PageMargin - 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AreaTile(area.name, settings.areaIcons[area.id], settings.icons)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(area.name, color = AtriumColors.Text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (area.id == Areas.WORK_ID) {
-                    Text(stringResource(R.string.work_profile), color = AtriumColors.TextDim, fontSize = 13.sp, maxLines = 1)
-                }
+                Text(area.name, color = AtriumColors.Text, fontSize = AtriumType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (area.id == Areas.WORK_ID) RowDetail(stringResource(R.string.work_profile))
             }
             Box(
-                Modifier.size(48.dp).pointerInput(area.id, handleKey, block = onHandle).clearAndSetSemantics {},
+                Modifier
+                    .width(AtriumSize.IconButton)
+                    .fillMaxHeight()
+                    .pointerInput(area.id, handleKey, block = onHandle)
+                    .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center,
             ) {
-                DragHandle()
+                LineIcon(R.drawable.lu_grip_horizontal, AtriumSize.IconMenu, AtriumColors.TextDim)
             }
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        AtriumMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             AreaMenuItems(area, settings.areas, editor, actions, shown = null) { menuOpen = false }
-        }
-    }
-}
-
-/** Griff zum Ziehen: drei waagerechte Linien, 18 × 12, gedämpft. */
-@Composable
-private fun DragHandle() {
-    Canvas(Modifier.size(width = 18.dp, height = 12.dp)) {
-        val stroke = 1.6.dp.toPx()
-        listOf(0.1f, 0.5f, 0.9f).forEach { y ->
-            drawLine(
-                AtriumColors.TextDim,
-                Offset(0f, size.height * y),
-                Offset(size.width, size.height * y),
-                stroke,
-                StrokeCap.Round,
-            )
         }
     }
 }
