@@ -58,6 +58,9 @@
     <string name="music_play">Abspielen</string>
     <string name="music_pause">Pause</string>
     <string name="music_open">Öffnen</string>
+    <string name="update_install">Update auf %1$s installieren</string>
+    <string name="update_retry">Update auf %1$s erneut versuchen</string>
+    <string name="update_allow">Atrium das Installieren erlauben, dann noch einmal tippen</string>
     <plurals name="app_count">
         <item quantity="one">%1$d App</item>
         <item quantity="other">%1$d Apps</item>

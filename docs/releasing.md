@@ -30,6 +30,14 @@ Passwort und Alias als Umgebungsvariablen durch; `build.gradle.kts` baut daraus 
 Release-Signatur. Ohne `ANDROID_KEYSTORE_FILE` bleibt der Release-Build unsigniert, mit
 unvollständigen Variablen bricht er ab. Herkunft der Secrets: [secrets.md](secrets.md).
 
+## Dateinamen und Auto-Update
+
+`app/build.gradle.kts` setzt `base.archivesName` auf `atrium-<X.Y.Z>-<versionCode>`; die signierte Ausgabe heißt damit
+`atrium-<X.Y.Z>-<versionCode>-release.apk` bzw. `.aab` (Debug `-debug.apk`, unsigniert `-release-unsigned.apk`). Das
+Auto-Update nimmt nur die APK mit genau diesem Namen aus dem neuesten Release und vergleicht den Versionscode
+([architecture.md](architecture.md), „Auto-Update“). Nach einem Release prüfen: APK ohne Anhang im Release, Release ist
+keine Vorabversion. Ab dann bieten alle installierten Atrium-Versionen mit Auto-Update (alle nach 0.1.0) es an.
+
 ## Ablauf eines Releases
 
 1. Auf `dev` ist alles gemergt, was ins Release soll, und die CI ist grün.

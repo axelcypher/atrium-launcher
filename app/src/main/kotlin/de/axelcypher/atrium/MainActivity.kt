@@ -20,7 +20,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarSource
@@ -36,6 +39,9 @@ import de.axelcypher.atrium.ui.AtriumTheme
 import de.axelcypher.atrium.ui.LauncherActions
 import de.axelcypher.atrium.ui.LauncherScreen
 import de.axelcypher.atrium.ui.LauncherState
+import de.axelcypher.atrium.update.AtriumUpdates
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /** Einzige Activity: der Startbildschirm (Kategorie HOME). Oberfläche in [LauncherScreen]. */
 class MainActivity : ComponentActivity() {
@@ -145,6 +151,16 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        /**
+         * „Update auf … installieren“ (Schritt 11): fehlt die Freigabe „Unbekannte Apps installieren“, deren Einstellung
+         * mit kurzem Hinweis; verlangt Android eine Bestätigung, deren Dialog; sonst startet die Installation.
+         */
+        override fun installUpdate() {
+            val intent = AtriumUpdates.onUserInstall(this@MainActivity) ?: return
+            if (intent.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES) toast(getString(R.string.update_allow))
+            startSafely(intent)
+        }
+
         override fun openEvent(event: CalendarEvent) {
             // Eigene Aufgabe für die Kalender-App, nicht in der des Startbildschirms.
             val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
@@ -166,6 +182,15 @@ class MainActivity : ComponentActivity() {
         // die BackHandler in LauncherScreen, die Vorrang haben.
         onBackPressedDispatcher.addCallback(this) { model.goHome() }
         val versionLabel = getString(R.string.version_label, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+        // Bestätigungsdialog von Android nach Tippen auf „Update … installieren“: nur öffnen, solange Atrium vorn ist.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AtriumUpdates.launchRequest.filterNotNull().collect { intent ->
+                    AtriumUpdates.consumeLaunch(intent)
+                    startSafely(intent)
+                }
+            }
+        }
         setContent {
             val menu by model.menu.collectAsStateWithLifecycle()
             val areas by model.areas.collectAsStateWithLifecycle()
@@ -189,6 +214,7 @@ class MainActivity : ComponentActivity() {
             val notificationAccess by model.notificationAccess.collectAsStateWithLifecycle()
             val dots by model.dots.collectAsStateWithLifecycle()
             val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
+            val update by AtriumUpdates.status.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
@@ -217,6 +243,7 @@ class MainActivity : ComponentActivity() {
                         notificationAccess = notificationAccess,
                         dots = dots,
                         nowPlaying = nowPlaying,
+                        update = update,
                     ),
                     actions,
                 )
@@ -247,9 +274,12 @@ class MainActivity : ComponentActivity() {
         // liest sie einmal, ohne Zugriff meldet sie „keine Karte“.
         model.refreshNotificationAccess()
         media.start()
+        // Auto-Update (Schritt 11): prüft, wenn fällig; eine bereite APK installiert es erst nach onStop.
+        AtriumUpdates.onStart(this)
     }
 
     override fun onStop() {
+        AtriumUpdates.onStop(this)
         media.stop()
         calendarChanges.stop()
         clock.stop()

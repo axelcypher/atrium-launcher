@@ -5,6 +5,15 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!--
+      Auto-Update (Schritt 11): Internet nur für die Releases von Atrium auf GitHub (api.github.com und die Downloads des
+      Repos), kein anderer Host; Kalender und Benachrichtigungen verlassen das Gerät nie. Installiert wird über
+      PackageInstaller mit der Freigabe „Unbekannte Apps installieren“; ab dem zweiten Selbst-Update ohne Bestätigung.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <!--
       Paket-Sichtbarkeit (ab Android 11): Ein Launcher muss alle startbaren Apps sehen, dazu die
       Icon-Packs im Format von ADW/Nova (dieselben Aktionen wie IconPacks.PACK_ACTIONS).
     -->
@@ -69,5 +78,10 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Ergebnis der Update-Installation (Schritt 11); nur das eigene PendingIntent erreicht ihn. -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
     </application>
 </manifest>
