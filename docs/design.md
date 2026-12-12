@@ -33,7 +33,7 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | 4c Leiste | 76 breit, 6 vom Rand, 8 oben und unten, Knöpfe 72 breit mit 4 Abstand: Kürzel 20 sp über dem Namen 10.5 sp (eine Zeile), 10 innen oben und unten; gewählt Weiß 16 %, Ecken 14, Text weiß und fett, sonst `#A6A6A6` |
 | 4c Linie neben der Leiste | 1 breit, Weiß 10 % |
 | 4c gewählter Bereich | Name 22 sp, halbfett; darunter „N Apps“ 13 sp gedämpft („Arbeitsprofil“ bei „Geschäftlich“); 16 Einzug, 8 oben und unten |
-| 4c Zeile | 44 hoch, 16 Einzug; Symbol 28, Name 15 sp, Hinweis 12 sp (höchstens 120 breit); rechts gespiegelt (Symbol rechts, Name rechtsbündig, Hinweis links) |
+| 4c Zeile | 44 hoch, 16 Einzug; Symbol 28, Name 15 sp, Hinweis 12 sp (höchstens 120 breit); bei „Leiste rechts“ gleich wie links (Symbol links, linksbündig), nur die Leiste steht rechts (Auftraggeber 12.12.2026) |
 | Auswahl im Startmenü | an der Stelle der Einträge: Titel „Layout des App-Menüs“ 13 sp gedämpft, die vier Layouts wie die Einträge (16 sp), das aktive mit Haken; „Schließen“ bleibt darunter |
 
 **Startseite** (Schritt 05, Entwurf A; Maße in dp bzw. sp, in der sicheren Fläche: oben ab der Unterkante der

@@ -5,6 +5,9 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+- App-Menü „Leiste rechts“: Nur die Leiste steht rechts; Überschrift und App-Zeilen sind wie bei „Leiste links“
+  linksbündig mit dem Symbol links (bisher war das ganze Layout gespiegelt).
+
 ## [0.1.0]
 
 Erstes Release (Schritte 01–07).

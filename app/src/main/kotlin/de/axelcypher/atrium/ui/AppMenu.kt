@@ -222,7 +222,7 @@ fun AppMenu(
                     RailLayout(
                         sections = content.sections,
                         selection = railSelection,
-                        mirrored = content.layout == MenuLayout.RAIL_RIGHT,
+                        railOnRight = content.layout == MenuLayout.RAIL_RIGHT,
                         icons = icons,
                         dots = dots,
                         music = music,
@@ -485,8 +485,7 @@ internal fun AppRow(
 /**
  * Eine App-Zeile in allen Größen (Suchtreffer und versteckte Apps 56 dp, A–Z 40 dp, Leiste 44 dp): Symbol, Name,
  * Hinweis „Arbeit“ oder „Klon“ (12 sp, gedämpft) und rechts außen [trailing] (der Bereich in A–Z, 11 sp, gedämpft).
- * [mirrored] stellt das Symbol nach rechts und den Namen rechtsbündig (Leiste rechts). [dot] zeigt den
- * Benachrichtigungspunkt am Symbol.
+ * [dot] zeigt den Benachrichtigungspunkt am Symbol.
  */
 @Composable
 internal fun ListRow(
@@ -498,7 +497,6 @@ internal fun ListRow(
     onLaunch: (InstalledApp, Rect?) -> Unit,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
     trailing: String? = null,
-    mirrored: Boolean = false,
     horizontalPadding: Dp = 20.dp,
     dot: Boolean = false,
 ) {
@@ -524,19 +522,11 @@ internal fun ListRow(
                     modifier = Modifier.padding(start = start, end = end).widthIn(max = TRAILING_MAX_WIDTH),
                 )
             }
-            if (mirrored) {
-                trailing?.let { hint(it, 11.sp, 0.dp, 8.dp) }
-                badge?.let { hint(it, 12.sp, 0.dp, 8.dp) }
-                AppName(app, nameSize, TextAlign.End, Modifier.weight(1f))
-                gap()
-                icon()
-            } else {
-                icon()
-                gap()
-                AppName(app, nameSize, TextAlign.Start, Modifier.weight(1f))
-                badge?.let { hint(it, 12.sp, 8.dp, 0.dp) }
-                trailing?.let { hint(it, 11.sp, 8.dp, 0.dp) }
-            }
+            icon()
+            gap()
+            AppName(app, nameSize, TextAlign.Start, Modifier.weight(1f))
+            badge?.let { hint(it, 12.sp, 8.dp, 0.dp) }
+            trailing?.let { hint(it, 11.sp, 8.dp, 0.dp) }
         }
     }
 }

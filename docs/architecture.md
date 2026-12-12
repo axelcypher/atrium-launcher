@@ -336,7 +336,7 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
 | 1b Akkordeon (`ACCORDION`, `accordion`) | oben | `Sections`: je Bereich eine Kopfzeile, aufgeklappt ein Raster mit 5 Spalten |
 | 1c A–Z (`ALPHABET`, `alphabet`) | oben | `Alphabet`: alle sichtbaren Apps nach Anfangsbuchstaben, Buchstabenleiste rechts |
 | 4c Leiste links (`RAIL_LEFT`, `rail-left`) | unten | `Sections`: Leiste der Bereiche links, daneben die Apps des gewählten |
-| 4c Leiste rechts (`RAIL_RIGHT`, `rail-right`) | unten | wie links, gespiegelt |
+| 4c Leiste rechts (`RAIL_RIGHT`, `rail-right`) | unten | wie links, nur die Leiste steht rechts; Überschrift und Zeilen bleiben linksbündig |
 
 - **Gemeinsam:** Mit Suchtext zeigt jedes Layout dieselbe Trefferliste (`Results`, ohne Überschriften, Enter startet
   den besten Treffer). Starten, langes Drücken („App-Info“, „Bereich …“, „Verstecken“), Pull-to-close, versteckte Apps,
