@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -123,6 +124,7 @@ internal fun NowPlayingCard(info: NowPlaying, onToggle: () -> Unit, onOpen: () -
             Spacer(Modifier.width(12.dp))
             Box(
                 Modifier
+                    .minimumInteractiveComponentSize()
                     .size(BUTTON_SIZE)
                     .clip(CircleShape)
                     .clickable(onClick = onToggle),

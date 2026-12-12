@@ -1,6 +1,6 @@
 # 24 – Design „Latinum Glas“
 
-Status: in Arbeit
+Status: bestanden (7.98)
 Abhängig von: 13, 16–23 (Stand 0.3.0)
 Komplexität: komplex
 
@@ -15,7 +15,7 @@ Latinum-Apps, Weiß als einziger Akzent, Rot nur für Löschen, Deinstallieren u
 - Größen: `/mnt/project-files/designsystem/groessen.md` (Abschnitt Android). Sie stehen als `AtriumSize`/`AtriumType`
   in `ui/Theme.kt`; Farben in `AtriumColors`.
 - Bausteine: `ui/Components.kt` (`AtriumDialog`, `AtriumButton`, `AtriumMenu`, `AtriumMenuItem`, `MenuDivider`,
-  `MenuChevron`, `MenuCheck`, `LineIcon`, `PageTitle`, `SectionHeader`, `AtriumSwitch`, `AtriumSegment`, `pageVeil`).
+  `MenuChevron`, `MenuCheck`, `LineIcon`, `PageTitle`, `SectionHeader`, `AtriumSwitch`, `AtriumTabs`, `pageVeil`).
 - Liniensymbole: `res/drawable/lu_*.xml` (Lucide, erzeugt von `tools/lucide/build_ui_icons.py`; fehlt eins, dort in
   `NAMES` ergänzen und das Skript laufen lassen).
 - App-Symbol A1: `/mnt/project-files/app-icons/` (README.md, `svg/atrium-symbol.svg`, `gen/vd.py`, `gen/shapes.py`).
@@ -36,10 +36,12 @@ Latinum-Apps, Weiß als einziger Akzent, Rot nur für Löschen, Deinstallieren u
   Mockups (Info, Stift, Bild, Ordner, Raster, Auge, Haus, Mülleimer …), Verknüpfungen mit ihrem Symbol 20,
   Untermenü mit „›“, gewählte Option mit Haken, Löschen/Deinstallieren rot. Startmenü als Blatt Ecken 20, Einträge 48/15.
 - Dialoge: alle über `AtriumDialog` (Titel 20/600, Text 15 gedimmt, Knöpfe 40 rechts, Hauptknopf weiß, Abbrechen als
-  Text-Knopf, Löschen/Deinstallieren rot). Eingabefelder 48, Ecken 12, Feldfehler rot.
+  Text-Knopf, Löschen/Deinstallieren rot). Eingabefelder mit Beschriftung mindestens 48 (wachsen mit der Schrift), Ecken 12,
+  Feldfehler rot.
 - Seiten (Einstellungen, Versteckte Apps, App wählen, Symbolauswahl): Hintergrund `pageVeil()`, Titel `PageTitle`,
-  Abschnitte `SectionHeader`, Zeilen 48 (zweizeilig 60), Rand 16, Schalter `AtriumSwitch` (Gesten), Zahlen mit runden
-  Knöpfen 40, Reiter der Symbolauswahl als `AtriumSegment`, Raster der Symbolauswahl 44 mit Namen 11.
+  Abschnitte `SectionHeader`, Zeilen 48 (zweizeilig 60, Bereichszeilen 60), Rand 16, Schalter `AtriumSwitch` (Gesten;
+  „Wie in der Kalender-App“ ist eine Haken-Zeile), Zahlen mit runden Knöpfen 40 (Tippfläche 48), Reiter der
+  Symbolauswahl als `AtriumTabs`, Raster der Symbolauswahl 44 mit Namen 11.
 - Ordner: Blatt Ecken 20, Name 20/600, Raster wie App-Menü.
 - App-Symbol A1 (Giebel mit Raster) als Adaptive Icon mit einfarbiger Ebene, Hintergrund #0C0C0C.
 - `docs/design.md` vollständig auf die neuen Werte; `docs/architecture.md` nur, wo Bausteine/Dateien neu sind.
@@ -53,3 +55,11 @@ Latinum-Apps, Weiß als einziger Akzent, Rot nur für Löschen, Deinstallieren u
 - Verhalten unverändert (alle bestehenden Tests grün), Bedienungshilfen (Rollen, Beschreibungen) bleiben.
 - `./gradlew lint testDebugUnitTest :core:test :app:assembleDebug` grün.
 - `docs/design.md` aktualisiert.
+
+## Nachtrag (Review 24, Versuch 1)
+- Reiter der Symbolauswahl: `AtriumTabs` (einzelne Reiter ohne Rand, 8 Abstand, 32/13, wie Mockup 09) statt
+  `AtriumSegment`; `AtriumSegment` entfällt.
+- „Wie in der Kalender-App“ ist eine Haken-Zeile wie in Mockup 08, kein Schalter.
+- Menü-Einträge 44 als eigener Eintrag ohne Material; das Menü (Material-`DropdownMenu`) hat 8 innen oben und unten.
+- Eingabefelder mit Beschriftung mindestens 48 (wachsen mit der Schrift); einzeilige Suchfelder im Launcher 48 wie in
+  den freigegebenen Mockups. Knöpfe und Symbolknöpfe 40 haben eine Tippfläche von 48.

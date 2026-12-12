@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -68,6 +69,7 @@ internal fun AtriumButton(
     }
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .heightIn(min = AtriumSize.Button)
             .background(fill, shape)
             .border(1.dp, border, shape)
@@ -131,7 +133,7 @@ internal fun DialogText(text: String) {
     Text(text, fontSize = AtriumType.Body, color = AtriumColors.TextDim, lineHeight = AtriumType.BodyLine)
 }
 
-/** Popup-Menü: Fläche #0C0C0C 95 %, Ecken 16, Rand Weiß 10 %, 4 innen oben und unten. */
+/** Popup-Menü: Fläche #0C0C0C 95 %, Ecken 16, Rand Weiß 10 %, 8 innen oben und unten (Vorgabe von Materials DropdownMenu). */
 @Composable
 internal fun AtriumMenu(
     expanded: Boolean,
@@ -190,16 +192,13 @@ internal fun AtriumMenuItem(
         }
         Text(
             text,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f),
             fontSize = AtriumType.Body,
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (trailing != null) {
-            Spacer(Modifier.weight(1f))
-            trailing()
-        }
+        if (trailing != null) trailing()
     }
 }
 
@@ -278,33 +277,6 @@ internal fun AtriumSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
     }
 }
 
-/** Segment (z. B. Reiter der Symbolauswahl): 32 hoch, Schrift 13, Rand Weiß 16 %, Ecken 12; gewählt Weiß 16 %. */
-@Composable
-internal fun AtriumSegment(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(AtriumSize.CornerControl)
-    Row(modifier.border(1.dp, AtriumColors.TileBorder, shape).padding(1.dp)) {
-        options.forEachIndexed { index, label ->
-            val on = index == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(AtriumSize.Segment - 2.dp)
-                    .background(if (on) AtriumColors.Selected else Color.Transparent, RoundedCornerShape(11.dp))
-                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) }),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    fontSize = AtriumType.Small13,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) AtriumColors.Text else AtriumColors.TextDim,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
 /** Reiter (Symbolauswahl): einzeln mit 8 Abstand, 32 hoch, Schrift 13, Ecken 12, ohne Rand; gewählt Weiß 16 %. */
 @Composable
 internal fun AtriumTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -330,14 +302,6 @@ internal fun AtriumTabs(options: List<String>, selected: Int, onSelect: (Int) ->
         }
     }
 }
-
-/** Abstandhalter in der Höhe der Statusleiste der Mockups (Seiten ohne App-Leiste). */
-@Composable
-internal fun ColumnScope.Gap(height: androidx.compose.ui.unit.Dp) = Spacer(Modifier.height(height))
-
-/** Mindestgröße einer Listenzeile (48) für eigene Zeilen. */
-internal fun Modifier.listRow(): Modifier = defaultMinSize(minHeight = AtriumSize.ListRow)
-    .padding(horizontal = AtriumSize.PageMargin)
 
 /**
  * Hintergrund der Seiten (Einstellungen, Versteckte Apps, App wählen, Symbolauswahl): dichter Schleier

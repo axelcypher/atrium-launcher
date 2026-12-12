@@ -22,7 +22,7 @@ object AtriumColors {
     val TextFaint = Color(0xFF6F6F6F)
     /** Schrift auf weißen Flächen (Hauptknopf, Schalter an). */
     val OnPrimary = Color(0xFF161616)
-    /** Rot nur für Löschen, Deinstallieren und Feldfehler (Tobias 12.12.2026). */
+    /** Rot nur für Löschen, Deinstallieren und Feldfehler (Entscheidung des Auftraggebers vom 12.12.2026). */
     val Danger = Color(0xFFE07A7A)
     val DangerFill = Color(0xFFE07A7A).copy(alpha = 0.12f)
     val DangerBorder = Color(0xFFE07A7A).copy(alpha = 0.30f)

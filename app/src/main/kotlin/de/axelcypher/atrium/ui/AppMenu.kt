@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -408,7 +409,7 @@ private fun TextInputFrame(
     Row(
         modifier
             .fillMaxWidth()
-            .height(AtriumSize.Field)
+            .heightIn(min = AtriumSize.Field)
             .background(AtriumColors.Field, shape)
             .border(1.dp, if (isError) AtriumColors.Danger else AtriumColors.FieldBorder, shape)
             .padding(start = 14.dp, end = 4.dp),
@@ -417,7 +418,7 @@ private fun TextInputFrame(
     ) {
         if (icon != null) LineIcon(icon, AtriumSize.IconMenu, AtriumColors.TextDim)
         if (label) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(vertical = 5.dp)) {
                 Text(hint, color = AtriumColors.TextDim, fontSize = AtriumType.Small, maxLines = 1)
                 field()
             }
@@ -431,6 +432,7 @@ private fun TextInputFrame(
             val clear = stringResource(R.string.search_clear)
             Box(
                 Modifier
+                    .minimumInteractiveComponentSize()
                     .size(AtriumSize.IconButton)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = onClear)

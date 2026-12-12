@@ -7,7 +7,7 @@ Oberfläche mit Jetpack Compose.
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
 | `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `BackdropWay`, `WallpaperHint`, `WallpaperCopyFile` mit `CopyChoice`, `WallpaperCrop` mit `PixelRect` und `PixelSize`, `GaussBlur` (Unschärfe ohne System-Blur), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `LucideCatalog`, `LucideSymbol` (Lucide-Symbole und ihre Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen, Lesen mit dem Speicher zusammenführen), `Handoff` (Übergabe einer Anfrage im Prozess), `HomeDrag`, `AppDrag`, `DropHover`, `HoldTimer` mit `HoldStep` (Haltezeit für „kurz halten“), `PendingMove`, `PendingPlace`, `PendingClear` (Ziehen und Ablegen), `Folders`, `AppFolder`, `MenuItem` (Ordner), `FoldersJson` (Speicherform), `HomeLayout` mit `HomeLayoutEdit` (Übergänge zwischen Plätzen und Ordnern), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `EventUrl` (geprüfte URL eines Termins), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `wallpaper.OwnWallpaper` (in Atrium gewähltes Hintergrundbild und seine Kopie), `settings.GestureStore`, `settings.HomeStore`, `folders.FolderStore`, `folders.FolderView` (offener Ordner und seine Dialoge), `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `icons.LucideIcons` (Lucide-Symbole zeichnen), `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.LicenseDialog` (in `ui/LicenseSection.kt`: „Lizenzen“), `ui.Folders` (Ordner-Symbol, offener Ordner, Menü und Dialoge eines Ordners), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `wallpaper.OwnWallpaper` (in Atrium gewähltes Hintergrundbild und seine Kopie), `settings.GestureStore`, `settings.HomeStore`, `folders.FolderStore`, `folders.FolderView` (offener Ordner und seine Dialoge), `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `icons.LucideIcons` (Lucide-Symbole zeichnen), `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.Theme` (Farben `AtriumColors`, Maße `AtriumSize` und Schriftgrößen `AtriumType`, Schritt 24), `ui.Components` (in `ui/Components.kt`, Schritt 24: gemeinsame Bausteine `AtriumDialog`, `AtriumDialogSurface`, `DialogText`, `AtriumButton`, `AtriumMenu`, `AtriumMenuItem`, `MenuDivider`, `MenuChevron`, `MenuCheck`, `LineIcon`, `PageTitle`, `SectionHeader`, `AtriumSwitch`, `AtriumTabs` und `pageVeil`; alle Dialoge laufen über `AtriumDialog`), `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.LicenseDialog` (in `ui/LicenseSection.kt`: „Lizenzen“), `ui.Folders` (Ordner-Symbol, offener Ordner, Menü und Dialoge eines Ordners), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
 
 ## Startbildschirm
 
@@ -225,7 +225,8 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   Abdunklung, das Popup einer App eine unsichtbare Fläche dahinter, die bei Berührung schließt. Solange eine Ebene oder
   ein Popup offen ist, ist die Startseite für Bedienungshilfen ausgeblendet (`covered`).
 - **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 48 dp, kleiner gezeichnet), ohne Kachel, mit
-  Schatten; im Dock 44 dp (Schritt 12), in den Schnellzugriffen 32 dp; Apps eines pausierten Profils 40 % deckend, ohne
+  Schatten; im Dock 40 dp auf einem Platz von 52 dp, in den Schnellzugriffen 26 dp auf einem Knopf von 40 dp (Schritt 24;
+  vorher Dock 44 dp auf 60 dp, Schnellzugriffe 32 dp); Apps eines pausierten Profils 40 % deckend, ohne
   zeichenbares Symbol das `Monogram`. Eine Verknüpfung (Schritt 17) zeigt ihr weißes Symbol (48 dp geladen) mit
   demselben Schatten, ohne Symbol das Kürzel ihres Namens, keinen Benachrichtigungspunkt; ihr Name steht wie bei den
   Apps nicht auf der Startseite, Bedienungshilfen lesen ihn vor.
@@ -374,8 +375,8 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   Gerätesprache, im Deutschen „Mo.“), Datum `dd/MM` bzw. Uhrzeit `HH:mm` und Titel; ganztägige mit ihrem Anfangsdatum.
 - **Lage** (`homeLayout` in `ui/HomeScreen.kt`, Rechnung in `core.AgendaPlacement`, dort getestet): Schnellzugriffe,
   Datum, Uhrzeit, die Zeilen der Listen und das Dock liegen in einem gemeinsamen `Layout`. Jede Zeile ist ein eigener
-  Knoten. Die Listen sitzen unten: Die letzte Zeile endet 16 dp über dem Dock (Schritt 12; bis dahin begannen sie 456 dp
-  unter der Statusleiste wie im Entwurf, das lag auf dem Handy zu hoch). Reicht der Platz nicht (kleines Gerät, große
+  Knoten. Die Listen sitzen unten: Die letzte Zeile endet 14 dp über dem Dock (Schritt 24, vorher 16 dp;
+  Schritt 12: bis dahin begannen sie 456 dp unter der Statusleiste wie im Entwurf, das lag auf dem Handy zu hoch). Reicht der Platz nicht (kleines Gerät, große
   Schrift), beginnen sie 16 dp unter Schnellzugriffen und Datum, nie höher. Was dann nicht passt, entfällt (wird weder
   gemessen noch gesetzt), von unten her. „Kalender freigeben“ sitzt ebenso unten. Zeilen neben der Uhrzeit (lange
   Uhrzeiten wie よんじゅうきゅうふん reichen weit nach unten) enden 8 dp vor deren Spalten, statt darunter zu laufen.
@@ -921,7 +922,8 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   `ProfileKind.WORK`), je Zeile Kachel mit Symbol oder Kürzel (`ui.AreaTile`), Name (bei „Geschäftlich“ darunter
   „Arbeitsprofil“) und rechts ein Griff. Langes Drücken auf den Griff hebt die Zeile an (Haptik), Ziehen ordnet um: Die
   Zeile folgt dem Finger und tauscht den Platz, sobald sie eine halbe Zeile über die Nachbarin hinaus ist (Zeilen fest
-  56 dp hoch; Rechnung in `RowDrag` in `core`, dort mit `Areas.moveAmong` zusammen getestet). Ragt die gezogene Zeile in
+  60 dp hoch, zweizeilig wie alle Bereichszeilen, Schritt 24; Rechnung in `RowDrag` in `core`, dort mit
+  `Areas.moveAmong` zusammen getestet). Ragt die gezogene Zeile in
   den Rand oben oder unten der Seite (56 dp) und liegen dort noch Zeilen verborgen, scrollt die Seite mit (je Bild bis
   10 dp, je tiefer im Rand desto schneller, `RowDrag.autoScroll`), und die Zeile rückt um das Gescrollte nach. Beim
   Loslassen wird einmal verschoben (`moveArea` mit den Schritten unter den gezeigten Zeilen); die
@@ -1118,7 +1120,7 @@ wählen …“) liegen das Hintergrundbild und die Startseite verwischt und dar�
 Benachrichtigungsfeld, das alles darunter verwischt. Das Startmenü (Blatt) und das Menü eines Platzes bleiben, wie sie
 sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben in docs/design.md. Schritt 21: Wo das Gerät
 keine Unschärfe zwischen Fenstern zeigt (One UI), verwischt Atrium ein in Atrium gewähltes Hintergrundbild selbst; die
-Einstellungsseite liegt seitdem immer auf einer fast deckenden Fläche (unten ab „Weg der Unschärfe“).
+Einstellungsseite liegt seit Schritt 24 unter `ui.pageVeil` (unten „Abdunklung“ und ab „Weg der Unschärfe“).
 
 - **Werte** (`MenuBackdrop` in `core`, dort getestet): Unschärfe 0–64 dp in Schritten von 4 (0 = aus), Deckkraft der
   Fläche 0–90 % in Schritten von 5, Farbe `#383838` (`DIM_RGB`). Standard wie das heruntergezogene Benachrichtigungsfeld
@@ -1130,10 +1132,12 @@ Einstellungsseite liegt seitdem immer auf einer fast deckenden Fläche (unten ab
   44 dp; der Standard 48 dp wäre dort 168 px, 64 dp 224 px), darüber verwischt „+“ nicht stärker. Gekappt wird der volle
   Wert, der Anteil beim Ein- und Ausblenden gilt vom gekappten: Die Unschärfe läuft so über die ganze Animation.
 - **Abdunklung:** `ui.Backdrop` stellt die Farbe als `LocalMenuScrim` bereit (gesetzt in `AtriumTheme` aus dem Wert des
-  ViewModels und dem Weg der Unschärfe, Schritt 21); App-Menü, „Versteckte Apps“ und „App wählen …“ zeichnen sie als
-  ihren Hintergrund und blenden sie mit sich ein und aus. Die Einstellungsseite zeichnet seit Schritt 21 stattdessen
-  `AtriumColors.Sheet` (95 % `#0C0C0C`), unabhängig von beiden Werten, damit sie auf hellen Bildern lesbar bleibt;
-  unter ihr verwischt es wie unter den anderen Ebenen.
+  ViewModels und dem Weg der Unschärfe, Schritt 21); das App-Menü zeichnet sie als
+  seinen Hintergrund und blendet sie mit sich ein und aus. Die Seiten (Einstellungen, „Versteckte Apps“, „App wählen …“,
+  Symbol-Auswahl) zeichnen seit Schritt 24 `ui.pageVeil`: bei `BackdropWay.SYSTEM` oder `OWN` den dichten Schleier
+  `AtriumColors.DenseVeil` (`#161616` 72 %) über dem verwischten Bild, sonst (scharf oder Unschärfe 0) das deckende Blatt
+  `AtriumColors.Sheet`, damit Text auf hellen Bildern lesbar bleibt (Schritt 21: Einstellungsseite immer `Sheet`).
+  Unter den Seiten verwischt es wie unter den anderen Ebenen.
 - **Radius** (`ui.Backdrop.rememberMenuBlur`, aufgerufen in `LauncherScreen`): solange eine der vier Ebenen offen ist,
   läuft er mit einer eigenen Feder von 0 zum vollen Wert und zurück; sie ist dieselbe wie bei `fadeIn`/`fadeOut` ohne
   Angabe (Standard von Compose), so folgt die Unschärfe der Fläche. Geliefert wird ein `MenuBlur` (seit Schritt 21; vorher
@@ -1341,7 +1345,7 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
 - **Zwischenspeicher:** `LruCache` im Speicher (höchstens ein Achtel des Heaps), Schlüssel aus `AppKey`, Pixelgröße,
   dem Verweis des eigenen Symbols (Schritt 20: ändert er sich, lädt die App neu, die anderen nicht) und, nur bei
   Kalendersymbolen (der App oder der App ihres eigenen Symbols), dem Tag. Geladen wird immer in 48 dp (`ICON_BITMAP_SIZE`, Schritt 12; vorher 40 dp): so groß
-  wie das größte Symbol (Dock 44 dp) und darüber, alle Symbole werden nur verkleinert gezeichnet. Bei 256 MB Heap fasst
+  wie das größte Symbol (Symbol-Auswahl 44 dp, Dock 40 dp) und darüber, alle Symbole werden nur verkleinert gezeichnet. Bei 256 MB Heap fasst
   der Speicher rund 520 Symbole bei 420 dpi und 220 bei 640 dpi. Bei jedem Laden der App-Liste
   (`LauncherViewModel.reload`: Start, Apps oder Profile geändert, auch ein Update des Packs selbst, Sprachwechsel) wird
   das Pack parallel zur Liste neu gelesen und der Speicher geleert. Ein Ladestand (`generation`) sorgt dafür, dass
@@ -1392,7 +1396,7 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
   (`LucideCatalog.filter`, englisch, deshalb im Reiter „Lucide“ der Hinweis „Suche auf Englisch, z. B. train“; fünf Stufen:
   Name beginnt, Wortanfang im Namen, im Namen enthalten, Wortanfang in einem Suchbegriff, in einem Suchbegriff enthalten;
   nie über zwei Begriffe hinweg), Apps wie die App-Suche. Raster mit Zellen ab 72 dp: Symbol
-  40 dp über dem Namen (Zeichnungen mit `_` als Leerzeichen, `IconChoice.label`; Lucide mit `-` als Leerzeichen,
+  44 dp (Schritt 24, vorher 40 dp) über dem Namen (Zeichnungen mit `_` als Leerzeichen, `IconChoice.label`; Lucide mit `-` als Leerzeichen,
   `LucideCatalog.label`); das aktuelle Symbol ist hell
   hinterlegt. Für eine App steht ohne Suche in jedem Reiter zuerst „Originalsymbol“ (ihr normales Symbol, gewählt,
   solange sie kein eigenes hat); ihre eigene Zelle unter „Apps“ bedeutet dasselbe und ist dann ebenso hell hinterlegt
@@ -1444,6 +1448,11 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
     Bereich zeigt sein Kürzel, die App ihr normales Symbol; der Verweis bleibt.
   - **Lizenz:** Text in `app/src/main/assets/lucide/LICENSE.txt` (unverändert aus dem Paket, mit Copyright-Vermerk von
     Lucide und Feather), in der App unter Einstellungen → „Lizenzen“ → „Lucide-Symbole“ (Abschnitt „Einstellungen“).
+  - **Symbole der Oberfläche** (Schritt 24): Menüs, Knöpfe und Listen zeichnen Liniensymbole aus Lucide als
+    VectorDrawables `app/src/main/res/drawable/lu_<name>.xml` (weißer Strich, Breite 2 im 24er Raster, runde Enden,
+    getönt in Compose über `ui.LineIcon`). Sie erzeugt `tools/lucide/build_ui_icons.py` (Aufruf
+    `python3 -I tools/lucide/build_ui_icons.py`) aus `assets/lucide/icons.txt`; die Liste der Namen steht im Skript. Die
+    Dateien nicht von Hand ändern; ein neues Symbol kommt in die Liste, dann das Skript erneut laufen lassen.
 - **Paket-Sichtbarkeit:** `<queries>` im Manifest enthält zusätzlich die beiden Pack-Aktionen; keine neue
   Berechtigung. Darüber liest Atrium auch `drawable.xml` des Packs (`getResourcesForApplication`).
 - **Annahmen:** Das Pack liegt im Hauptprofil; Symbole im Pack sind Ressourcen vom Typ `drawable`.

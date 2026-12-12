@@ -60,6 +60,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 21-unschaerfe-ohne-system | 1 | 8.8 | bestanden | [21-unschaerfe-ohne-system-attempt-1.md](21-unschaerfe-ohne-system-attempt-1.md) |
 | 22-lucide-symbole | 1 | 9.1 | bestanden | [22-lucide-symbole-attempt-1.md](22-lucide-symbole-attempt-1.md) |
 | 23-termin-url | 1 | 9.05 | bestanden | [23-termin-url-attempt-1.md](23-termin-url-attempt-1.md) |
+| 24-design-latinum-glas | 1 | 7.98 | bestanden (Schwelle 7) | [24-design-latinum-glas-attempt-1.md](24-design-latinum-glas-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -211,3 +212,8 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   Ausnahmen einer Serie) und R5 (`ORDER BY _ID` für „die erste gültige“, Grenze der Abfrage dokumentiert) sind behoben.
   R2 offen (die Zuordnung der Zeilen in `CalendarReader.urls` ist nur am Code geprüft, wie 01 R7). Die Review-Tests
   stehen in `core/src/test` (`EventUrlReviewTest`). Ob die URL eines echten Abos ankommt, ist nur am Gerät zu prüfen.
+- 24-design-latinum-glas: 7.98, nach der Schwelle 7 bestanden. R1 (Menüeintrag kürzte den Text auf die halbe
+  Restbreite), R2 (Name im KDoc), R3 (`docs/architecture.md`), R4 (Reiter `AtriumTabs` und Haken-Zeile in der Doku,
+  Nachtrag in der Schritt-Datei), R5, R6 (Tippfläche 48 der 40er-Knöpfe), R8, R9 und R10 (`CHANGELOG.md`) sind behoben.
+  Offen: R7 (keine Tests für die neuen Bausteine in `ui/Components.kt`, etwa `pageVeil` und die Messung von
+  `AtriumMenuItem`; bräuchte Compose-UI-Tests, wie 01 R7).

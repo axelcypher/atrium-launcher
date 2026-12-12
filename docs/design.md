@@ -76,12 +76,12 @@ Elementgrößen nicht). Im Code `AtriumSize` und `AtriumType`; Abweichungen nur 
 | Element | Wert |
 | --- | --- |
 | Schrift | Roboto 15; Nebentext 13; klein 12; Knopf 14/500; Kartentitel 15/600; Seitentitel 20/600; Abschnittskopf 12/600 `#A6A6A6` |
-| Knopf | 40 hoch (Touchfläche 48 über Abstand), Innenabstand 16, Ecken 12, Symbol 18 |
-| Symbolknopf | 40 × 40, Symbol 22 |
-| Eingabefeld | 48 mit Beschriftung innen, einzeilig 40; Ecken 12 |
-| Listenzeile | 48 einzeilig, 60 zweizeilig, Innenabstand 16, Symbol 22 |
-| Menü-/Popup-Eintrag | 44, Schrift 15, Symbol 20 |
-| Chip / Segment / Reiter | 30 / 32 / 32, Schrift 13 |
+| Knopf | 40 hoch (Tippfläche 48), Innenabstand 16, Ecken 12, Symbol 18 |
+| Symbolknopf | 40 × 40 (Tippfläche 48), Symbol 22 |
+| Eingabefeld | mit Beschriftung innen mindestens 48 (wächst mit der Schrift), einzeilig 40; Ecken 12. Einzeilige Suchfelder im Launcher 48 (Ausnahme: so in den freigegebenen Mockups) |
+| Listenzeile | 48 einzeilig, 60 zweizeilig, Innenabstand 16, Symbol 22; Bereichszeilen in den Einstellungen 60 (zweizeilig) |
+| Menü-/Popup-Eintrag | 44 (eigener Eintrag `AtriumMenuItem`, ohne Material), Schrift 15, Symbol 20; Menü 8 innen oben und unten (Material-`DropdownMenu`) |
+| Chip / Reiter | 30 / 32, Schrift 13 |
 | Schalter | 44 × 26; Kontrollkästchen 18 |
 | App-Leiste | Titel 20/600, Symbolknöpfe 40 |
 | Untere Bereichsleiste | 48 hoch, Beschriftung 11 |
@@ -97,7 +97,7 @@ Elementgrößen nicht). Im Code `AtriumSize` und `AtriumType`; Abweichungen nur 
 | `AtriumButton` | 40 hoch, Innenabstand 16, Ecken 12, Rand 1, Schrift 14/500, eine Zeile. Arten: `Primary` weiß (`#F2F2F2`) mit `#161616` halbfett (Hauptaktion), `Secondary` wie ein Feld, `Ghost` nur Text (Abbrechen), `Danger` rot auf Rot 12 % mit Rand Rot 30 % (Löschen, Deinstallieren); gesperrt 45 % deckend |
 | `AtriumDialog`, `AtriumDialogSurface` | Fläche `#0C0C0C` 97 %, Ecken 20, Rand Weiß 8 %, innen 24, 14 zwischen den Teilen; Titel 20/600; Knöpfe rechtsbündig, 8 Abstand; die Fläche allein für Dialoge mit eigenem Aufbau |
 | `DialogText` | Fließtext 15, Zeilenhöhe 21, gedämpft |
-| `AtriumMenu` | Menü (`DropdownMenu`) auf dem Blatt, Ecken 16, Rand Weiß 10 %, Schatten 12 |
+| `AtriumMenu` | Menü (Material-`DropdownMenu`) auf dem Blatt, Ecken 16, Rand Weiß 10 %, Schatten 12, 8 innen oben und unten |
 | `AtriumMenuItem` | 44 hoch, Schrift 15 (eine Zeile mit „…“), 16 innen; links Liniensymbol 20 gedämpft oder eigenes Symbol (`leading`), rechts optional `trailing`; `danger` färbt Text und Symbol rot; gesperrt `#6F6F6F` |
 | `MenuChevron`, `MenuCheck` | „›“ für Untermenüs (16, gedämpft); Haken der gewählten Option (18, weiß) |
 | `MenuDivider` | Linie 1 hoch, Weiß 8 %, 4 oben und unten |
@@ -105,7 +105,7 @@ Elementgrößen nicht). Im Code `AtriumSize` und `AtriumType`; Abweichungen nur 
 | `PageTitle` | 20/600, 16 seitlich, 16 oben, 8 unten |
 | `SectionHeader` | 12/600 gedämpft, 16 seitlich, 14 oben, 6 unten |
 | `AtriumSwitch` | 44 × 26, rund; an: weiße Fläche mit dunklem Knopf 18; aus: Rand 2 in Weiß 40 % mit gedämpftem Knopf 12; Rolle „Schalter“ |
-| `AtriumSegment` | 32 hoch, Rand Weiß 16 %, Ecken 12, gleich breite Teile; gewählt Weiß 16 % mit Schrift 13 halbfett weiß, sonst gedämpft; Rolle „Reiter“ |
+| `AtriumTabs` | Reiter einzeln, gleich breit, 8 Abstand, 32 hoch, Schrift 13, Ecken 12, ohne Rand; gewählt Weiß 16 % mit Schrift halbfett weiß, sonst gedämpft; Rolle „Reiter“ |
 | `Modifier.listRow()` | Listenzeile mindestens 48 hoch, 16 seitlich |
 | `pageVeil()` | Hintergrund der Seiten (siehe „Schleier“) |
 
@@ -239,8 +239,8 @@ Option mit Haken, Löschen und Deinstallieren rot. Das Startmenü ist ein Blatt 
 ## Dialoge
 
 Alle Dialoge nutzen `AtriumDialog`: Titel 20/600, Text 15 gedämpft, Knöpfe 40 rechts; „Abbrechen“ als Text-Knopf
-(`Ghost`), die Hauptaktion weiß (`Primary`), Löschen und Deinstallieren rot (`Danger`). Eingabefelder 48, Ecken 12,
-Feldfehler rot darunter (Nebentext 13).
+(`Ghost`), die Hauptaktion weiß (`Primary`), Löschen und Deinstallieren rot (`Danger`). Eingabefelder mindestens 48 (wachsen mit
+der Schrift), Ecken 12, Feldfehler rot darunter (Nebentext 13).
 
 - **„Neuer Bereich“ / „Bereich umbenennen“:** Namensfeld, „Abbrechen“ und „Anlegen“ bzw. „Umbenennen“ (vorbelegt,
   Cursor am Ende). Ein ungültiger Name lässt den Dialog offen mit dem Grund unter dem Feld („Der Name fehlt“,
@@ -274,14 +274,14 @@ Seitenrand 16, Text 15, Nebentext 13 gedämpft.
 
 | Element | Wert |
 | --- | --- |
-| Auswahl (Layout, Kalender) | Zeile, gewählt bzw. angehakt mit Haken rechts, ohne Kästchen |
-| Schalter (Gesten, „Wie in der Kalender-App“) | `AtriumSwitch` rechts; lange Namen bis zwei Zeilen |
+| Auswahl (Layout, Kalender, „Wie in der Kalender-App“) | Zeile, gewählt bzw. angehakt mit Haken rechts, ohne Kästchen |
+| Schalter (Gesten) | `AtriumSwitch` rechts; lange Namen bis zwei Zeilen |
 | Zahl (Tage voraus, Höchstzahlen, Unschärfe, Abdunklung) | Name links; rechts „−“ und „+“ in runden Knöpfen 40, dazwischen der Wert (Ziffern gleich breit, 32 breit, mittig); Knopf an der Grenze `#6F6F6F` |
 | Kalender | Name, darunter Konto gedämpft, je eine Zeile mit „…“; ohne Anzeigenamen „(Ohne Namen)“ |
-| Bereich | Kachel wie in der Kopfzeile von 1b, Name (bei „Geschäftlich“ darunter „Arbeitsprofil“); rechts der Griff (Liniensymbol) |
+| Bereich | Zeile 60 (zweizeilig), Kachel wie in der Kopfzeile von 1b, Name (bei „Geschäftlich“ darunter „Arbeitsprofil“); rechts der Griff (Liniensymbol) |
 | Gezogener Bereich | liegt über den anderen, folgt dem Finger; Weiß 16 % |
 | „Bedienungshilfe“ | darunter „Zum Sperren nötig, liest keine Inhalte“ gedämpft, rechts „an“ bzw. „aus“ wie ein Wert |
-| Symbol-Auswahl | Reiter „Whicons“, „Lucide“, „Apps“ als `AtriumSegment` (ohne Pack ohne „Whicons“); Suchfeld wie im App-Menü; Raster mit Symbol 44 über dem Namen 11 (eine Zeile); das aktuelle Symbol Weiß 16 % |
+| Symbol-Auswahl | Reiter „Whicons“, „Lucide“, „Apps“ als `AtriumTabs` (ohne Pack ohne „Whicons“); Suchfeld wie im App-Menü; Raster mit Symbol 44 über dem Namen 11 (eine Zeile); das aktuelle Symbol Weiß 16 % |
 | Lucide-Symbol (Reiter „Lucide“) | weißer Strich wie die Lucide-Vorgabe (24er Raster, Strichbreite 2, runde Enden), auf den Platz skaliert wie jedes Symbol, ohne Kachel, nicht eingefärbt |
 
 - **Einstellungen** (Schritt 08): Abschnitte „App-Menü“ (die vier Layouts, darunter Unschärfe und Abdunklung, siehe

@@ -52,10 +52,10 @@ import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconSource
 
 /**
- * Höhe einer Zeile im Abschnitt „Bereiche“ (Listenzeile 48, auch „Geschäftlich“ mit „Arbeitsprofil“ passt hinein); fest,
+ * Höhe einer Zeile im Abschnitt „Bereiche“ (zweizeilige Listenzeile 60, für „Geschäftlich“ mit „Arbeitsprofil“); fest,
  * damit das Ziehen in ganzen Zeilen rechnet (docs/design.md).
  */
-private val AREA_ROW_HEIGHT = AtriumSize.ListRow
+private val AREA_ROW_HEIGHT = AtriumSize.ListRowTwoLine
 
 /** Rand oben und unten in der Liste, in dem das Ziehen sie mitscrollt, und wie weit sie dort höchstens je Bild scrollt. */
 private val AUTO_SCROLL_EDGE = 56.dp

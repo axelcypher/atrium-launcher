@@ -28,5 +28,5 @@ for n in NAMES:
            f'    <path\n        android:pathData="{d}"\n        android:strokeColor="#FFFFFFFF"\n'
            '        android:strokeWidth="2"\n        android:strokeLineCap="round"\n        android:strokeLineJoin="round" />\n'
            '</vector>\n')
-    (OUT / f"lu_{n.replace('-', '_')}.xml").write_text(xml, encoding="utf-8")
+    (OUT / f"lu_{n.replace('-', '_')}.xml").write_text(xml, encoding="utf-8", newline="\n")
 print(len(NAMES), "Symbole")
