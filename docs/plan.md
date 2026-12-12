@@ -1,0 +1,82 @@
+# Plan
+
+Ziel: Atrium 0.1.0 ersetzt auf dem Handy des Auftraggebers Nova Launcher und KWGT vollständig.
+Schritte nach [docs/steps/README.md](steps/README.md); die Schritt-Datei entsteht jeweils vor
+Beginn des Schritts aus der Zeile hier.
+
+## Vorgaben des Auftraggebers (11.12.2026)
+
+- Eigener Launcher statt Nova (Nova wird seit 2025 kaum noch gepflegt). **KWGT fällt weg:** Die
+  Widgets sind fest im Launcher eingebaut, nicht eingebunden.
+- Von Nova kommen nur **versteckte Apps** und **Benachrichtigungspunkte** mit, sonst nichts (keine
+  Gesten, keine Ordner auf dem Startbildschirm, keine fremden Widgets).
+- **Symbole:** aus dem Icon-Pack Whicons; hat Whicons für eine App kein Symbol, wird sie weiß
+  dargestellt.
+- **Startseite:** Entwurf A („wie heute, sauber“): rechts oben Wochentag, Tag und Monat in
+  Hiragana, darunter die Uhrzeit senkrecht in Hiragana; links unten zwei Listen, oben ganztägige
+  Termine, darunter Termine mit Uhrzeit; links oben drei Schnellzugriffe; unten zwei Dock-Reihen
+  mit je fünf Apps.
+- **Daten der Listen:** kommen aus den Kalendern des Geräts (CalDAV-Konten, Serien und Filme aus
+  einem Release-Kalender). Atrium liest nur den Kalender des Geräts, ohne eigene Server-Anbindung.
+- **App-Menü:** alle vier Layouts sind in den Einstellungen wählbar: 1b Akkordeon, 1c A–Z,
+  4c Leiste mit Liste links, 4c Leiste mit Liste rechts. Apps sind nach Bereichen geordnet
+  (heute Tabs und Ordner in Nova), jede App steht in genau einem Bereich.
+
+Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c, 4c“ und „Startseite: Widgets“).
+
+## Annahmen (bis der Auftraggeber anders entscheidet)
+
+- Aussehen schwarz-weiß wie in den Entwürfen, nicht der Latinum-Look ([design.md](design.md)).
+- Das Musik-Feld im App-Menü (heute Spotify-Widget in Nova) bleibt als eingebaute Karte.
+- Der Bereich „Geschäftlich“ ist das Arbeitsprofil von Android.
+- Standard-Layout des App-Menüs ohne gespeicherte Wahl: 1b Akkordeon (erstes der Vorgabe).
+- Bereiche haben keine eigenen Symbole; Akkordeon und Leiste zeigen das Kürzel des Namens.
+- Was die Entwürfe für die Layouts offenlassen, steht in [design.md](design.md) („Layouts des App-Menüs“): kleine
+  Symbole 28 dp, Fläche der festen Überschrift in A–Z, Hinweis „Arbeit“/„Klon“ im Raster nur für Bedienungshilfen,
+  Namen der Layouts in der Auswahl ohne Nummern der Entwürfe.
+- Mitternacht und Mittag heißen ごぜんれいじ und ごごれいじ (12-Stunden-Zählung ab 0); zur vollen Stunde steht in der
+  Minuten-Spalte ちょうど.
+- Leere Plätze der Startseite zeigen ein schwaches „+“, damit man sie zum Belegen findet.
+- Der Griff aus Schritt 01 entfällt, weil Entwurf A keinen hat.
+- Kalender-Listen: Zeitraum 7 Tage, oben höchstens 3, unten höchstens 5 Einträge, alle im Gerätekalender sichtbaren
+  Kalender (Werte aus Entwurf A, bis der Auftraggeber anders entscheidet).
+- Tippen auf einen Termin öffnet ihn in der Kalender-App.
+- Ohne Berechtigung fragt Atrium erst auf Tippen, nicht beim Start.
+- Musik-Karte nur, solange eine App eine Mediensitzung hat (spielt oder pausiert); danach verschwindet sie.
+- Benachrichtigungs-Zugriff nur über den Eintrag „Benachrichtigungen freigeben“ im Startmenü, kein Hinweis im App-Menü.
+- Zeigt das System „Eingeschränkte Einstellung“ (bei Apps, die nicht aus einem Store kommen), lässt der Nutzer sie zuerst
+  in der App-Info von Atrium zu ([architecture.md](architecture.md), „Benachrichtigungen und Musik“).
+- Benachrichtigungspunkt (vom Auftraggeber bestätigt am 12.12.2026): weiß ohne Zahl, oben rechts am Symbol, 22 % der
+  Symbolgröße, Rand 1.5 dp in Schwarz 60 %; pausierte Apps zeigen ihn gedämpft wie ihr Symbol.
+- Was der Entwurf für Punkt und Musik-Karte offenlässt, steht in [design.md](design.md) („Punkte und Musik-Karte“):
+  Rand des Punkts außen um die weiße Fläche, Innenabstände der Karte, „(Ohne Titel)“ bei fehlendem Titel; die App der
+  Karte heißt wie in den Einstellungen des Systems (Name aus dem Paket).
+
+## Schritte
+
+| Nr. | Schritt | Inhalt | Abhängig von | Status |
+| --- | --- | --- | --- | --- |
+| 01 | [Grundgerüst](steps/01-grundgeruest.md) | Startbildschirm-Activity, Hintergrundbild, App-Liste aller Profile mit Suche, App starten und App-Info, Startmenü, CI | – | abgenommen (8.8) |
+| 02 | [Symbole](steps/02-symbole.md) | Whicons als Icon-Pack (`appfilter.xml`), sonst einfarbige Ebene der App in Weiß, sonst weiße Silhouette; Zwischenspeicher | 01 | bestanden (9.0) |
+| 03 | [Bereiche und versteckte Apps](steps/03-bereiche.md) | Bereiche mit Reihenfolge, Zuordnung App → Bereich, „Apps“ als Standard, Arbeitsprofil als „Geschäftlich“ (auch pausiert, gedämpft), Apps verstecken und wieder zeigen, Profilarten (ab Android 15 `LauncherUserInfo.userType`), Speicherung | 01, 02 | bestanden (8.9) |
+| 04 | [Layouts des App-Menüs](steps/04-layouts.md) | 1b, 1c, 4c links und 4c rechts, Auswahl im Startmenü (später Einstellungen) | 02, 03 | bestanden (9.2) |
+| 05 | [Startseite](steps/05-startseite.md) | Datum und Uhrzeit in Hiragana (Logik in `core`), Schnellzugriffe, Dock 2 × 5, einstellbare Apps; Datumswechsel auch bei sichtbarem Startbildschirm (dann auch Tag der Kalendersymbole, bisher nur in `onStart`) | 02 | bestanden (9.2) |
+| 06 | [Kalender-Listen](steps/06-kalender.md) | Kalender lesen (`READ_CALENDAR`), ganztägig oben, mit Uhrzeit unten, Auswahl der Kalender über „sichtbar“ im Kalender des Geräts, Aktualisierung bei Änderungen | 05 | bestanden (8.85) |
+| 07 | [Benachrichtigungspunkte und Musik](steps/07-punkte-und-musik.md) | Benachrichtigungs-Zugriff, Punkte an den Symbolen, Musik-Karte im App-Menü | 02, 04, 05 | bestanden (9.15) |
+| 08 | Einstellungen und Sicherung | Einstellungsseite, Sichern und Wiederherstellen als Datei | 03, 04, 05 | offen |
+| 09 | Erstes Release und Installation | Release 0.1.0 (auf Wunsch des Auftraggebers am 12.12.2026 vorgezogen, Stand 01–07), Installation auf dem Handy, Updates | 01–08 | offen |
+| 10 | ~~Import aus Nova~~ | entfällt: Bereiche richtet der Auftraggeber von Hand ein (Entscheidung vom 11.12.2026) | – | entfällt |
+
+04 und 05 können parallel laufen; jeder ändert nur seine eigenen Dateien. Der Import aus Nova
+entfällt (Entscheidung des Auftraggebers vom 11.12.2026): Er gibt keine Sicherung heraus und ordnet
+die Apps in Atrium von Hand den Bereichen zu.
+
+## Nicht geplant
+
+- Sperrbildschirm (ein Launcher kann ihn nicht ersetzen).
+- Gesten außer „nach oben wischen“, Ordner und fremde Widgets auf dem Startbildschirm.
+- Eigene Server-Anbindung (Kalender und Musik kommen vom Gerät).
+
+## Offene Punkte
+
+- Keine.

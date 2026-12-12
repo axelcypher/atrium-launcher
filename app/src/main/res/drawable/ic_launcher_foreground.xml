@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Platzhalter-Symbol: Torbogen eines Atriums, weiß (docs/design.md). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,74v-20a20,20 0,0 1,40 0v20h-6v-20a14,14 0,0 0,-28 0v20zM30,74h48v5h-48z" />
+</vector>

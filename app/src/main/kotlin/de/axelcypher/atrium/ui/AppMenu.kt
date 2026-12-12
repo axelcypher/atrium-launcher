@@ -1,0 +1,745 @@
+package de.axelcypher.atrium.ui
+
+import android.graphics.Bitmap
+import android.graphics.Rect
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.axelcypher.atrium.R
+import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.MenuContent
+import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.Monogram
+import de.axelcypher.atrium.core.NotificationDots
+import de.axelcypher.atrium.core.OpenAreas
+import de.axelcypher.atrium.core.ProfileKind
+import de.axelcypher.atrium.core.RailSelection
+import de.axelcypher.atrium.icons.IconSource
+import de.axelcypher.atrium.media.NowPlaying
+
+/** Ab dieser Zugstrecke nach unten am Listenanfang schließt das App-Menü. */
+private val PULL_TO_CLOSE = 96.dp
+
+/** Kantenlänge der Symbole im App-Menü (docs/design.md); in dieser Größe werden alle Symbole geladen. */
+private val ICON_SIZE = 40.dp
+
+/** Deckkraft der Symbole pausierter Apps (docs/design.md), auch auf der Startseite. */
+internal const val PAUSED_ICON_ALPHA = 0.4f
+
+private const val CONTENT_APP = "app"
+
+/** Kantenlänge der kleinen Symbole in den Zeilen von A–Z und der Leiste (docs/design.md). */
+internal val SMALL_ICON_SIZE = 28.dp
+
+/** Höchstbreite der gedämpften Angaben rechts in einer Zeile (Hinweis, Bereich in A–Z). */
+private val TRAILING_MAX_WIDTH = 120.dp
+
+/** Durchmesser des Benachrichtigungspunkts im Verhältnis zur Symbolgröße (docs/design.md). */
+private const val DOT_FRACTION = 0.22f
+
+/** Rand des Punkts in Schwarz 60 %, außen um die weiße Fläche. */
+private val DOT_RING = 1.5.dp
+
+/** Einträge des Menüs nach langem Drücken auf [app]; `dismiss` schließt es. */
+internal typealias AppMenuItems = @Composable ColumnScope.(app: InstalledApp, dismiss: () -> Unit) -> Unit
+
+/** Die Musik-Karte an ihrem Platz im Layout; der Modifier setzt die Abstände. */
+internal typealias MusicSlot = @Composable (Modifier) -> Unit
+
+/**
+ * App-Menü (Schritte 01–04) im Layout von [content] ([MenuContent.layout], docs/architecture.md, „App-Menü“): 1b
+ * Akkordeon und 1c A–Z mit dem Suchfeld oben, 4c Leiste links oder rechts mit dem Suchfeld unten. Mit Suchtext zeigen
+ * alle Layouts dieselbe Trefferliste nach Güte, ohne Überschriften.
+ *
+ * Langes Drücken auf eine App: „App-Info“, „Bereich …“ (nicht für Apps aus „Geschäftlich“) und „Verstecken“.
+ * Schließen: Zurück, Home-Taste oder am Listenanfang nach unten ziehen.
+ *
+ * Apps mit Benachrichtigungen ([dots]) tragen einen Punkt, in jedem Layout und in den Treffern (Schritt 07). Die
+ * Musik-Karte ([nowPlaying]) steht in 1b und 1c fest unter dem Suchfeld, auch beim Suchen; in 4c oben über dem Namen
+ * des ersten Bereichs, wenn er gewählt ist, nicht bei Treffern.
+ */
+@Composable
+fun AppMenu(
+    content: MenuContent<InstalledApp>,
+    areas: Areas,
+    icons: IconSource,
+    query: String,
+    openAreas: OpenAreas,
+    railSelection: RailSelection,
+    dots: NotificationDots,
+    nowPlaying: NowPlaying?,
+    actions: LauncherActions,
+    modifier: Modifier = Modifier,
+) {
+    val current by rememberUpdatedState(actions)
+    // Erst leeren, wenn das Menü ganz ausgeblendet ist: sonst springt die Liste während der Animation.
+    DisposableEffect(Unit) { onDispose { current.setQuery("") } }
+    val pullToClose = rememberPullToClose(actions::goHome)
+    // App, für die gerade ein Bereich angelegt wird; der Dialog hängt am Menü, nicht an der (wegscrollbaren) Zeile.
+    var newAreaFor by remember { mutableStateOf<InstalledApp?>(null) }
+    val appMenu: AppMenuItems = { app, dismiss ->
+        AppActions(app, areas, actions, onNewArea = { newAreaFor = it }, dismiss = dismiss)
+    }
+    val searchAtBottom = content.layout.isRail
+    val search = @Composable { padding: PaddingValues ->
+        TextInput(
+            value = query,
+            onValueChange = actions::setQuery,
+            hint = stringResource(R.string.search_hint),
+            imeAction = ImeAction.Go,
+            // Enter startet den besten Treffer, aber nur bei echter Suche (sonst wäre es irgendeine App).
+            onImeAction = actions::launchBestMatch,
+            clearable = true,
+            modifier = Modifier.padding(padding),
+        )
+    }
+    val music: MusicSlot? = nowPlaying?.let { playing ->
+        { cardModifier ->
+            NowPlayingCard(
+                playing,
+                onToggle = { actions.togglePlayback(playing) },
+                onOpen = { actions.openNowPlaying(playing) },
+                modifier = cardModifier,
+            )
+        }
+    }
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(AtriumColors.MenuScrim)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        if (!searchAtBottom) {
+            // Mit Karte: 10 unter dem Suchfeld, darunter wie sonst unter dem Suchfeld 12 bis zur Liste.
+            search(PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (music != null) 10.dp else 12.dp))
+            music?.invoke(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            // Pull-to-close: Die Listen jedes Layouts melden ihr Scrollen nach oben weiter.
+            val listModifier = Modifier.fillMaxSize().nestedScroll(pullToClose)
+            when (content) {
+                // Suche: in jedem Layout nur Treffer, keine Überschriften.
+                is MenuContent.Results -> Column {
+                    if (content.apps.isEmpty() && query.isNotBlank()) {
+                        Text(
+                            stringResource(R.string.no_results),
+                            color = AtriumColors.TextDim,
+                            fontSize = 15.sp,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                        )
+                    }
+                    LazyColumn(listModifier, contentPadding = PaddingValues(bottom = 16.dp)) {
+                        items(content.apps, key = { it.entry.key.toString() }, contentType = { CONTENT_APP }) { app ->
+                            AppRow(app, icons, dot = dots.hasDot(app.entry.key), onLaunch = actions::launch) { dismiss ->
+                                appMenu(app, dismiss)
+                            }
+                        }
+                    }
+                }
+                is MenuContent.Alphabet -> AlphabetLayout(
+                    index = content.index,
+                    areas = areas,
+                    icons = icons,
+                    dots = dots,
+                    onLaunch = actions::launch,
+                    appMenu = appMenu,
+                    modifier = listModifier,
+                )
+                is MenuContent.Sections -> if (content.layout.isRail) {
+                    RailLayout(
+                        sections = content.sections,
+                        selection = railSelection,
+                        mirrored = content.layout == MenuLayout.RAIL_RIGHT,
+                        icons = icons,
+                        dots = dots,
+                        music = music,
+                        onSelect = actions::selectArea,
+                        onLaunch = actions::launch,
+                        appMenu = appMenu,
+                        modifier = listModifier,
+                    )
+                } else {
+                    AccordionLayout(
+                        sections = content.sections,
+                        openAreas = openAreas,
+                        icons = icons,
+                        dots = dots,
+                        onToggle = { key -> actions.toggleArea(key, content.sections) },
+                        onLaunch = actions::launch,
+                        appMenu = appMenu,
+                        modifier = listModifier,
+                    )
+                }
+            }
+        }
+        if (searchAtBottom) search(PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp))
+    }
+
+    newAreaFor?.let { app ->
+        NewAreaDialog(
+            onCreate = { name -> actions.createArea(app, name) },
+            onDismiss = { newAreaFor = null },
+        )
+    }
+}
+
+/**
+ * Schließt über [onClose], wenn am Listenanfang weiter nach unten gezogen wird (App-Menü, versteckte Apps). Für
+ * `Modifier.nestedScroll` der Liste.
+ */
+@Composable
+internal fun rememberPullToClose(onClose: () -> Unit): NestedScrollConnection {
+    val close by rememberUpdatedState(onClose)
+    val pullPx = with(LocalDensity.current) { PULL_TO_CLOSE.toPx() }
+    return remember(pullPx) {
+        object : NestedScrollConnection {
+            private var pulled = 0f
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                // Nur was die Liste nicht mehr verbrauchen konnte, zählt: also Ziehen nach unten am Anfang.
+                if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                    pulled += available.y
+                    if (pulled >= pullPx) {
+                        pulled = 0f
+                        close()
+                    }
+                } else if (consumed.y != 0f || available.y < 0f) {
+                    pulled = 0f
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                pulled = 0f
+                return Velocity.Zero
+            }
+        }
+    }
+}
+
+/** Eingabefeld im Stil der Entwürfe (Suchfeld des App-Menüs und der Auswahl-Liste, Name eines Bereichs). */
+@Composable
+internal fun TextInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    hint: String,
+    imeAction: ImeAction,
+    onImeAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    clearable: Boolean = false,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+    fieldModifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .background(AtriumColors.Field, RoundedCornerShape(14.dp))
+            .border(1.dp, AtriumColors.FieldBorder, RoundedCornerShape(14.dp))
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (value.isEmpty()) Text(hint, color = AtriumColors.TextDim, fontSize = 16.sp)
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = TextStyle(color = AtriumColors.Text, fontSize = 16.sp),
+                cursorBrush = SolidColor(AtriumColors.Text),
+                keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = imeAction),
+                keyboardActions = KeyboardActions(onGo = { onImeAction() }, onDone = { onImeAction() }),
+                modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = hint },
+            )
+        }
+        if (clearable && value.isNotEmpty()) {
+            val clear = stringResource(R.string.search_clear)
+            TextButton(onClick = { onValueChange("") }, modifier = Modifier.semantics { contentDescription = clear }) {
+                Text("✕", color = AtriumColors.TextDim, fontSize = 16.sp)
+            }
+        }
+    }
+}
+
+/**
+ * Menü einer App nach langem Drücken: „App-Info“, „Bereich …“ und „Verstecken“. „Bereich …“ zeigt an derselben
+ * Stelle die Bereiche (der aktuelle mit Haken) und „Neuer Bereich …“; für Apps aus dem Arbeitsprofil entfällt es,
+ * sie stehen immer in „Geschäftlich“.
+ */
+@Composable
+private fun AppActions(
+    app: InstalledApp,
+    areas: Areas,
+    actions: LauncherActions,
+    onNewArea: (InstalledApp) -> Unit,
+    dismiss: () -> Unit,
+) {
+    // Lebt nur, solange das Menü offen ist: Beim nächsten Öffnen beginnt es wieder vorn.
+    var choosingArea by remember { mutableStateOf(false) }
+    if (!choosingArea) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.app_menu_info)) },
+            onClick = {
+                dismiss()
+                actions.showDetails(app)
+            },
+        )
+        if (app.entry.profile != ProfileKind.WORK) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_menu_area)) },
+                onClick = { choosingArea = true },
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.app_menu_hide)) },
+            onClick = {
+                dismiss()
+                actions.hide(app)
+            },
+        )
+    } else {
+        val currentId = areas.areaOf(app.entry.key).id
+        val currentLabel = stringResource(R.string.area_current)
+        areas.list.forEach { area ->
+            DropdownMenuItem(
+                text = { Text(area.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                trailingIcon = if (area.id == currentId) {
+                    { Text("✓", modifier = Modifier.semantics { contentDescription = currentLabel }) }
+                } else {
+                    null
+                },
+                onClick = {
+                    dismiss()
+                    actions.assignArea(app, area.id)
+                },
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.area_new)) },
+            onClick = {
+                dismiss()
+                onNewArea(app)
+            },
+        )
+    }
+}
+
+/**
+ * Dialog „Neuer Bereich“: Name eingeben, „Anlegen“ legt den Bereich an und ordnet die App ihm zu. Ein ungültiger
+ * Name (leer, zu lang, doppelt) bleibt im Dialog stehen, mit dem Grund darunter.
+ */
+@Composable
+private fun NewAreaDialog(onCreate: (String) -> AreaError?, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<AreaError?>(null) }
+    val create = {
+        val result = onCreate(name)
+        error = result
+        if (result == null) onDismiss()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = AtriumColors.Sheet,
+        titleContentColor = AtriumColors.Text,
+        textContentColor = AtriumColors.Text,
+        shape = RoundedCornerShape(24.dp),
+        title = { Text(stringResource(R.string.area_new_title)) },
+        text = {
+            val focus = remember { FocusRequester() }
+            Column {
+                TextInput(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        error = null
+                    },
+                    hint = stringResource(R.string.area_name),
+                    imeAction = ImeAction.Done,
+                    onImeAction = create,
+                    capitalization = KeyboardCapitalization.Sentences,
+                    fieldModifier = Modifier.focusRequester(focus),
+                )
+                error?.let {
+                    Text(
+                        areaErrorText(it),
+                        color = AtriumColors.Text,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .padding(top = 8.dp, start = 4.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
+            LaunchedEffect(Unit) {
+                // Tastatur gleich zeigen; ist das Feld noch nicht angehängt, tippt man eben selbst hinein.
+                try {
+                    focus.requestFocus()
+                } catch (_: IllegalStateException) {
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = create) { Text(stringResource(R.string.area_create)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.area_cancel)) } },
+    )
+}
+
+@Composable
+private fun areaErrorText(error: AreaError): String = when (error) {
+    AreaError.EMPTY_NAME -> stringResource(R.string.area_error_empty)
+    AreaError.NAME_TOO_LONG ->
+        pluralStringResource(R.plurals.area_error_too_long, Areas.MAX_NAME_LENGTH, Areas.MAX_NAME_LENGTH)
+    AreaError.DUPLICATE_NAME -> stringResource(R.string.area_error_duplicate)
+    // Beim Anlegen nicht möglich; nur der Vollständigkeit halber.
+    AreaError.UNKNOWN_AREA, AreaError.DEFAULT_AREA, AreaError.INVALID_POSITION -> stringResource(R.string.area_error_other)
+}
+
+/**
+ * Eine App-Zeile (Suchtreffer, versteckte Apps, Auswahl-Liste der Startseite): Symbol, Name, Hinweis „Arbeit“ oder
+ * „Klon“, 56 dp hoch. Tippen ruft [onLaunch], langes Drücken öffnet ein Menü mit [menu] (ohne [menu] nichts). [dot]
+ * zeigt den Benachrichtigungspunkt (nur bei den Suchtreffern des App-Menüs).
+ */
+@Composable
+internal fun AppRow(
+    app: InstalledApp,
+    icons: IconSource,
+    onLaunch: (InstalledApp, Rect?) -> Unit,
+    dot: Boolean = false,
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
+) {
+    ListRow(app, icons, height = 56.dp, iconSize = ICON_SIZE, nameSize = 16.sp, onLaunch = onLaunch, menu = menu, dot = dot)
+}
+
+/**
+ * Eine App-Zeile in allen Größen (Suchtreffer und versteckte Apps 56 dp, A–Z 40 dp, Leiste 44 dp): Symbol, Name,
+ * Hinweis „Arbeit“ oder „Klon“ (12 sp, gedämpft) und rechts außen [trailing] (der Bereich in A–Z, 11 sp, gedämpft).
+ * [mirrored] stellt das Symbol nach rechts und den Namen rechtsbündig (Leiste rechts). [dot] zeigt den
+ * Benachrichtigungspunkt am Symbol.
+ */
+@Composable
+internal fun ListRow(
+    app: InstalledApp,
+    icons: IconSource,
+    height: Dp,
+    iconSize: Dp,
+    nameSize: TextUnit,
+    onLaunch: (InstalledApp, Rect?) -> Unit,
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
+    trailing: String? = null,
+    mirrored: Boolean = false,
+    horizontalPadding: Dp = 20.dp,
+    dot: Boolean = false,
+) {
+    LaunchTarget(app, dot, onLaunch, menu) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .padding(horizontal = horizontalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val badge = badgeOf(app)?.let { stringResource(it) }
+            val icon = @Composable { AppIcon(app, icons, iconSize, dot) }
+            val gap = @Composable { Spacer(Modifier.width(if (iconSize < ICON_SIZE) 12.dp else 14.dp)) }
+            val hint = @Composable { text: String, size: TextUnit, start: Dp, end: Dp ->
+                Text(
+                    text,
+                    color = AtriumColors.TextDim,
+                    fontSize = size,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // Ein langer Bereichsname (bis 40 Zeichen) darf den Namen der App nicht verdrängen.
+                    modifier = Modifier.padding(start = start, end = end).widthIn(max = TRAILING_MAX_WIDTH),
+                )
+            }
+            if (mirrored) {
+                trailing?.let { hint(it, 11.sp, 0.dp, 8.dp) }
+                badge?.let { hint(it, 12.sp, 0.dp, 8.dp) }
+                AppName(app, nameSize, TextAlign.End, Modifier.weight(1f))
+                gap()
+                icon()
+            } else {
+                icon()
+                gap()
+                AppName(app, nameSize, TextAlign.Start, Modifier.weight(1f))
+                badge?.let { hint(it, 12.sp, 8.dp, 0.dp) }
+                trailing?.let { hint(it, 11.sp, 8.dp, 0.dp) }
+            }
+        }
+    }
+}
+
+/**
+ * Eine App als Kachel im Raster des Akkordeons: Symbol über dem Namen (10.5 sp, eine Zeile). Der Hinweis „Arbeit“
+ * oder „Klon“ steht hier nur für Bedienungshilfen, sichtbar ist kein Platz dafür. [dot] zeigt den
+ * Benachrichtigungspunkt am Symbol.
+ */
+@Composable
+internal fun AppTile(
+    app: InstalledApp,
+    icons: IconSource,
+    dot: Boolean,
+    onLaunch: (InstalledApp, Rect?) -> Unit,
+    menu: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val badge = badgeOf(app)?.let { stringResource(it) }
+    LaunchTarget(app, dot, onLaunch, menu, modifier) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AppIcon(app, icons, ICON_SIZE, dot)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                app.entry.label,
+                color = if (app.paused) AtriumColors.TextDim else AtriumColors.GridLabel,
+                fontSize = 10.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { if (badge != null) contentDescription = "${app.entry.label}, $badge" },
+            )
+        }
+    }
+}
+
+/** Name einer App in einer Zeile; gedämpft, wenn ihr Profil pausiert ist. */
+@Composable
+private fun AppName(app: InstalledApp, size: TextUnit, align: TextAlign, modifier: Modifier) {
+    Text(
+        app.entry.label,
+        color = if (app.paused) AtriumColors.TextDim else AtriumColors.Text,
+        fontSize = size,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = align,
+        modifier = modifier,
+    )
+}
+
+/** Hinweis zur Profilart: „Arbeit“, „Klon“ oder keiner. */
+private fun badgeOf(app: InstalledApp): Int? = when (app.entry.profile) {
+    ProfileKind.WORK -> R.string.work_badge
+    ProfileKind.CLONE -> R.string.clone_badge
+    ProfileKind.MAIN -> null
+}
+
+/**
+ * Startbare Fläche einer App in jedem Layout: Tippen startet, langes Drücken öffnet ein Menü mit [menu] (ohne [menu]
+ * tut es nichts). Für Bedienungshilfen heißen Apps eines pausierten Profils „pausiert“ und Apps mit Punkt ([dot])
+ * „neue Benachrichtigungen“; Tippen startet pausierte Apps trotzdem, das System fragt dann selbst.
+ */
+@Composable
+private fun LaunchTarget(
+    app: InstalledApp,
+    dot: Boolean,
+    onLaunch: (InstalledApp, Rect?) -> Unit,
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    // Lage nur merken, nicht als Compose-Zustand: sonst setzte jedes Scrollbild alle Zeilen neu zusammen.
+    val position = remember { RowPosition() }
+    var expanded by remember { mutableStateOf(false) }
+    val state = appState(paused = app.paused, dot = dot)
+    Box(modifier) {
+        Box(
+            Modifier
+                .onGloballyPositioned { position.coordinates = it }
+                .combinedClickable(
+                    onClick = { onLaunch(app, position.screenBounds()) },
+                    onLongClick = if (menu != null) ({ expanded = true }) else null,
+                )
+                .semantics { if (state != null) stateDescription = state },
+        ) {
+            content()
+        }
+        if (menu != null) {
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                menu { expanded = false }
+            }
+        }
+    }
+}
+
+/** Lage einer Zeile oder eines Platzes der Startseite auf dem Bildschirm, für die Startanimation der App. */
+internal class RowPosition {
+    var coordinates: LayoutCoordinates? = null
+
+    fun screenBounds(): Rect? {
+        val c = coordinates?.takeIf { it.isAttached } ?: return null
+        val topLeft = c.localToScreen(Offset.Zero)
+        return Rect(
+            topLeft.x.toInt(),
+            topLeft.y.toInt(),
+            (topLeft.x + c.size.width).toInt(),
+            (topLeft.y + c.size.height).toInt(),
+        )
+    }
+}
+
+/** Ladezustand eines Symbols. */
+internal sealed interface IconLook {
+    /** Lädt noch: leere Fläche, damit nicht kurz das Kürzel aufblitzt. */
+    data object Loading : IconLook
+
+    /** Kein Symbol zeichenbar, auch keine Silhouette: Kürzel als letzte Rückfallstufe. */
+    data object Missing : IconLook
+
+    /** Gleichheit über das Bitmap: Liefert das Laden dasselbe wie der Zwischenspeicher, wird nicht neu gezeichnet. */
+    data class Ready(val bitmap: Bitmap) : IconLook
+}
+
+/**
+ * Ladezustand des Symbols von [app] (docs/architecture.md, „Symbole“). Geladen wird im Hintergrund über [IconSource],
+ * immer in der Größe [ICON_SIZE] (ein Zwischenspeicher für alle Layouts und die Startseite, kleinere Symbole werden
+ * verkleinert gezeichnet); was schon im Zwischenspeicher liegt, steht sofort da (kein Flackern beim Zurückscrollen).
+ * Eine neue [IconSource] lädt neu, das bisherige Symbol bleibt bis dahin stehen.
+ */
+@Composable
+internal fun iconLook(app: InstalledApp, icons: IconSource): IconLook {
+    val sizePx = with(LocalDensity.current) { ICON_SIZE.roundToPx() }
+    val initial = remember(app.entry.key, sizePx, icons) {
+        icons.cached(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Loading
+    }
+    val look by produceState(initial, app.entry.key, sizePx, icons) {
+        value = icons.load(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Missing
+    }
+    return look
+}
+
+/**
+ * Zustand einer App oder eines Platzes für Bedienungshilfen: „pausiert“, „neue Benachrichtigungen“, beides oder `null`.
+ */
+@Composable
+internal fun appState(paused: Boolean, dot: Boolean): String? {
+    val pausedLabel = stringResource(R.string.paused_state)
+    val dotLabel = stringResource(R.string.notifications_state)
+    return listOfNotNull(pausedLabel.takeIf { paused }, dotLabel.takeIf { dot }).joinToString(", ").ifEmpty { null }
+}
+
+/**
+ * Symbol einer App ([iconLook]), ohne Kachel-Hintergrund, [size] groß; pausiert 40 % deckend, der Punkt ([dot]) ebenso.
+ */
+@Composable
+private fun AppIcon(app: InstalledApp, icons: IconSource, size: Dp, dot: Boolean) {
+    val look = iconLook(app, icons)
+    Box(if (app.paused) Modifier.alpha(PAUSED_ICON_ALPHA) else Modifier) {
+        when (val current = look) {
+            is IconLook.Ready -> Image(
+                remember(current.bitmap) { current.bitmap.asImageBitmap() },
+                contentDescription = null,
+                modifier = Modifier.size(size),
+            )
+            IconLook.Missing -> MonogramTile(app.entry.label, size)
+            IconLook.Loading -> Spacer(Modifier.size(size))
+        }
+        if (dot) NotificationDot(size, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/**
+ * Benachrichtigungspunkt oben rechts an einem Symbol der Größe [iconSize] (docs/design.md): weiß, ohne Zahl, Durchmesser
+ * 22 % des Symbols, außen ein Rand von 1.5 dp in Schwarz 60 %, damit er auch auf weißen Symbolen und hellem Hintergrund
+ * lesbar bleibt. Liegt mit dem Rand in der Ecke des Symbols.
+ */
+@Composable
+internal fun NotificationDot(iconSize: Dp, modifier: Modifier = Modifier) {
+    val diameter = iconSize * DOT_FRACTION
+    Canvas(modifier.size(diameter + DOT_RING * 2)) {
+        val center = Offset(size.width / 2, size.height / 2)
+        drawCircle(AtriumColors.DotRing, radius = size.minDimension / 2, center = center)
+        drawCircle(AtriumColors.Dot, radius = diameter.toPx() / 2, center = center)
+    }
+}
+
+/** Kürzel-Kachel wie in den Entwürfen; nur noch Rückfall, wenn sich gar kein Symbol zeichnen lässt. */
+@Composable
+internal fun MonogramTile(label: String, size: Dp) {
+    // Ecken und Schrift wachsen mit der Kachel (40 dp: Ecken 12 dp, 14 sp).
+    val scale = size / ICON_SIZE
+    Box(
+        Modifier
+            .size(size)
+            .background(AtriumColors.Tile, RoundedCornerShape(12.dp * scale))
+            .border(1.dp, AtriumColors.TileBorder, RoundedCornerShape(12.dp * scale)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(Monogram.of(label), color = AtriumColors.Text, fontSize = 14.sp * scale, fontWeight = FontWeight.SemiBold)
+    }
+}

@@ -1,0 +1,587 @@
+package de.axelcypher.atrium
+
+import android.app.Application
+import android.graphics.Rect
+import android.text.format.DateFormat
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.apps.InstalledApps
+import de.axelcypher.atrium.areas.AreaStore
+import de.axelcypher.atrium.calendar.CalendarEvent
+import de.axelcypher.atrium.calendar.CalendarReader
+import de.axelcypher.atrium.core.Agenda
+import de.axelcypher.atrium.core.AgendaLists
+import de.axelcypher.atrium.core.AppSearch
+import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaSection
+import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.HomeApps
+import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.HomeSlots
+import de.axelcypher.atrium.core.MenuContent
+import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.NotificationDots
+import de.axelcypher.atrium.core.OpenAreas
+import de.axelcypher.atrium.core.ProfileKind
+import de.axelcypher.atrium.core.RailSelection
+import de.axelcypher.atrium.icons.AppIcons
+import de.axelcypher.atrium.icons.IconPacks
+import de.axelcypher.atrium.icons.IconSource
+import de.axelcypher.atrium.media.CoverCache
+import de.axelcypher.atrium.media.NowPlaying
+import de.axelcypher.atrium.notifications.NotificationAccess
+import de.axelcypher.atrium.notifications.NotificationHub
+import de.axelcypher.atrium.settings.HomeStore
+import de.axelcypher.atrium.settings.MenuLayoutStore
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Zustand des Startbildschirms: App-Liste, Bereiche, Symbole, Suche, welche Menüs offen sind.
+ *
+ * Die App-Liste wird im Hintergrund geladen: beim Start, bei jeder Änderung an Apps oder Profilen und
+ * wenn sich die Gerätesprache geändert hat (Namen und Sortierung hängen von ihr ab). Mit jedem Laden wird
+ * auch das Icon-Pack neu gelesen und der Zwischenspeicher der Symbole geleert. Auch die Suche und das
+ * Einteilen in Bereiche laufen im Hintergrund, nie im Hauptthread. Der Suchtext ist Compose-Zustand statt
+ * Flow, damit das Textfeld beim Tippen synchron bleibt (keine verlorenen Zeichen, kein springender Cursor).
+ *
+ * Bereiche, Zuordnungen und versteckte Apps ([areas]) kommen beim Start aus dem [AreaStore] und werden nach
+ * jeder Änderung dort gespeichert (docs/architecture.md, „Bereiche“). Ebenso das Layout des App-Menüs ([layout],
+ * [MenuLayoutStore]); welche Bereiche im Akkordeon offen sind und welcher in der Leiste gewählt ist, gilt nur, solange
+ * das ViewModel lebt (docs/architecture.md, „App-Menü“).
+ *
+ * Die Plätze der Startseite ([home], [HomeStore]) kommen beim Start aus dem Speicher; jede Änderung wird sofort
+ * geschrieben. Die Uhr ([now]) liest [refreshClock] frisch vom System (docs/architecture.md, „Startseite“).
+ *
+ * Die Termine der Kalender-Listen ([agenda]) liest [refreshCalendar] im Hintergrund; sie liegen nur hier im Speicher,
+ * nie in Dateien oder Logs (docs/architecture.md, „Kalender“).
+ *
+ * Punkte ([dots]) und Musik-Karte ([nowPlaying]) gibt es nur mit Benachrichtigungs-Zugriff ([notificationAccess], in
+ * jedem `onStart` neu über [refreshNotificationAccess]); auch sie liegen nur im Speicher (docs/architecture.md,
+ * „Benachrichtigungen und Musik“).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LauncherViewModel(application: Application) : AndroidViewModel(application) {
+    private val installed = InstalledApps(application)
+    private val areaStore = AreaStore(application)
+    private val layoutStore = MenuLayoutStore(application)
+    private val homeStore = HomeStore(application)
+    private val icons = AppIcons(application, viewModelScope)
+    private val calendar = CalendarReader(application)
+    private val reloads = Channel<Unit>(Channel.CONFLATED)
+    private val calendarReads = Channel<Unit>(Channel.CONFLATED)
+
+    /** Mit diesen Apps und dieser Sprache wurde zuletzt erfolgreich geladen; [search] passt zur Sprache. */
+    private class Loaded(val apps: List<InstalledApp>, val locale: Locale?, val search: AppSearch)
+
+    private val loaded = MutableStateFlow(Loaded(emptyList(), null, AppSearch(Locale.getDefault())))
+
+    private val _menuOpen = MutableStateFlow(false)
+    /** App-Menü offen. */
+    val menuOpen: StateFlow<Boolean> = _menuOpen.asStateFlow()
+
+    private val _homeMenuOpen = MutableStateFlow(false)
+    /** Startmenü (langes Drücken auf den Startbildschirm) offen. */
+    val homeMenuOpen: StateFlow<Boolean> = _homeMenuOpen.asStateFlow()
+
+    private val _hiddenOpen = MutableStateFlow(false)
+    /** Liste der versteckten Apps (aus dem Startmenü) offen. */
+    val hiddenOpen: StateFlow<Boolean> = _hiddenOpen.asStateFlow()
+
+    private val _areas = MutableStateFlow(Areas.EMPTY)
+    /** Bereiche, Zuordnungen und versteckte Apps; ändern nur über [assignArea], [createArea], [hide], [unhide]. */
+    val areas: StateFlow<Areas> = _areas.asStateFlow()
+
+    // null, bis das gespeicherte Layout gelesen ist: Das Menü rechnet erst danach, damit es nach einem Kaltstart nicht
+    // kurz im Standard-Layout erscheint.
+    private val _layout = MutableStateFlow<MenuLayout?>(null)
+    /** Gewähltes Layout des App-Menüs; ändern nur über [setLayout]. */
+    val layout: StateFlow<MenuLayout> =
+        _layout.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, MenuLayout.DEFAULT)
+
+    private val _choosingLayout = MutableStateFlow(false)
+    /** Startmenü zeigt die Auswahl der Layouts statt der Einträge. */
+    val choosingLayout: StateFlow<Boolean> = _choosingLayout.asStateFlow()
+
+    // Wahl schon vor dem Ende des Lesens getroffen: Das Gelesene darf sie nicht überschreiben. Nur auf dem Main-Thread.
+    private var layoutChosen = false
+
+    private val _openAreas = MutableStateFlow(OpenAreas())
+    /** Aufgeklappte Bereiche im Akkordeon (1b); nicht gespeichert. */
+    val openAreas: StateFlow<OpenAreas> = _openAreas.asStateFlow()
+
+    private val _railSelection = MutableStateFlow(RailSelection())
+    /** Gewählter Bereich der Leiste (4c); nicht gespeichert. */
+    val railSelection: StateFlow<RailSelection> = _railSelection.asStateFlow()
+
+    // Zeitzone, in der now gilt; nur auf dem Main-Thread. Die Termine mit Uhrzeit werden in ihr gelesen.
+    private var clockZone: ZoneId = ZoneId.systemDefault()
+
+    private val _now = MutableStateFlow(currentMinute(clockZone))
+    /**
+     * Uhrzeit der Startseite auf die Minute, mit Zone: In der doppelten Stunde beim Wechsel auf Winterzeit bleibt so
+     * eindeutig, welche Uhrzeit gilt (Kalender-Listen). Neu über [refreshClock].
+     */
+    val now: StateFlow<ZonedDateTime> = _now.asStateFlow()
+
+    private val _use24Hour = MutableStateFlow(DateFormat.is24HourFormat(application))
+    /** 24-Stunden-Einstellung des Systems, nur für das Vorlesen der Uhrzeit; neu über [refreshClock]. */
+    val use24Hour: StateFlow<Boolean> = _use24Hour.asStateFlow()
+
+    private val _iconSource = MutableStateFlow(IconSource(icons, _now.value.dayOfMonth, generation = 0))
+    /** Symbole für die Oberfläche; neu nach jedem Laden der App-Liste und an einem neuen Tag (Kalendersymbole). */
+    val iconSource: StateFlow<IconSource> = _iconSource.asStateFlow()
+
+    /** Suchtext im App-Menü; die Oberfläche setzt ihn direkt. */
+    var query: String by mutableStateOf("")
+
+    /**
+     * Inhalt des App-Menüs im gewählten Layout: ohne Suche Abschnitte nach Bereichen oder Anfangsbuchstaben, mit Suche
+     * Treffer; ohne versteckte Apps. Trägt das Layout, für das er gerechnet ist.
+     */
+    val menu: StateFlow<MenuContent<InstalledApp>> =
+        combine(loaded, _areas, snapshotFlow { query }, _layout.filterNotNull(), ::MenuInput)
+            .mapLatest { (state, areas, query, layout) ->
+                MenuContent.of(state.apps, areas, state.search, query, layout) { it.entry }
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, MenuContent.Sections(MenuLayout.DEFAULT, emptyList()))
+
+    private data class MenuInput(val state: Loaded, val areas: Areas, val query: String, val layout: MenuLayout)
+
+    /** Versteckte Apps, die es gerade gibt, alphabetisch. */
+    val hiddenApps: StateFlow<List<InstalledApp>> =
+        combine(loaded, _areas) { state, areas -> areas.hiddenOf(state.apps) { it.entry } }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    // null, bis die gespeicherten Plätze gelesen sind: Vorher zeigt die Startseite keinen Platz und ändert keinen.
+    private val _slots = MutableStateFlow<HomeSlots?>(null)
+
+    /**
+     * Plätze der Startseite, aufgelöst gegen die App-Liste; `null`, bis Plätze und App-Liste zum ersten Mal geladen
+     * sind (sonst zeigten belegte Plätze nach einem Kaltstart kurz das „+“ leerer Plätze).
+     */
+    val home: StateFlow<HomeApps<InstalledApp>?> =
+        combine(loaded, _slots) { state, slots ->
+            if (state.locale == null || slots == null) null else slots.resolve(state.apps) { it.entry.key }
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _slotMenu = MutableStateFlow<HomeSlot?>(null)
+    /** Platz, dessen Menü (langes Drücken) offen ist. */
+    val slotMenu: StateFlow<HomeSlot?> = _slotMenu.asStateFlow()
+
+    private val _pickerSlot = MutableStateFlow<HomeSlot?>(null)
+    /** Platz, für den die Auswahl-Liste („App wählen …“) offen ist. */
+    val pickerSlot: StateFlow<HomeSlot?> = _pickerSlot.asStateFlow()
+
+    /** Suchtext der Auswahl-Liste; die Oberfläche setzt ihn direkt (wie [query]). */
+    var pickerQuery: String by mutableStateOf("")
+
+    /** Apps der Auswahl-Liste: ohne Suche alle nicht versteckten alphabetisch, mit Suche die Treffer. */
+    val pickerApps: StateFlow<List<InstalledApp>> =
+        combine(loaded, _areas, snapshotFlow { pickerQuery }) { state, areas, query ->
+            MenuContent.results(state.apps, areas, state.search, query) { it.entry }
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _calendarAllowed = MutableStateFlow(calendar.hasPermission())
+    /** Atrium darf den Kalender lesen; sonst zeigt die Startseite „Kalender freigeben“. Neu über [refreshCalendar]. */
+    val calendarAllowed: StateFlow<Boolean> = _calendarAllowed.asStateFlow()
+
+    // Zuletzt gelesene Termine, nur im Speicher; ohne Berechtigung leer.
+    private val events = MutableStateFlow<List<CalendarEvent>>(emptyList())
+
+    /** Die beiden Kalender-Listen der Startseite; mit jeder Minute ([now]) neu gefiltert, ohne neu zu lesen. */
+    val agenda: StateFlow<AgendaLists<CalendarEvent>> =
+        combine(events, _now) { events, now -> Agenda.of(events, now) { it.entry } }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, AgendaLists.empty())
+
+    private val _notificationAccess = MutableStateFlow(NotificationAccess.granted(application))
+    /**
+     * Der Nutzer hat den Benachrichtigungs-Zugriff freigeschaltet; sonst keine Punkte, keine Musik-Karte und im Startmenü
+     * „Benachrichtigungen freigeben“. Neu über [refreshNotificationAccess].
+     */
+    val notificationAccess: StateFlow<Boolean> = _notificationAccess.asStateFlow()
+
+    /** Benachrichtigungspunkte je Paket und Profil aus dem [NotificationHub]; ohne Zugriff keine. */
+    val dots: StateFlow<NotificationDots> =
+        combine(NotificationHub.dots, _notificationAccess) { dots, access -> if (access) dots else NotificationDots.EMPTY }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, NotificationDots.EMPTY)
+
+    // Zuletzt gemeldete Sitzung der MediaSource, mit dem Cover wie geliefert; nur im Speicher.
+    private val media = MutableStateFlow<NowPlaying?>(null)
+
+    // Nur innerhalb von mapLatest in nowPlaying benutzt, also nacheinander.
+    private val covers = CoverCache()
+
+    /** Musik-Karte des App-Menüs mit verkleinertem Cover; `null` ohne Sitzung oder ohne Zugriff. */
+    val nowPlaying: StateFlow<NowPlaying?> =
+        combine(media, _notificationAccess) { media, access -> media.takeIf { access } }
+            .mapLatest { current ->
+                val sizePx = (NowPlaying.COVER_SIZE_DP * getApplication<Application>().resources.displayMetrics.density).roundToInt()
+                // Auch ohne Karte fragen: Dann vergisst der Speicher das letzte Cover.
+                val cover = covers.scaled(current?.cover, sizePx)
+                current?.copy(cover = cover)
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val stopWatching = installed.watch { reloads.trySend(Unit) }
+
+    // Zuletzt an den Speicher gegebene Fassung, null bis die Datei gelesen ist; nur auf dem Main-Thread.
+    private var handedOver: Areas? = null
+
+    init {
+        viewModelScope.launch {
+            // Erst die gespeicherten Bereiche, dann die App-Liste: Bis die Liste steht, zeigt die Oberfläche keine App,
+            // also gibt es vorher keine Änderung, die das Lesen überschreiben könnte.
+            val stored = areaStore.read()
+            _areas.value = stored
+            handedOver = stored
+            // Einziger Schreiber: Der StateFlow gibt die Fassungen der Reihe nach ab (bei schnellen Änderungen nur die
+            // neueste), geschrieben wird eine nach der anderen. UNDISPATCHED meldet sich sofort an, drop(1) überspringt
+            // genau die eben gelesene Fassung. Ein begonnenes Schreiben läuft auch beim Schließen zu Ende.
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                _areas.drop(1).collect {
+                    handedOver = it
+                    withContext(NonCancellable) { areaStore.write(it) }
+                }
+            }
+            // CONFLATED: Viele Änderungen kurz hintereinander (z. B. App-Update) ergeben höchstens einen weiteren Ladevorgang.
+            reloads.receiveAsFlow().collect { reload() }
+        }
+        reloads.trySend(Unit)
+        viewModelScope.launch {
+            val stored = layoutStore.read()
+            if (!layoutChosen) _layout.value = stored
+        }
+        viewModelScope.launch { _slots.value = homeStore.read() }
+        // CONFLATED wie bei der App-Liste: Viele Meldungen kurz hintereinander ergeben höchstens ein weiteres Lesen.
+        viewModelScope.launch { calendarReads.receiveAsFlow().collect { readCalendar() } }
+        viewModelScope.launch {
+            // Verschwindet der gewählte Bereich der Leiste (leer, versteckt, gelöscht), ist wieder der erste gewählt; geprüft
+            // bei jeder Änderung von Apps und Bereichen, gleich welches Layout und welche Suche gerade gilt.
+            combine(loaded, _areas) { state, areas -> areas.group(state.apps) { it.entry } }
+                .flowOn(Dispatchers.Default)
+                .collect { sections -> _railSelection.update { it.refresh(sections) } }
+        }
+    }
+
+    private suspend fun reload() {
+        val locale = Locale.getDefault()
+        try {
+            val search = AppSearch(locale)
+            val (sorted, iconGeneration) = withContext(Dispatchers.Default) {
+                // Icon-Pack neu lesen (auch ein Update des Packs kommt als App-Änderung an), parallel zur Liste.
+                val iconReload = async { icons.reload(IconPacks.WHICONS) }
+                val apps = installed.load()
+                val byKey = apps.associateBy { it.entry.key }
+                search.sorted(apps.map { it.entry }).mapNotNull { byKey[it.key] } to iconReload.await()
+            }
+            _iconSource.update { it.copy(generation = iconGeneration) }
+            loaded.value = Loaded(sorted, locale, search)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // Vorherige Liste behalten; die nächste Meldung lädt erneut.
+            Log.w(TAG, "App-Liste konnte nicht geladen werden", e)
+        }
+        // Sprache während des Ladens gewechselt: gleich noch einmal, sonst blieben alte Namen stehen.
+        if (Locale.getDefault() != locale) reloads.trySend(Unit)
+    }
+
+    /**
+     * Bester Treffer zum aktuellen Suchtext, frisch berechnet (Enter im Suchfeld), nie eine versteckte App; `null`
+     * ohne Suche oder Treffer. Nicht aus [menu], das dem letzten Tastendruck kurz nachlaufen kann.
+     */
+    fun bestMatch(): InstalledApp? {
+        if (query.isBlank()) return null
+        val state = loaded.value
+        return MenuContent.results(state.apps, _areas.value, state.search, query) { it.entry }.firstOrNull()
+    }
+
+    /**
+     * Liest die Termine im Hintergrund neu (in `onStart`, nach der Antwort auf die Frage nach der Berechtigung und bei
+     * jeder Meldung der [de.axelcypher.atrium.calendar.CalendarSource]). Ohne Berechtigung leert es die Listen.
+     */
+    fun refreshCalendar() {
+        calendarReads.trySend(Unit)
+    }
+
+    private suspend fun readCalendar() {
+        if (!calendar.hasPermission()) {
+            forgetCalendar()
+            return
+        }
+        _calendarAllowed.value = true
+        val today = _now.value.toLocalDate()
+        val zone = clockZone
+        try {
+            events.value = withContext(Dispatchers.IO) { calendar.read(today, zone) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: SecurityException) {
+            // Berechtigung während des Lesens entzogen.
+            forgetCalendar()
+        } catch (e: RuntimeException) {
+            // Vorherige Termine behalten; die nächste Meldung liest erneut. Nur die Art des Fehlers loggen: Meldung und
+            // Stack können Inhalte des Kalenders tragen.
+            Log.w(TAG, "Kalender konnte nicht gelesen werden: ${e.javaClass.name}")
+        }
+    }
+
+    private fun forgetCalendar() {
+        _calendarAllowed.value = false
+        events.value = emptyList()
+    }
+
+    /**
+     * Bestimmt den Benachrichtigungs-Zugriff neu (in jedem `onStart`); ohne Zugriff verschwinden Punkte und Musik-Karte.
+     */
+    fun refreshNotificationAccess() {
+        _notificationAccess.value = NotificationAccess.granted(getApplication())
+    }
+
+    /** Neue Sitzung der Musik-Karte aus der [de.axelcypher.atrium.media.MediaSource]; `null`: keine Karte. */
+    fun setNowPlaying(value: NowPlaying?) {
+        media.value = value
+    }
+
+    /** Lädt neu, falls die Gerätesprache nicht die der geladenen Liste ist. */
+    fun refreshIfLocaleChanged() {
+        val locale = loaded.value.locale
+        if (locale != null && locale != Locale.getDefault()) reloads.trySend(Unit)
+    }
+
+    /**
+     * Liest Uhrzeit, Zeitzone und 24-Stunden-Einstellung frisch vom System (in `onStart` und bei jeder Meldung der
+     * [de.axelcypher.atrium.clock.ClockSource]); wechselt das Datum, auch den Tag der Kalendersymbole. [zone] ist die
+     * neue Zone aus einem Zeitzonen-Wechsel, sonst gilt die Standard-Zone. Wechseln Datum oder Zone, liest es auch die
+     * Termine neu (Zeitraum und Umrechnung hängen an ihnen).
+     */
+    fun refreshClock(zone: ZoneId? = null) {
+        val newZone = zone ?: ZoneId.systemDefault()
+        val now = currentMinute(newZone)
+        val moved = now.toLocalDate() != _now.value.toLocalDate() || newZone != clockZone
+        clockZone = newZone
+        _now.value = now
+        _use24Hour.value = DateFormat.is24HourFormat(getApplication())
+        refreshCalendarDay(now.dayOfMonth)
+        if (moved) refreshCalendar()
+    }
+
+    /** Setzt den Tag für Kalendersymbole; die Oberfläche lädt nur, wenn er sich geändert hat (gleicher Wert: kein neuer). */
+    private fun refreshCalendarDay(day: Int) {
+        _iconSource.update { it.copy(day = day) }
+    }
+
+    fun openMenu() {
+        _homeMenuOpen.value = false
+        _hiddenOpen.value = false
+        _slotMenu.value = null
+        _pickerSlot.value = null
+        _menuOpen.value = true
+    }
+
+    fun openHomeMenu() {
+        // Ein Platz nimmt sein langes Drücken selbst (Menü des Platzes); dann nicht zusätzlich das Startmenü.
+        if (_menuOpen.value || _hiddenOpen.value || _pickerSlot.value != null || _slotMenu.value != null) return
+        _choosingLayout.value = false
+        _homeMenuOpen.value = true
+    }
+
+    /** Zeigt im Startmenü die Auswahl der Layouts. */
+    fun chooseLayout() {
+        _choosingLayout.value = true
+    }
+
+    /** Zurück von der Auswahl der Layouts zu den Einträgen des Startmenüs. */
+    fun leaveLayoutChoice() {
+        _choosingLayout.value = false
+    }
+
+    /** Öffnet die Liste der versteckten Apps (Eintrag im Startmenü). */
+    fun openHidden() {
+        _homeMenuOpen.value = false
+        _menuOpen.value = false
+        _hiddenOpen.value = true
+    }
+
+    /**
+     * Zurück zum leeren Startbildschirm: Menüs zu (Home-Taste, Zurück, nach dem Start einer App). Die Suche leert
+     * das App-Menü selbst, sobald es ganz ausgeblendet ist, damit die Liste beim Ausblenden nicht springt.
+     */
+    fun goHome() {
+        _menuOpen.value = false
+        _homeMenuOpen.value = false
+        _hiddenOpen.value = false
+        _slotMenu.value = null
+        _pickerSlot.value = null
+    }
+
+    fun closeHomeMenu() {
+        _homeMenuOpen.value = false
+    }
+
+    /** Wählt das Layout des App-Menüs; gilt sofort und wird gespeichert. */
+    fun setLayout(layout: MenuLayout) {
+        layoutChosen = true
+        _layout.value = layout
+        layoutStore.write(layout)
+    }
+
+    /**
+     * Klappt im Akkordeon den Abschnitt [key] auf oder zu ([de.axelcypher.atrium.core.AreaSection.key]); [sections] sind
+     * die Abschnitte, die die Oberfläche gerade zeigt (für den Standard „erster offen“).
+     */
+    fun toggleArea(key: String, sections: List<AreaSection<*>>) {
+        _openAreas.update { it.toggle(key, sections) }
+    }
+
+    /** Wählt in der Leiste den Abschnitt [key] ([de.axelcypher.atrium.core.AreaSection.key]). */
+    fun selectArea(key: String) {
+        _railSelection.value = RailSelection(key)
+    }
+
+    /**
+     * Öffnet das Menü des Platzes [slot] (langes Drücken). Erst wenn die Plätze gelesen sind und kein anderes Menü offen
+     * ist; sonst ändert sich nichts.
+     */
+    fun openSlotMenu(slot: HomeSlot) {
+        if (_slots.value == null || _menuOpen.value || _hiddenOpen.value || _homeMenuOpen.value) return
+        if (_pickerSlot.value != null) return
+        _slotMenu.value = slot
+    }
+
+    fun closeSlotMenu() {
+        _slotMenu.value = null
+    }
+
+    /** „App wählen …“: schließt das Menü des Platzes und öffnet die Auswahl-Liste für [slot]. */
+    fun openPicker(slot: HomeSlot) {
+        _slotMenu.value = null
+        if (_slots.value == null || !slot.exists) return
+        // Neu öffnen beginnt ohne Suche, auch wenn die vorige Liste noch ausblendet (dann läuft ihr onDispose nicht).
+        pickerQuery = ""
+        _pickerSlot.value = slot
+    }
+
+    /** Belegt den Platz der offenen Auswahl-Liste mit [app] und schließt die Liste. */
+    fun pick(app: InstalledApp) {
+        val slot = _pickerSlot.value ?: return
+        _pickerSlot.value = null
+        updateSlots(slot) { it.set(slot, app.entry.key) }
+    }
+
+    /** Enter in der Auswahl-Liste: belegt den Platz mit dem besten Treffer der Suche, frisch berechnet wie [bestMatch]. */
+    fun pickBestMatch() {
+        if (pickerQuery.isBlank()) return
+        val state = loaded.value
+        MenuContent.results(state.apps, _areas.value, state.search, pickerQuery) { it.entry }.firstOrNull()?.let(::pick)
+    }
+
+    /** „Leeren“: [slot] wird leer, auch wenn seine App gerade fehlt. */
+    fun clearSlot(slot: HomeSlot) {
+        _slotMenu.value = null
+        updateSlots(slot) { it.clear(slot) }
+    }
+
+    /** Ändert die Plätze und schreibt [slot]; erst nachdem die Plätze gelesen sind, sonst ändert sich nichts. */
+    private fun updateSlots(slot: HomeSlot, change: (HomeSlots) -> HomeSlots) {
+        val current = _slots.value ?: return
+        val next = change(current)
+        if (next == current) return
+        _slots.value = next
+        homeStore.write(slot, next[slot])
+    }
+
+    /** Startet [app] und schließt das Menü; `false`, wenn das System ablehnt. */
+    fun launch(app: InstalledApp, bounds: Rect?): Boolean {
+        val ok = installed.launch(app, bounds)
+        if (ok) goHome()
+        return ok
+    }
+
+    fun showDetails(app: InstalledApp): Boolean = installed.showDetails(app)
+
+    /** Ordnet [app] dem Bereich [areaId] zu. Apps aus dem Arbeitsprofil bleiben in „Geschäftlich“. */
+    fun assignArea(app: InstalledApp, areaId: String) {
+        if (app.entry.profile == ProfileKind.WORK) return
+        _areas.update { it.assign(app.entry.key, areaId).areas }
+    }
+
+    /**
+     * Legt den Bereich [name] an und ordnet [app] ihm zu. Bei ungültigem Namen (leer, zu lang, doppelt) der Grund;
+     * dann ändert sich nichts.
+     */
+    fun createArea(app: InstalledApp, name: String): AreaError? {
+        var error: AreaError? = null
+        _areas.update { current ->
+            val edit = current.create(name)
+            error = edit.error
+            val created = edit.created
+            if (created == null || app.entry.profile == ProfileKind.WORK) edit.areas
+            else edit.areas.assign(app.entry.key, created.id).areas
+        }
+        return error
+    }
+
+    /** Versteckt [app]: fehlt danach im App-Menü und in der Suche, steht in den versteckten Apps. */
+    fun hide(app: InstalledApp) = _areas.update { it.hide(app.entry.key) }
+
+    /** Zeigt [app] wieder im App-Menü, in seinem bisherigen Bereich. */
+    fun unhide(app: InstalledApp) = _areas.update { it.show(app.entry.key) }
+
+    override fun onCleared() {
+        // Eine Änderung kurz vor dem Schließen, die der Sammler nicht mehr abgeholt hat, noch schreiben; die Sperre im
+        // Speicher reiht sie hinter ein laufendes Schreiben.
+        val last = _areas.value
+        val given = handedOver
+        if (given != null && given != last) areaStore.writeDetached(last)
+        stopWatching()
+        reloads.close()
+        calendarReads.close()
+    }
+
+    private companion object {
+        const val TAG = "Atrium"
+
+        /** Jetzt in [zone], auf die Minute: Uhrzeit jedes Mal neu vom System, nichts zwischengespeichert. */
+        fun currentMinute(zone: ZoneId): ZonedDateTime = ZonedDateTime.now(zone).truncatedTo(ChronoUnit.MINUTES)
+    }
+}

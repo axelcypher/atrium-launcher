@@ -1,0 +1,274 @@
+package de.axelcypher.atrium
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.ContentUris
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Rect
+import android.net.Uri
+import android.os.Bundle
+import android.provider.CalendarContract
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.addCallback
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.core.content.edit
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.axelcypher.atrium.apps.InstalledApp
+import de.axelcypher.atrium.calendar.CalendarEvent
+import de.axelcypher.atrium.calendar.CalendarSource
+import de.axelcypher.atrium.clock.ClockSource
+import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaSection
+import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.media.MediaSource
+import de.axelcypher.atrium.media.NowPlaying
+import de.axelcypher.atrium.notifications.NotificationAccess
+import de.axelcypher.atrium.ui.AtriumTheme
+import de.axelcypher.atrium.ui.LauncherActions
+import de.axelcypher.atrium.ui.LauncherScreen
+import de.axelcypher.atrium.ui.LauncherState
+
+/** Einzige Activity: der Startbildschirm (Kategorie HOME). Oberfläche in [LauncherScreen]. */
+class MainActivity : ComponentActivity() {
+    private val model: LauncherViewModel by viewModels()
+
+    // Uhr der Startseite: Broadcasts nur zwischen onStart und onStop.
+    private val clock by lazy { ClockSource(this) { zone -> model.refreshClock(zone) } }
+
+    // Änderungen im Kalender: nur zwischen onStart und onStop und nur mit Berechtigung.
+    private val calendarChanges by lazy { CalendarSource(this) { model.refreshCalendar() } }
+
+    // Mediensitzungen der Musik-Karte: nur zwischen onStart und onStop und nur mit Benachrichtigungs-Zugriff.
+    private val media by lazy { MediaSource(this) { model.setNowPlaying(it) } }
+
+    /** Antwort auf die Frage nach `READ_CALENDAR` (nur auf Tippen auf „Kalender freigeben“, [LauncherActions.allowCalendar]). */
+    private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) calendarChanges.start()
+        model.refreshCalendar()
+    }
+
+    private val actions = object : LauncherActions {
+        override fun openMenu() = model.openMenu()
+        override fun openHomeMenu() = model.openHomeMenu()
+        override fun closeHomeMenu() = model.closeHomeMenu()
+        override fun goHome() = model.goHome()
+        override fun setQuery(value: String) {
+            model.query = value
+        }
+
+        override fun launch(app: InstalledApp, bounds: Rect?) {
+            if (!model.launch(app, bounds)) toast(getString(R.string.launch_failed, app.entry.label))
+        }
+
+        override fun launchBestMatch() {
+            model.bestMatch()?.let { launch(it, null) }
+        }
+
+        override fun showDetails(app: InstalledApp) {
+            if (!model.showDetails(app)) toast(getString(R.string.launch_failed, app.entry.label))
+        }
+
+        override fun changeWallpaper() =
+            startSafely(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), getString(R.string.home_menu_wallpaper)))
+
+        override fun chooseHomeApp() = startSafely(Intent(Settings.ACTION_HOME_SETTINGS))
+
+        override fun openHidden() = model.openHidden()
+        override fun assignArea(app: InstalledApp, areaId: String) = model.assignArea(app, areaId)
+        override fun createArea(app: InstalledApp, name: String): AreaError? = model.createArea(app, name)
+        override fun hide(app: InstalledApp) = model.hide(app)
+        override fun unhide(app: InstalledApp) = model.unhide(app)
+        override fun setLayout(layout: MenuLayout) = model.setLayout(layout)
+        override fun toggleArea(key: String, sections: List<AreaSection<*>>) = model.toggleArea(key, sections)
+        override fun chooseLayout() = model.chooseLayout()
+        override fun leaveLayoutChoice() = model.leaveLayoutChoice()
+        override fun selectArea(key: String) = model.selectArea(key)
+        override fun openSlotMenu(slot: HomeSlot) = model.openSlotMenu(slot)
+        override fun closeSlotMenu() = model.closeSlotMenu()
+        override fun openPicker(slot: HomeSlot) = model.openPicker(slot)
+        override fun setPickerQuery(value: String) {
+            model.pickerQuery = value
+        }
+
+        override fun pick(app: InstalledApp) = model.pick(app)
+        override fun pickBestMatch() = model.pickBestMatch()
+        override fun clearSlot(slot: HomeSlot) = model.clearSlot(slot)
+
+        /**
+         * Fragt nach `READ_CALENDAR`. Hat Atrium schon einmal gefragt und erwartet das System keine Begründung, sind weitere
+         * Nachfragen gesperrt (zweimal abgelehnt) oder der erste Dialog wurde weggewischt: dann die App-Info von Atrium,
+         * dort lässt sich die Berechtigung erteilen. So öffnet sich die App-Info nie ungefragt nach einer Antwort.
+         */
+        override fun allowCalendar() {
+            val prefs = getSharedPreferences(PREFS_SETTINGS, MODE_PRIVATE)
+            val asked = prefs.getBoolean(KEY_CALENDAR_ASKED, false)
+            if (asked && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)) {
+                startSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            } else {
+                prefs.edit { putBoolean(KEY_CALENDAR_ASKED, true) }
+                calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+            }
+        }
+
+        /**
+         * „Benachrichtigungen freigeben“: die Einstellung des Zugriffs für Atrium, gibt es die nicht, die Liste aller
+         * Dienste mit Zugriff. Ob er erteilt ist, bestimmt das nächste `onStart`.
+         */
+        override fun allowNotifications() {
+            val activity = this@MainActivity
+            try {
+                startActivity(NotificationAccess.detailSettings(activity))
+            } catch (_: ActivityNotFoundException) {
+                startSafely(NotificationAccess.listSettings())
+            } catch (_: SecurityException) {
+                startSafely(NotificationAccess.listSettings())
+            }
+        }
+
+        override fun togglePlayback(shown: NowPlaying) = media.togglePlayback(shown.session)
+
+        override fun openNowPlaying(shown: NowPlaying) {
+            // Wie beim Start einer App: Gelingt es, schließt das App-Menü, sonst eine kurze Meldung.
+            if (media.open(this@MainActivity, shown.session)) {
+                model.goHome()
+            } else {
+                toast(getString(R.string.launch_failed, shown.appName))
+            }
+        }
+
+        override fun openEvent(event: CalendarEvent) {
+            // Eigene Aufgabe für die Kalender-App, nicht in der des Startbildschirms.
+            val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
+                .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.beginMillis)
+                .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.endMillis)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startSafely(intent, getString(R.string.event_open_failed))
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Helle Symbole in Status- und Navigationsleiste: Das Hintergrundbild ist meist dunkel (docs/design.md).
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+        // Zurück auf dem leeren Startbildschirm darf die Activity nicht beenden; offene Menüs schließen
+        // die BackHandler in LauncherScreen, die Vorrang haben.
+        onBackPressedDispatcher.addCallback(this) { model.goHome() }
+        val versionLabel = getString(R.string.version_label, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+        setContent {
+            val menu by model.menu.collectAsStateWithLifecycle()
+            val areas by model.areas.collectAsStateWithLifecycle()
+            val layout by model.layout.collectAsStateWithLifecycle()
+            val openAreas by model.openAreas.collectAsStateWithLifecycle()
+            val railSelection by model.railSelection.collectAsStateWithLifecycle()
+            val hiddenApps by model.hiddenApps.collectAsStateWithLifecycle()
+            val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
+            val homeMenuOpen by model.homeMenuOpen.collectAsStateWithLifecycle()
+            val choosingLayout by model.choosingLayout.collectAsStateWithLifecycle()
+            val hiddenOpen by model.hiddenOpen.collectAsStateWithLifecycle()
+            val icons by model.iconSource.collectAsStateWithLifecycle()
+            val now by model.now.collectAsStateWithLifecycle()
+            val use24Hour by model.use24Hour.collectAsStateWithLifecycle()
+            val home by model.home.collectAsStateWithLifecycle()
+            val slotMenu by model.slotMenu.collectAsStateWithLifecycle()
+            val pickerSlot by model.pickerSlot.collectAsStateWithLifecycle()
+            val pickerApps by model.pickerApps.collectAsStateWithLifecycle()
+            val agenda by model.agenda.collectAsStateWithLifecycle()
+            val calendarAllowed by model.calendarAllowed.collectAsStateWithLifecycle()
+            val notificationAccess by model.notificationAccess.collectAsStateWithLifecycle()
+            val dots by model.dots.collectAsStateWithLifecycle()
+            val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
+            AtriumTheme {
+                LauncherScreen(
+                    LauncherState(
+                        menu = menu,
+                        layout = layout,
+                        openAreas = openAreas,
+                        railSelection = railSelection,
+                        areas = areas,
+                        hiddenApps = hiddenApps,
+                        icons = icons,
+                        query = model.query,
+                        menuOpen = menuOpen,
+                        homeMenuOpen = homeMenuOpen,
+                        choosingLayout = choosingLayout,
+                        hiddenOpen = hiddenOpen,
+                        versionLabel = versionLabel,
+                        now = now.toLocalDateTime(),
+                        use24Hour = use24Hour,
+                        home = home,
+                        slotMenu = slotMenu,
+                        pickerSlot = pickerSlot,
+                        pickerApps = pickerApps,
+                        pickerQuery = model.pickerQuery,
+                        agenda = agenda,
+                        calendarAllowed = calendarAllowed,
+                        notificationAccess = notificationAccess,
+                        dots = dots,
+                        nowPlaying = nowPlaying,
+                    ),
+                    actions,
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Home-Taste, während Atrium schon vorn ist: zurück zum leeren Startbildschirm.
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) model.goHome()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        model.refreshIfLocaleChanged()
+        // Erst anmelden, dann frisch lesen: So geht kein Wechsel dazwischen verloren. Der Startbildschirm kommt bei jedem
+        // Zurückkehren und nach dem Einschalten des Bildschirms nach vorn; refreshClock setzt auch den Tag der
+        // Kalendersymbole.
+        clock.start()
+        model.refreshClock()
+        // Ebenso beim Kalender: erst anmelden, dann lesen. Die Berechtigung wird dabei jedes Mal neu geprüft; fehlt sie,
+        // meldet sich die Quelle nicht an und die Startseite zeigt „Kalender freigeben“.
+        calendarChanges.start()
+        model.refreshCalendar()
+        // Benachrichtigungs-Zugriff jedes Mal neu bestimmen (der Nutzer schaltet ihn in den Einstellungen). Die Punkte
+        // kommen vom Dienst, den das System mit dem Zugriff bindet; die Mediensitzungen meldet die Quelle sich hier an und
+        // liest sie einmal, ohne Zugriff meldet sie „keine Karte“.
+        model.refreshNotificationAccess()
+        media.start()
+    }
+
+    override fun onStop() {
+        media.stop()
+        calendarChanges.stop()
+        clock.stop()
+        super.onStop()
+    }
+
+    private fun startSafely(intent: Intent, failure: String = getString(R.string.action_failed)) {
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            toast(failure)
+        } catch (_: SecurityException) {
+            toast(failure)
+        }
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+}
+
+/** SharedPreferences `settings` (wie `MenuLayoutStore`): ob Atrium schon einmal nach `READ_CALENDAR` gefragt hat. */
+private const val PREFS_SETTINGS = "settings"
+private const val KEY_CALENDAR_ASKED = "calendar_asked"

@@ -1,0 +1,40 @@
+# Changelog
+
+Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
+Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
+
+## [Unreleased]
+
+## [0.1.0]
+
+Erstes Release (Schritte 01–07).
+
+- Grundgerüst: Atrium lässt sich als Startbildschirm wählen, zeigt das Hintergrundbild und ein
+  App-Menü mit Suche über alle Apps von Haupt- und Arbeitsprofil (Schritt 01).
+- Symbole: Das App-Menü zeigt die Symbole aus dem Icon-Pack Whicons; Apps ohne Whicons-Symbol erscheinen
+  weiß (einfarbige Ebene der App, sonst ihre Silhouette). Symbole laden im Hintergrund und werden
+  zwischengespeichert, Kalendersymbole zeigen den heutigen Tag (Schritt 02).
+- Bereiche und versteckte Apps: Das App-Menü ordnet die Apps nach Bereichen mit Überschrift; „Apps“ ist der
+  Standard, das Arbeitsprofil erscheint als „Geschäftlich“ (pausiert gedämpft). Langes Drücken ordnet eine App
+  einem Bereich zu, legt einen neuen an oder versteckt sie; „Versteckte Apps“ im Startmenü zeigt sie wieder.
+  Ab Android 15 werden Klon-Profile mit dem Hinweis „Klon“ gezeigt und private Profile ausgelassen. Alles
+  bleibt in `areas.json` auf dem Gerät gespeichert (Schritt 03).
+- Layouts des App-Menüs: „Layout des App-Menüs“ im Startmenü wählt zwischen Akkordeon (Bereiche zum Auf- und
+  Zuklappen mit Raster), A–Z (Abschnitte je Anfangsbuchstabe mit Buchstabenleiste) und der Leiste der Bereiche links
+  oder rechts (Suchfeld unten). Die Wahl gilt sofort und bleibt über Neustarts erhalten; Standard ist das Akkordeon.
+  Mit Suchtext zeigen alle Layouts dieselbe Trefferliste (Schritt 04).
+- Startseite: Rechts oben stehen Wochentag, Tag und Monat, darunter die Uhrzeit senkrecht in Hiragana; links oben drei
+  Schnellzugriffe, unten ein Dock mit zwei Reihen zu fünf Apps. Langes Drücken auf einen Platz wählt eine App (Liste mit
+  Suche), zeigt die App-Info oder leert den Platz; die Wahl bleibt über Neustarts erhalten. Uhr, Datum und der Tag der
+  Kalendersymbole wechseln auch bei sichtbarer Startseite. Der Griff unten entfällt, Wischen nach oben öffnet das
+  App-Menü überall (Schritt 05).
+- Kalender-Listen: Unter der Uhrzeit stehen die Termine aus den sichtbaren Kalendern des Geräts für heute und die
+  nächsten 6 Tage, oben bis zu 3 ganztägige, darunter bis zu 5 mit Uhrzeit; abgesagte und abgelehnte Termine fehlen,
+  beendete verschwinden zur Minute, Änderungen im Kalender erscheinen ohne Neustart. Tippen öffnet den Termin in der
+  Kalender-App. Atrium liest den Kalender nur (`READ_CALENDAR`, erst auf Tippen auf „Kalender freigeben“ erfragt) und
+  speichert nichts davon (Schritt 06).
+- Benachrichtigungspunkte und Musik-Karte: Apps mit Benachrichtigungen tragen einen weißen Punkt am Symbol, im App-Menü
+  (alle Layouts und Suchtreffer) und auf der Startseite. Im App-Menü steht eine Musik-Karte mit Cover, Titel, Interpret
+  und App; der Knopf schaltet Abspielen und Pause, Tippen öffnet die App. Beides braucht den Benachrichtigungs-Zugriff,
+  den der Nutzer über „Benachrichtigungen freigeben“ im Startmenü in den Einstellungen erteilt; Atrium hält davon nur im
+  Speicher, was es anzeigt, und speichert, loggt und verschickt nichts (Schritt 07).

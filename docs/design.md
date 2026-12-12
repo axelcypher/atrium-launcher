@@ -1,0 +1,124 @@
+# Aussehen
+
+Vorgabe aus den Entwürfen (Design-Canvas „Launcher – Entwürfe“, Dezember 2026): schwarz-weiß über
+dem eigenen Hintergrundbild, ruhig und kompakt. Atrium folgt bewusst **nicht** dem Latinum-Look
+der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startbildschirms.
+
+| Element | Wert |
+| --- | --- |
+| Text | `#F2F2F2`, gedämpft `#A6A6A6` |
+| Abdunklung im App-Menü | Schwarz, 55 % |
+| Symbol im App-Menü | 40 dp, ohne Kachel-Hintergrund; weiße Symbole füllen mittig 80 % der Fläche |
+| Kachel (Kürzel, nur Rückfall) | Weiß 10 %, Rand Weiß 16 %, Ecken 12 dp, 40 dp groß |
+| Suchfeld | Weiß 8 %, Rand Weiß 14 %, Ecken 14 dp, 48 dp hoch |
+| Blatt (Startmenü) | `#0C0C0C`, 95 % deckend, obere Ecken 24 dp |
+| Zeile (Suchtreffer, versteckte Apps) | 56 dp hoch, Name 16 sp; Hinweis „Arbeit“ oder „Klon“ rechts, 12 sp, gedämpft |
+| Suchfeld oben (1b, 1c) | 16 dp seitlich, 12 dp oben und unten |
+| Suchfeld unten (4c) | 12 dp seitlich, 12 dp darüber, 24 dp über dem unteren Rand |
+| App eines pausierten Profils | Name gedämpft, Symbol 40 % deckend |
+| Dialog „Neuer Bereich“ | Fläche wie das Blatt (`#0C0C0C`, 95 %), Ecken 24 dp; Feld wie das Suchfeld; Fehler 13 sp darunter |
+| Versteckte Apps | wie das App-Menü (Abdunklung, Zeilen), Titel 20 sp statt Suchfeld |
+| Status- und Navigationsleiste | durchsichtig, helle Symbole |
+
+**Layouts des App-Menüs** (Schritt 04, ohne Suche; Maße in dp bzw. sp):
+
+| Element | Wert |
+| --- | --- |
+| 1b Kopfzeile | 52 hoch, 16 Einzug; Kachel 34 × 34 (Ecken 10, Weiß 8 %) mit dem Kürzel des Bereichs (13 sp, halbfett), 12 Abstand; Name 15.5 sp, mittel; rechts Zahl der Apps 12 sp gedämpft („Arbeitsprofil“ bei „Geschäftlich“), Pfeil 12 × 12 (offen nach oben `#CFCFCF`, zu nach unten `#8C8C8C`) |
+| 1b Linie zwischen Bereichen | 1 hoch, Weiß 8 %, 16 Einzug |
+| 1b Raster | 5 Spalten, 16 Einzug, Abstände 12 (Zeilen) und 4 (Spalten), unten 14; Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile, mittig) |
+| 1c Zeile | 40 hoch, 16 Einzug; Symbol 28, Name 15 sp; rechts Hinweis (12 sp) und Bereich (11 sp), gedämpft, je höchstens 120 breit |
+| 1c Überschrift | 13 sp, fett, weiß, 16 Einzug, 6 oben und unten; fest beim Scrollen, solange sie oben festsitzt mit Fläche wie das Blatt (`#0C0C0C`, 95 %), damit keine Zeile durchscheint |
+| 1c Buchstabenleiste | 24 breit, ganze Höhe der Liste; `#` und A–Z gleichmäßig verteilt, 10.5 sp; ohne Apps `#6F6F6F` |
+| 4c Leiste | 76 breit, 6 vom Rand, 8 oben und unten, Knöpfe 72 breit mit 4 Abstand: Kürzel 20 sp über dem Namen 10.5 sp (eine Zeile), 10 innen oben und unten; gewählt Weiß 16 %, Ecken 14, Text weiß und fett, sonst `#A6A6A6` |
+| 4c Linie neben der Leiste | 1 breit, Weiß 10 % |
+| 4c gewählter Bereich | Name 22 sp, halbfett; darunter „N Apps“ 13 sp gedämpft („Arbeitsprofil“ bei „Geschäftlich“); 16 Einzug, 8 oben und unten |
+| 4c Zeile | 44 hoch, 16 Einzug; Symbol 28, Name 15 sp, Hinweis 12 sp (höchstens 120 breit); rechts gespiegelt (Symbol rechts, Name rechtsbündig, Hinweis links) |
+| Auswahl im Startmenü | an der Stelle der Einträge: Titel „Layout des App-Menüs“ 13 sp gedämpft, die vier Layouts wie die Einträge (16 sp), das aktive mit Haken; „Schließen“ bleibt darunter |
+
+**Startseite** (Schritt 05, Entwurf A; Maße in dp bzw. sp, in der sicheren Fläche: oben ab der Unterkante der
+Statusleiste, unten ab der Oberkante der Navigationsleiste):
+
+| Element | Wert |
+| --- | --- |
+| Schnellzugriffe | links 22, oben 26; drei Knöpfe 48 × 48 untereinander, 18 Abstand; Symbol 32 |
+| Datum | rechts 28, oben 20; drei Zeilen, zueinander mittig: Wochentag 24 sp mittel, Tag als Zahl 88 sp fett (Zeilenhöhe 1.0, 4 darüber, 8 darunter), Monat 21 sp mittel |
+| Uhrzeit | 36 unter dem Datum, rechts 34; zwei senkrechte Spalten, 27 sp mittel: rechts die Minuten, links die Stunde |
+| Spalte der Uhrzeit | ein Zeichen je Zeile, mittig in der Spalte; Zeichenabstand 6 % der Schriftgröße, Spaltenbreite 1.3 × Schriftgröße; kleine Kana (っ, ゅ, ょ) nicht versetzt |
+| Dock | links und rechts 16, unten 12; zwei Reihen, fünf gleich breite Spalten, Knöpfe 52 × 52 mittig, 18 zwischen den Reihen; Symbol 30 |
+| Leerer Platz | „+“ 20 sp, dünn (`Light`), Weiß 35 % |
+| Schrift | Datum und Uhrzeit in der japanischen Systemschrift (Sprache des Texts Japanisch), Weiß |
+| Schatten | Text: Schwarz 85 %, 1 nach unten, Weichzeichnung 3. Symbole und „+“: schwarz gefärbte, weichgezeichnete Kopie darunter (2 weich, 1 nach unten, 80 %) |
+| Auswahl-Liste „App wählen …“ | wie „Versteckte Apps“ (Abdunklung, Zeilen 56), Suchfeld oben wie in 1b statt Titel |
+| Kalender-Listen | oben 456, links und rechts 26; oben ganztägige Termine (höchstens 3), darunter mit Uhrzeit (höchstens 5), 12 Abstand; mindestens 16 unter Schnellzugriffen und Datum, 16 über dem Dock und 8 neben den Spalten der Uhrzeit |
+| Zeile eines Termins | 19 hoch, 13.5 sp; drei Spalten mit 8 Abstand: Wochentag kurz (30 breit), Datum `TT/MM` (ganztägig) bzw. Uhrzeit `HH:mm` (44 breit, Ziffern gleich breit; beide Breiten wachsen mit der Schrift), Titel halbfett in einer Zeile mit „…“ |
+| Farben der Listen | Wochentag und Datum bzw. Uhrzeit `#E8E8E8`, Titel Weiß; Textschatten wie bei Datum und Uhrzeit |
+| „Kalender freigeben“ | an der Stelle der Listen eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
+
+**Punkte und Musik-Karte** (Schritt 07; Maße in dp bzw. sp):
+
+| Element | Wert |
+| --- | --- |
+| Benachrichtigungspunkt | weiß, ohne Zahl, oben rechts am Symbol; Durchmesser 22 % der Symbolgröße (40 → 8.8, 28 → 6.2, Dock 30 → 6.6, Schnellzugriffe 32 → 7.0), außen 1.5 Rand in Schwarz 60 %; der Rand liegt in der Ecke des Symbols |
+| Punkt einer pausierten App | in derselben Abdunklung wie ihr Symbol (40 % deckend) |
+| Musik-Karte | 56 hoch (Mindesthöhe, wächst mit großer Schrift), Ecken 16, Fläche `#262626` 92 %, Rand 1 Weiß 12 %; innen 8 links, 6 rechts, oben und unten |
+| Cover | 40 × 40, Ecken 10, mittig zugeschnitten; ohne Cover Fläche `#3B3B3B` mit „♪“ (18 sp, `#F2F2F2`) |
+| Texte der Karte | 12 rechts vom Cover; Titel 14 sp mittel `#F2F2F2`, darunter „Interpret · App“ 12 sp `#A8A8A8`, je eine Zeile mit „…“ |
+| Knopf der Karte | 44 × 44, rund, 4 Abstand zum Text; Abspielen (Dreieck) bzw. Pause (zwei Balken), 18 groß, `#F2F2F2` |
+| Lage in 1b, 1c | fest unter dem Suchfeld: 16 links und rechts, 10 unter dem Suchfeld, 12 bis zur Liste |
+| Lage in 4c | oben im Inhaltsbereich: 16 links und rechts, 8 oben; darunter der Name des Bereichs wie bisher (8 Abstand) |
+
+- **Punkte** (Aussehen vom Auftraggeber bestätigt am 12.12.2026: weißer Punkt ohne Zahl): an allen Einträgen desselben
+  Pakets im selben Profil, im App-Menü (alle vier Layouts und die Suchtreffer) und auf der Startseite (Schnellzugriffe und
+  Dock); die Knöpfe der Leiste in 4c, „Versteckte Apps“ und die Auswahl-Liste „App wählen …“ haben keine. Der Punkt
+  liegt auch auf dem Kürzel und auf der noch leeren Fläche eines ladenden Symbols. Für Bedienungshilfen heißt der Zustand
+  „neue Benachrichtigungen“ (zusätzlich zu „pausiert“).
+- **Musik-Karte:** wie im Entwurf (heute ein Musik-Widget in Nova). Was der Entwurf offenlässt: Innenabstände, 12 bis zur
+  Liste in 1b und 1c, Abstand zwischen Karte und Name in 4c, Größe der Zeichen im Knopf und das Notensymbol als „♪“. Fehlt
+  der Titel, steht „(Ohne Titel)“ da (wie bei den Kalender-Listen); fehlt der Interpret, nur die App. Die Karte erscheint
+  und verschwindet ohne Animation; die Liste darunter rückt entsprechend.
+- **Startmenü:** Ohne Benachrichtigungs-Zugriff steht nach „Layout des App-Menüs“ der Eintrag „Benachrichtigungen
+  freigeben“; mit Zugriff fehlt er.
+- Schrift: Systemschrift. Für die Hiragana-Uhr (Schritt 05) die japanische Systemschrift.
+- Symbole: aus dem Icon-Pack Whicons, unverändert; ohne Whicons-Symbol weiß (einfarbige Ebene der App,
+  sonst ihre Silhouette). Während ein Symbol lädt, bleibt die Fläche leer. Das Kürzel aus zwei Zeichen
+  (`Monogram`) in der Kachel erscheint nur noch, wenn sich gar kein Symbol zeichnen lässt. Favoriten
+  später als helle, gefüllte Kachel.
+- **Bereiche** im App-Menü: je nach Layout (Schritt 04) als Kopfzeile im Akkordeon, als Knopf der Leiste oder in
+  A–Z als Name rechts in jeder Zeile; „Geschäftlich“ zuletzt. Bei aktiver Suche keine Überschriften. Ist das
+  Arbeitsprofil pausiert, bleibt „Geschäftlich“ sichtbar, seine Apps sind gedämpft; für Bedienungshilfen
+  heißt der Zustand „pausiert“.
+- **Layouts** (Schritt 04): Bereiche haben keine eigenen Symbole, Kachel (1b) und Leiste (4c) zeigen das Kürzel des
+  Namens (`Monogram`). Kleine Symbole in A–Z und Leiste sind 28 dp groß (die Entwürfe sagen nur „klein“). Im Raster
+  des Akkordeons ist kein Platz für den Hinweis „Arbeit“ oder „Klon“; er steht dort nur für Bedienungshilfen. Die
+  Auswahl im Startmenü nennt die Layouts „Akkordeon“, „A–Z“, „Leiste links“ und „Leiste rechts“.
+- **Langes Drücken** auf eine App öffnet ein kleines Menü: „App-Info“, „Bereich …“ (an derselben Stelle die
+  Bereiche, der aktuelle mit Haken, und „Neuer Bereich …“) und „Verstecken“; für Apps aus „Geschäftlich“
+  ohne „Bereich …“. In „Versteckte Apps“ bietet es nur „Wieder zeigen“.
+- **Dialog „Neuer Bereich“:** Titel, Namensfeld, „Abbrechen“ und „Anlegen“. Ein ungültiger Name lässt den
+  Dialog offen und nennt den Grund unter dem Feld („Der Name fehlt“, „Höchstens 40 Zeichen“, „Diesen Namen
+  gibt es schon“); Tippen im Feld nimmt den Hinweis weg. Fehler bleiben schwarz-weiß (kein Rot).
+- **Startseite** (Schritt 05): Zwischen Uhrzeit und Dock stehen links die Kalender-Listen (Schritt 06). Kein
+  Griff unten (Entwurf A hat keinen); Wischen nach oben öffnet überall das App-Menü, auch über Dock und
+  Schnellzugriffen. Symbole wie im App-Menü, ohne Kachel, pausiert 40 % deckend, als letzter Rückfall das Kürzel.
+  Datum und Uhrzeit sind in sp angegeben und wachsen mit der Schriftgröße des Systems; bei sehr großer Schrift kann
+  die Uhrzeit bis ans Dock reichen. Begrenzt wird das bewusst nicht, die Entwürfe gehen von der normalen Größe aus.
+- **Plätze:** Leere Plätze zeigen ein schwaches „+“, damit man sie zum Belegen findet; fehlt die App eines Platzes,
+  sieht er ebenso leer aus. Langes Drücken öffnet am Platz ein Menü wie im App-Menü: „App wählen …“, bei belegtem
+  Platz „App-Info“ und „Leeren“. Für Bedienungshilfen heißt ein leerer Platz „Leerer Platz“, ein belegter wie seine App
+  (mit „Arbeit“ oder „Klon“), das lange Drücken heißt dort „Platz ändern“ bzw. auf einem leeren Platz „App wählen …“;
+  Datum und Uhrzeit werden in der Gerätesprache vorgelesen. Die Aktion „Apps öffnen“ steht an Datum und Uhrzeit und an
+  jedem Platz.
+- **Kalender-Listen** (Schritt 06): Der Wochentag kommt in der Kurzform der Gerätesprache aus `java.time` („Mo.“,
+  „Di.“ …), Datum und Uhrzeit fest als `TT/MM` und `HH:mm` wie im Entwurf. Ganztägige Termine, die vor heute begannen,
+  stehen mit ihrem Anfangsdatum da; ein leerer Titel heißt „(Ohne Titel)“. Eine leere Liste nimmt keinen Platz ein und
+  zeigt keinen Hinweis; ist die obere leer, beginnt die untere bei 456. Bei großer Schrift wächst eine Zeile mit (19 ist
+  die Mindesthöhe). Tippen auf einen Termin öffnet ihn in der Kalender-App (sonst kurze Meldung „Der Termin lässt sich
+  gerade nicht öffnen“), langes Drücken öffnet wie neben den Plätzen das Startmenü, Wischen nach oben das App-Menü.
+  Bedienungshilfen lesen eine Zeile als Wochentag ausgeschrieben, Datum bzw. Uhrzeit und Titel vor, Tippen heißt dort
+  „Termin öffnen“. Ohne Berechtigung steht dort „Kalender freigeben“; Tippen fragt (System-Dialog) bzw. öffnet die
+  App-Info, wenn das System nicht mehr fragt. Wenig Platz (kleines Gerät, große Schrift): Die Listen rücken nach oben,
+  bis sie 16 über dem Dock enden, aber nie näher als 16 unter Schnellzugriffe und Datum; was dann nicht passt,
+  entfällt. Neben einer langen Uhrzeit enden die Zeilen vor ihr. Bedienungshilfen nennen das lange Drücken auf einer
+  Zeile „Startmenü öffnen“.
+- Texte in der Tonalität der Entwürfe: kurz, deutsch, ohne Ausrufezeichen.

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Keine System-Sicherung und keine Übertragung aufs neue Gerät: Die Dateien (areas.json: Bereiche, Zuordnungen,
+  versteckte Apps; SharedPreferences settings: Layout des App-Menüs; SharedPreferences home: Plätze der Startseite)
+  bleiben auf dem Gerät. Einstellungen bekommen in Schritt 08 ein eigenes Sichern und Wiederherstellen (docs/plan.md).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

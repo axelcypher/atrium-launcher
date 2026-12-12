@@ -1,0 +1,76 @@
+# Review-Protokoll
+
+Jeder Schritt wird von einem unabhängigen Review-Agenten (Reasoning high) auf einer Skala von 1–10
+geprüft. Bestanden ist eine Prüfung ab **8.5**; darunter werden die Befunde behoben und erneut
+geprüft, höchstens in drei Nachbesserungsrunden. Reicht es danach nicht, gilt der Schritt als
+*abgenommen mit Mängeln*, die offenen Punkte stehen unten. Unabhängig davon bekommt jeder PR ein
+Code-Review mit Schulnote 1–6 als PR-Kommentar ([CLAUDE.md](../../CLAUDE.md)).
+
+Orientierung: **10** nichts zu verbessern; **8.5–9.5** kleine Mängel ohne Funktionsrisiko;
+**7–8.4** Mängel, die vor Abschluss behoben werden müssen; **unter 7** Akzeptanzkriterien verfehlt.
+
+## Kriterien
+
+| Kriterium | Gewicht |
+|---|---|
+| Korrektheit & Robustheit | 30 % |
+| Feature-Vollständigkeit (gemessen an der Schritt-Datei) | 20 % |
+| Datenschutz & Sicherheit (Berechtigungen, Kalender, Benachrichtigungen, Secrets) | 15 % |
+| Testqualität & Abdeckung | 15 % |
+| Codequalität & Architektur | 10 % |
+| Dokumentation | 10 % |
+
+Schweregrade: **Hoch** (falsches Verhalten, Datenverlust, Sicherheitslücke), **Mittel** (spürbare
+Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
+
+## Inhalt eines Berichts
+
+1. Gegenstand (Schritt `NN-name`, Commit), Reviewer mit Stufe (z. B. „Claude, high“, kein
+   Modellname), Vorgehen (gelesen, gebaut, getestet).
+2. Kriterientabelle mit Einzelnoten und gewichteter Rechnung.
+3. Status der Befunde früherer Versuche.
+4. Neue Befunde mit Kennung, Schweregrad, Datei:Zeile und Begründung.
+5. **Was für 8.5 fehlt**, auch bei bestandener Prüfung (dann „keine Punkte offen“).
+
+## Berichte
+
+| Thema | Versuch | Note | Ergebnis | Bericht |
+|-------|---------|------|----------|---------|
+| 01-grundgeruest | 1 | 8.8 | bestanden | [01-grundgeruest-attempt-1.md](01-grundgeruest-attempt-1.md) |
+| 02-symbole | 1 | 9.0 | bestanden | [02-symbole-attempt-1.md](02-symbole-attempt-1.md) |
+| 03-bereiche | 1 | 8.9 | bestanden | [03-bereiche-attempt-1.md](03-bereiche-attempt-1.md) |
+| 04-layouts | 1 | 9.2 | bestanden | [04-layouts-attempt-1.md](04-layouts-attempt-1.md) |
+| 05-startseite | 1 | 9.2 | bestanden | [05-startseite-attempt-1.md](05-startseite-attempt-1.md) |
+| 06-kalender | 1 | 8.85 | bestanden | [06-kalender-attempt-1.md](06-kalender-attempt-1.md) |
+| 07-punkte-und-musik | 1 | 9.15 | bestanden | [07-punkte-und-musik-attempt-1.md](07-punkte-und-musik-attempt-1.md) |
+
+## Offene Punkte
+
+- 01-grundgeruest: R3 (Profilarten) ist in Schritt 03 behoben; R7 (Tests für `LauncherViewModel`)
+  offen, bis die App Unit-Tests mit Android-Klassen bekommt. R1, R2, R4, R5, R6 und R8 sind behoben, die Review-Tests stehen in
+  `core/src/test` (`AppSearchEdgeCaseTest`).
+- 02-symbole: R5 offen (Teilen und Abbrechen der Ladevorgänge in `AppIcons` und das Lesen der
+  `appfilter.xml` sind nur am Code geprüft, ohne Test). R1–R4 sind behoben, die Review-Tests stehen
+  in `core/src/test` (`IconPackEdgeCaseTest`).
+- 03-bereiche: R5 offen (Sicherungskopie, Schreibsperre und Schreiben beim Schließen in `AreaStore`
+  bzw. `LauncherViewModel` nur am Code geprüft, wie 01 R7). R8 bleibt bewusst: Der README-Abschnitt
+  „Arbeitsweise“ folgt der Gruppen-Vorlage (Einrichtung, CI, Designschema). R1–R4, R6 und R7 sind
+  behoben, die Review-Tests stehen in `core/src/test` (`AreasEdgeCaseTest`), dazu `ProfileTypesTest`
+  und in `app` ein Abgleich der Profilarten mit `UserManager`.
+- 04-layouts: R4 offen (Zustand im `LauncherViewModel` und `MenuLayoutStore` ohne Tests, wie 01 R7 und
+  03 R5). R1 (falscher Typ beim Lesen), R2, R3 und R5 sind behoben, die Review-Tests stehen in
+  `core/src/test` (`LayoutsEdgeCaseTest`).
+- 05-startseite: R3 offen (`HomeStore`, `ClockSource` und der neue Zustand im `LauncherViewModel` ohne Tests, wie
+  01 R7). R4 bleibt bewusst und steht in `docs/design.md` (Uhrzeit wächst mit der Systemschrift). R1 und R2 sind
+  behoben, die Review-Tests stehen in `core/src/test` (`HomeEdgeCaseTest`).
+- 06-kalender: R4 teilweise offen (die Rechnung der Lage steht jetzt in `core` als `AgendaPlacement` mit Tests;
+  `CalendarReader`, der neue Zustand im `LauncherViewModel` und der Ablauf der Berechtigung bleiben ohne Tests, wie
+  01 R7). R5 bleibt bewusst und steht in `docs/architecture.md` (nach einem weggewischten ersten Dialog öffnet das
+  nächste Tippen die App-Info). R1 (Listen nie über Schnellzugriffe und Datum), R2 (Termine als `ZonedDateTime`, eindeutig
+  auch in der doppelten Stunde bei der Umstellung auf Winterzeit) und R3 („Startmenü öffnen“ an Zeilen und „Kalender
+  freigeben“) sind behoben, die Review-Tests stehen in `core/src/test` (`AgendaEdgeCaseTest`, `AgendaDstFallBackTest`).
+- 07-punkte-und-musik: R2 teilweise offen (`MediaSource`, `NotificationService` und `CoverCache` ohne Tests, wie
+  01 R7; der `NotificationHub` ist jetzt getestet). R1 (der Dienst führt nach, statt bei jeder Meldung alles neu zu
+  lesen), R3 (Grenze Arbeitsprofil für die Musik-Karte in `docs/architecture.md`), R4 (`NotificationDots.isCounted`)
+  und R5 (Punktgröße der Schnellzugriffe in `docs/design.md`) sind behoben. Die Review-Tests stehen in
+  `core/src/test` (`NotificationDotsEdgeCaseTest`, `MusicCardEdgeCaseTest`) und `app/src/test` (`NotificationHubTest`).
