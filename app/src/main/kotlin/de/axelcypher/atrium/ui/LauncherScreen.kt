@@ -52,6 +52,7 @@ import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.DeviceCalendar
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.NotificationDots
@@ -132,6 +133,8 @@ data class LauncherState(
     /** Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps, nach [iconQuery] gefiltert. */
     val iconChoices: IconChoices,
     val iconQuery: String,
+    /** Unschärfe und Abdunklung der Ebenen über der Startseite (Einstellungsseite); bis sie gelesen sind, der Standard. */
+    val menuBackdrop: MenuBackdrop,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -157,6 +160,8 @@ interface LauncherActions {
     fun unhide(app: InstalledApp)
     /** Wählt das Layout des App-Menüs (Einstellungsseite). */
     fun setLayout(layout: MenuLayout)
+    /** Unschärfe und Abdunklung der Ebenen über der Startseite (Einstellungsseite). */
+    fun setMenuBackdrop(backdrop: MenuBackdrop)
     /** Klappt im Akkordeon den Abschnitt [key] auf oder zu; [sections] wie gerade gezeigt. */
     fun toggleArea(key: String, sections: List<AreaSection<*>>)
     /** Öffnet die Einstellungsseite (Eintrag im Startmenü). */
@@ -228,6 +233,11 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     val anyOpen = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen ||
         state.slotMenu != null || state.pickerSlot != null
     BackHandler(enabled = anyOpen) { actions.goHome() }
+    // Unschärfe des Hintergrundbilds unter den Ebenen mit Abdunklung (Schritt 15); nicht unter Startmenü und Platz-Menü.
+    WindowBlur(
+        covered = state.menuOpen || state.hiddenOpen || state.settingsOpen || state.pickerSlot != null,
+        backdrop = state.menuBackdrop,
+    )
 
     // Ziehen auf der Startseite (Schritt 12): Fläche und Startseite bekommen die Aktionen nur über HomeDragActions, die
     // nichts annehmen, solange ein Symbol angehoben ist; nach dem Loslassen zeigen die Plätze die Verschiebung sofort.
@@ -287,6 +297,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         ) {
             SettingsPage(
                 layout = state.layout,
+                menuBackdrop = state.menuBackdrop,
                 calendarSettings = state.calendarSettings,
                 // Beim Schließen vergisst das ViewModel die Kalender sofort; beim Ausblenden zeigt die Seite die
                 // zuletzt gezeigten weiter, sonst verschwänden ihre Zeilen mitten in der Animation.

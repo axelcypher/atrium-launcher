@@ -197,7 +197,7 @@ fun AppMenu(
     Column(
         modifier
             .fillMaxSize()
-            .background(AtriumColors.MenuScrim)
+            .background(LocalMenuScrim.current)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         if (!searchAtBottom) {

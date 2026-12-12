@@ -37,6 +37,13 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   die Uhr öffnet die Wecker der Uhr-App; dafür braucht Atrium die Berechtigung `SET_ALARM`. Solange eine App gezogen
   wird, öffnet nichts anderes ein Menü oder startet eine App, auch kein zweiter Finger; nach dem Loslassen steht sie
   sofort am neuen Platz, ohne kurz zurückzuspringen.
+- Hintergrund des App-Menüs (Schritt 15): Hinter App-Menü, „Versteckte Apps“, Einstellungen und „App wählen …“ ist das
+  Hintergrundbild jetzt verwischt und mit einer dunkelgrauen Fläche überdeckt, standardmäßig wie das heruntergezogene
+  Benachrichtigungsfeld von One UI (Unschärfe 48 dp, Fläche `#383838` zu 55 %; vorher Schwarz 55 % ohne Unschärfe).
+  Unschärfe (0–64 dp) und Abdunklung (0–90 %) lassen sich in den Einstellungen unter „App-Menü“ ändern, „Standard“
+  setzt beide zurück; Änderungen wirken sofort und bleiben über Neustarts erhalten. Die Unschärfe blendet mit dem Menü
+  ein und aus. Zeigt das Gerät gerade keine Unschärfe (Energiesparmodus, Bedienungshilfen), bleibt nur die Fläche, und
+  die Einstellungen sagen das.
 
 ## [0.1.0]
 

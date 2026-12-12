@@ -6,15 +6,16 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs, nur ein Verweis), `AreasJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs) und `ui.IconPicker` (Symbol-Auswahl)) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs, nur ein Verweis), `AreasJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.HomeStore`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.IconPicker` (Symbol-Auswahl) und `ui.Backdrop`) |
 
 ## Startbildschirm
 
 - `MainActivity` trägt die Kategorien HOME und DEFAULT (wählbar als Startbildschirm) und LAUNCHER
   (aus einem anderen Launcher startbar). `singleTask`, `stateNotNeeded`, `clearTaskOnLaunch` wie bei
   anderen Launchern. Das Fenster ist durchsichtig und zeigt das Hintergrundbild des Systems
-  (`Theme.Atrium`, `windowShowWallpaper`).
+  (`Theme.Atrium`, `windowShowWallpaper`); seit Schritt 15 gilt es als durchscheinend (`windowIsTranslucent`, für die
+  Unschärfe, Abschnitt „Hintergrund des App-Menüs“).
 - Zurück auf dem leeren Startbildschirm tut nichts (eigener Callback am Dispatcher); offene Menüs
   schließen über `BackHandler` in `LauncherScreen`, die Vorrang haben.
 - Die Home-Taste bei schon sichtbarem Atrium kommt als `onNewIntent` mit Kategorie HOME an und
@@ -488,7 +489,8 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   ViewModel (`settingsOpen`). Zurück, Home-Taste (`goHome`) und Ziehen am Listenanfang schließen sie; `openMenu` schließt
   sie ebenso. Solange sie offen ist, öffnen sich weder Startmenü noch das Menü eines Platzes, und die Startseite ist für
   Bedienungshilfen ausgeblendet (`covered`).
-- **App-Menü:** die vier Layouts (Abschnitt „App-Menü“, „Wahl und Speicherung“).
+- **App-Menü:** die vier Layouts (Abschnitt „App-Menü“, „Wahl und Speicherung“), darunter „Unschärfe“, „Abdunklung“ und
+  „Standard“ (Abschnitt „Hintergrund des App-Menüs“).
 - **Bereiche** (Schritt 14, `ui.areaSettings` in `ui/AreaSettings.kt`, direkt nach „App-Menü“): alle Bereiche in ihrer
   Reihenfolge, „Geschäftlich“ nur mit Arbeitsprofil (`LauncherViewModel.workProfile`: es gibt Apps mit
   `ProfileKind.WORK`), je Zeile Kachel mit Symbol oder Kürzel (`ui.AreaTile`), Name (bei „Geschäftlich“ darunter
@@ -545,6 +547,75 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   weniger“ und „Mit Uhrzeit mehr“ und sind an der Grenze deaktiviert. Der Haken „✓“ selbst wird nicht vorgelesen. Zeilen
   der Bereiche sind Knöpfe („Bereich bearbeiten“) mit den Aktionen „Nach oben verschieben“ und „Nach unten verschieben“
   statt des Ziehens (am Anfang bzw. Ende ohne); Griff, Kachel und Symbol sind stumm.
+
+## Hintergrund des App-Menüs
+
+Schritt 15: Unter den Ebenen über der Startseite (App-Menü, „Versteckte Apps“, Einstellungsseite, Auswahl-Liste „App
+wählen …“) liegt das Hintergrundbild verwischt und darüber eine Fläche. Das Startmenü (Blatt) und das Menü eines Platzes
+bleiben, wie sie sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben in docs/design.md.
+
+- **Werte** (`MenuBackdrop` in `core`, dort getestet): Unschärfe 0–64 dp in Schritten von 4 (0 = aus), Deckkraft der
+  Fläche 0–90 % in Schritten von 5, Farbe `#383838` (`DIM_RGB`). Standard wie das heruntergezogene Benachrichtigungsfeld
+  von One UI (gemessen): 48 dp und 55 %. Werte außerhalb der Grenzen werden gezogen, Werte zwischen zwei Schritten auf
+  den nächsten gerundet (genau in der Mitte nach oben). `blurRadiusPx(dichte, anteil)` rechnet den Radius beim Ein- und
+  Ausblenden: geschlossen 0, offen der volle Wert, dazwischen anteilig; über 1 oder unter 0 (Federn) wird gezogen.
+- **Abdunklung:** `ui.Backdrop` stellt die Farbe als `LocalMenuScrim` bereit (gesetzt in `AtriumTheme` aus dem Wert des
+  ViewModels); die vier Ebenen zeichnen sie als ihren Hintergrund und blenden sie mit sich ein und aus.
+- **Unschärfe** (`ui.Backdrop.WindowBlur`, aufgerufen in `LauncherScreen`): `Window.setBackgroundBlurRadius` am Fenster
+  von Atrium, solange eine der vier Ebenen offen ist. Der Radius läuft mit einer eigenen Feder von 0 zum vollen Wert und
+  zurück; sie ist dieselbe wie bei `fadeIn`/`fadeOut` ohne Angabe (Standard von Compose), so folgt die Unschärfe der
+  Fläche. Gesetzt wird bei jeder Änderung in ganzen Pixeln, also in jedem Frame der Animation: Das ist billig, der Radius
+  geht ohne Aufruf beim Fenster-Manager mit dem nächsten Frame an die Darstellung (anders als `blurBehindRadius`, siehe
+  unten). Geschlossen ist er 0: keine Unschärfe, die Startseite ist scharf.
+  Eine Änderung in den Einstellungen gilt ohne Animation sofort, auch für den Hintergrund der offenen Einstellungsseite.
+- **Warum dieser Weg** (Android-Doku „Window blurs“, https://source.android.com/docs/core/display/window-blurs): Es gibt
+  zwei Arten. Die Unschärfe des Fensterhintergrunds (`setBackgroundBlurRadius`) verwischt, was unter dem Fenster liegt,
+  in den Grenzen des Fensters; bei einem Vollbild-Fenster ist das der ganze Bildschirm, hier das Hintergrundbild, das das
+  System als eigenes Fenster unter Atrium zeichnet (`windowShowWallpaper`). Laut Doku braucht sie ein durchscheinendes
+  Fenster (`windowIsTranslucent`); das System prüft genau dieses Attribut und setzt sonst 0. „Blur behind“
+  (`FLAG_BLUR_BEHIND`, `blurBehindRadius`) verwischt ebenfalls alles hinter dem Fenster, der Radius ist aber ein
+  Layout-Parameter: Jede Änderung geht über `setAttributes` an den Fenster-Manager (neues Layout des Fensters), für eine
+  Animation also nur in wenigen Stufen. Gewählt ist deshalb die Unschärfe des Fensterhintergrunds; sie folgt der
+  Animation ohne Stufen. So verwischt auch das Benachrichtigungsfeld des Systems und der quelloffene Launcher Kvaesitso
+  das Hintergrundbild (Unschärfe unter der eigenen Fensterfläche).
+- **Theme** (`windowIsTranslucent` in `Theme.Atrium`): Ein durchscheinendes Fenster lässt Apps dahinter sichtbar, wenn
+  das System es nicht als deckend zählt. Eine Activity, die das Hintergrundbild zeigt, zählt das System aber bei der
+  Sichtbarkeit wie eine deckende (in AOSP `ActivityRecord.occludesParent`, früher `hasWallpaper`), weil das
+  Hintergrundbild alles dahinter verdeckt; die zuletzt benutzte App bleibt also unsichtbar und wird wie bisher gestoppt
+  (Prüfpunkt 4 unten). Ein durchscheinendes Fenster bekommt beim Start kein Startfenster (Starting Window); für den
+  Startbildschirm zeigt das System ohnehin keinen Splash-Screen, und Atrium zeichnet nur durchsichtig über dem
+  Hintergrundbild (Annahme, Prüfpunkt 6). Weitere Theme-Attribute braucht es nicht:
+  Hintergrund durchsichtig und Hintergrundbild sichtbar waren schon gesetzt. Atrium setzt keine Ausrichtung, das bekannte
+  Problem durchscheinender Activities mit fester Ausrichtung (Android 8.0) betrifft es nicht.
+- **Unschärfe am Gerät aus** (`WindowManager.isCrossWindowBlurEnabled` false, z. B. Energiesparmodus, „Transparenz und
+  Unschärfe reduzieren“ oder eine Entwickleroption): Dann setzt das System den Radius selbst auf 0 und schaltet ihn bei
+  einem Wechsel wieder ein; es gilt nur die Fläche mit der eingestellten Deckkraft. Sie wird bewusst nicht verstärkt (die
+  Doku schlägt das vor), weil die Vorgabe nur die Abdunklung vorsieht. Die Einstellungsseite fragt den Zustand mit
+  `rememberCrossWindowBlur` ab (`addCrossWindowBlurEnabledListener`, angemeldet nur, solange die Zeilen gezeigt werden)
+  und zeigt unter „Unschärfe“ den Hinweis „Am Gerät gerade ausgeschaltet (Energiesparmodus oder Bedienungshilfen)“.
+- **Einstellungen:** im Abschnitt „App-Menü“ unter den Layouts „Unschärfe“ und „Abdunklung“ mit „−“ und „+“ (wie die
+  Kalender-Zahlen, ein Knopf ändert um einen Schritt), dann „Standard“, das beide Werte zurücksetzt (schon beim Standard
+  ohne Wirkung und gedämpft). `LauncherViewModel.setMenuBackdrop` gilt sofort.
+- **Speicher** (`settings.MenuBackdropStore`, Speicherform in `MenuBackdropCodec`, ohne Gerät getestet): SharedPreferences
+  `settings` wie die anderen Einstellungen; `menu_blur_dp` und `menu_dim_percent` als Zahl. Fehlt ein Wert oder ist er
+  unlesbar (anderer Typ), gilt für ihn der Standard; Zahlen außerhalb der Grenzen oder zwischen den Schritten zieht
+  `MenuBackdrop`. Gelesen beim Start auf `Dispatchers.IO`; bis dahin gilt der Standard und das ViewModel ändert nichts
+  (wie bei den Kalender-Einstellungen). Geschrieben bei jeder Änderung auf dem Main-Thread mit `apply`, beide Schlüssel.
+  Von der System-Sicherung ausgenommen (`data_extraction_rules.xml`).
+- **Bedienungshilfen:** Die Zahlen lesen Name, Wert und Einheit vor („Unschärfe: 48 dp“, „Abdunklung: 55 %“), die
+  Knöpfe heißen „Unschärfe weniger“, „Unschärfe mehr“, „Abdunklung weniger“ und „Abdunklung mehr“. „Standard“ ist ein
+  Knopf mit der Aktion „Unschärfe und Abdunklung zurücksetzen“, beim Standard deaktiviert. Der Hinweis ist Text ohne
+  Bedienung.
+- **Nur am Gerät prüfbar** (kein Gerät im Schritt): (1) Mit Standardwerten ist das Hintergrundbild hinter dem offenen
+  App-Menü stark verwischt und mit `#383838` 55 % überdeckt; ebenso hinter „Versteckte Apps“, Einstellungen und „App
+  wählen …“, nicht hinter dem Startmenü. (2) Beim Schließen verschwindet die Unschärfe mit der Animation, die Startseite
+  ist danach scharf (auch nach dem Start einer App aus dem Menü und der Rückkehr). (3) Im Energiesparmodus nur die
+  Fläche, mit Hinweis in den Einstellungen; nach dem Ausschalten wieder Unschärfe, auch bei offenem Menü. (4) Nach Home
+  aus einer App scheint keine App durch die Startseite, die App dahinter wird gestoppt. (5) Animationen beim Start einer
+  App und beim Zurückkehren zum Startbildschirm (Taste und Geste) wie vor Schritt 15. (6) Kaltstart: Atrium beenden
+  (`adb shell am force-stop`), dann Home; kein Aufblitzen einer Fläche, keine spürbare Verzögerung. (7) Flüssige
+  Animation beim Öffnen und Schließen (keine Ruckler durch das Setzen des Radius je Frame). Schlägt (4), (5) oder (6) fehl,
+  ist der Rückweg „Blur behind“ ohne `windowIsTranslucent` mit wenigen Stufen.
 
 ## Symbole
 

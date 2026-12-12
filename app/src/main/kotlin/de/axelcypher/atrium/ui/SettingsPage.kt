@@ -46,20 +46,23 @@ import de.axelcypher.atrium.R
 import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.CalendarChoice
 import de.axelcypher.atrium.core.DeviceCalendar
+import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.settings.CalendarSettings
 
 /**
  * Einstellungsseite (Eintrag „Einstellungen“ im Startmenü, docs/architecture.md, „Einstellungen“), im Stil der versteckten
- * Apps: Abschnitt „App-Menü“ mit den vier Layouts, Abschnitt „Kalender“ mit Zeitraum, Höchstzahlen und der Auswahl der
- * Kalender ([calendars], ohne Berechtigung stattdessen „Kalender freigeben“; ließen sie sich nicht lesen,
- * [calendarsUnreadable], ein Hinweis). Kalender ohne Anzeigenamen heißen „(Ohne Namen)“. Nach „App-Menü“ steht der
- * Abschnitt „Bereiche“ ([areaSettings], Schritt 14). Jede Änderung gilt sofort.
- * Schließen: Zurück, Home-Taste oder am Listenanfang nach unten ziehen.
+ * Apps: Abschnitt „App-Menü“ mit den vier Layouts und dem Hintergrund ([menuBackdrop]: Unschärfe, Abdunklung, „Standard“),
+ * Abschnitt „Kalender“ mit Zeitraum, Höchstzahlen und der Auswahl der Kalender ([calendars], ohne Berechtigung
+ * stattdessen „Kalender freigeben“; ließen sie sich nicht lesen, [calendarsUnreadable], ein Hinweis). Kalender ohne
+ * Anzeigenamen heißen „(Ohne Namen)“. Nach „App-Menü“ steht der Abschnitt „Bereiche“ ([areaSettings], Schritt 14).
+ * Jede Änderung gilt sofort. Schließen: Zurück, Home-Taste oder am Listenanfang nach
+ * unten ziehen.
  */
 @Composable
 fun SettingsPage(
     layout: MenuLayout,
+    menuBackdrop: MenuBackdrop,
     calendarSettings: CalendarSettings,
     calendars: List<DeviceCalendar>?,
     calendarsUnreadable: Boolean,
@@ -76,7 +79,7 @@ fun SettingsPage(
     Column(
         modifier
             .fillMaxSize()
-            .background(AtriumColors.MenuScrim)
+            .background(LocalMenuScrim.current)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         Text(
@@ -101,6 +104,7 @@ fun SettingsPage(
                     }
                 }
             }
+            item(key = "backdrop") { BackdropRows(menuBackdrop, actions::setMenuBackdrop) }
             areaSettings(areaSettings, areaEditor, actions, list)
             item(key = "calendar") { SectionHeading(stringResource(R.string.settings_calendar)) }
             // Zahlen vor der Liste der Kalender: Die Liste kann lang werden, so bleiben sie ohne Scrollen erreichbar.
@@ -216,18 +220,21 @@ private fun CheckMark(shown: Boolean) {
     }
 }
 
-/** Eine Zeile, die etwas auslöst („Kalender freigeben“, „Neuer Bereich …“); für Bedienungshilfen ein Knopf. */
+/**
+ * Eine Zeile, die etwas auslöst („Kalender freigeben“, „Neuer Bereich …“, „Standard“); für Bedienungshilfen ein Knopf, mit [actionLabel] als
+ * Name der Aktion. Ohne Wirkung ([enabled] aus) gedämpft wie ein Knopf an der Grenze.
+ */
 @Composable
-internal fun ActionRow(text: String, onClick: () -> Unit) {
+internal fun ActionRow(text: String, onClick: () -> Unit, enabled: Boolean = true, actionLabel: String? = null) {
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, onClickLabel = actionLabel, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, color = AtriumColors.Text, fontSize = 16.sp)
+        Text(text, color = if (enabled) AtriumColors.Text else AtriumColors.LetterOff, fontSize = 16.sp)
     }
 }
 
@@ -246,13 +253,64 @@ private fun NoteRow(text: String) {
 }
 
 /**
- * Eine Zahl mit „−“ und „+“: links [label], rechts die Knöpfe mit dem Wert dazwischen; an den Grenzen von [range] ist der
- * Knopf ausgegraut und ohne Wirkung. Bedienungshilfen lesen Name und Wert zusammen vor (auch nach jeder Änderung) und die
- * Knöpfe mit ihren Namen [less] und [more].
+ * Hintergrund der Ebenen über der Startseite (Schritt 15, unter den Layouts): „Unschärfe“ (dp) und „Abdunklung“ (%) mit
+ * „−“ und „+“ in den Schritten von [MenuBackdrop], darunter „Standard“ für beide Werte (ohne Wirkung gedämpft). Ist
+ * Unschärfe am Gerät gerade aus, steht unter „Unschärfe“ ein Hinweis; der Wert bleibt einstellbar und gilt wieder, sobald
+ * das Gerät Unschärfe zeigt. Jede Änderung gilt sofort, auch für den Hintergrund dieser Seite.
  */
 @Composable
-private fun NumberRow(label: String, value: Int, range: IntRange, less: String, more: String, onChange: (Int) -> Unit) {
-    val spoken = stringResource(R.string.settings_value, label, value)
+private fun BackdropRows(backdrop: MenuBackdrop, onChange: (MenuBackdrop) -> Unit) {
+    val blurShown = rememberCrossWindowBlur()
+    Column {
+        NumberRow(
+            label = stringResource(R.string.settings_blur),
+            value = backdrop.blurDp,
+            range = MenuBackdrop.BLUR_STEPS,
+            less = stringResource(R.string.settings_blur_less),
+            more = stringResource(R.string.settings_blur_more),
+            spokenText = stringResource(R.string.settings_blur_value, backdrop.blurDp),
+        ) { onChange(backdrop.copy(blurDp = it)) }
+        if (!blurShown) {
+            Text(
+                stringResource(R.string.settings_blur_off),
+                color = AtriumColors.TextDim,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+            )
+        }
+        NumberRow(
+            label = stringResource(R.string.settings_dim),
+            value = backdrop.dimPercent,
+            range = MenuBackdrop.DIM_STEPS,
+            less = stringResource(R.string.settings_dim_less),
+            more = stringResource(R.string.settings_dim_more),
+            spokenText = stringResource(R.string.settings_dim_value, backdrop.dimPercent),
+        ) { onChange(backdrop.copy(dimPercent = it)) }
+        ActionRow(
+            text = stringResource(R.string.settings_backdrop_default),
+            onClick = { onChange(MenuBackdrop.DEFAULT) },
+            enabled = !backdrop.isDefault,
+            actionLabel = stringResource(R.string.settings_backdrop_default_action),
+        )
+    }
+}
+
+/**
+ * Eine Zahl mit „−“ und „+“: links [label], rechts die Knöpfe mit dem Wert dazwischen; ein Knopf ändert um den Schritt von
+ * [range], an den Grenzen ist er ausgegraut und ohne Wirkung. Bedienungshilfen lesen Name und Wert zusammen vor („Name:
+ * Wert“ oder [spokenText], auch nach jeder Änderung) und die Knöpfe mit ihren Namen [less] und [more].
+ */
+@Composable
+private fun NumberRow(
+    label: String,
+    value: Int,
+    range: IntProgression,
+    less: String,
+    more: String,
+    spokenText: String? = null,
+    onChange: (Int) -> Unit,
+) {
+    val spoken = spokenText ?: stringResource(R.string.settings_value, label, value)
     Row(
         Modifier
             .fillMaxWidth()
@@ -271,7 +329,7 @@ private fun NumberRow(label: String, value: Int, range: IntRange, less: String, 
                     liveRegion = LiveRegionMode.Polite
                 },
         )
-        StepButton("−", less, enabled = value > range.first) { onChange(value - 1) }
+        StepButton("−", less, enabled = value > range.first) { onChange(value - range.step) }
         Text(
             value.toString(),
             color = AtriumColors.Text,
@@ -280,7 +338,7 @@ private fun NumberRow(label: String, value: Int, range: IntRange, less: String, 
             style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
             modifier = Modifier.width(32.dp).clearAndSetSemantics {},
         )
-        StepButton("+", more, enabled = value < range.last) { onChange(value + 1) }
+        StepButton("+", more, enabled = value < range.last) { onChange(value + range.step) }
     }
 }
 

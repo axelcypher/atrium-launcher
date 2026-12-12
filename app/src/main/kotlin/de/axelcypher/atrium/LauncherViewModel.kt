@@ -30,6 +30,7 @@ import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
 import de.axelcypher.atrium.core.IconChoice
+import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.NotificationDots
@@ -48,6 +49,7 @@ import de.axelcypher.atrium.notifications.NotificationHub
 import de.axelcypher.atrium.settings.CalendarSettings
 import de.axelcypher.atrium.settings.CalendarSettingsStore
 import de.axelcypher.atrium.settings.HomeStore
+import de.axelcypher.atrium.settings.MenuBackdropStore
 import de.axelcypher.atrium.settings.MenuLayoutStore
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -91,7 +93,9 @@ import kotlinx.coroutines.withContext
  * Bereiche, Zuordnungen und versteckte Apps ([areas]) kommen beim Start aus dem [AreaStore] und werden nach
  * jeder Änderung dort gespeichert (docs/architecture.md, „Bereiche“). Ebenso das Layout des App-Menüs ([layout],
  * [MenuLayoutStore]); welche Bereiche im Akkordeon offen sind und welcher in der Leiste gewählt ist, gilt nur, solange
- * das ViewModel lebt (docs/architecture.md, „App-Menü“).
+ * das ViewModel lebt (docs/architecture.md, „App-Menü“). Unschärfe und Abdunklung der Ebenen über der Startseite
+ * ([menuBackdrop], [MenuBackdropStore]) kommen ebenso beim Start aus dem Speicher (docs/architecture.md, „Hintergrund des
+ * App-Menüs“).
  *
  * Die Plätze der Startseite ([home], [HomeStore]) kommen beim Start aus dem Speicher; jede Änderung wird sofort
  * geschrieben. Die Uhr ([now]) liest [refreshClock] frisch vom System (docs/architecture.md, „Startseite“).
@@ -113,6 +117,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val layoutStore = MenuLayoutStore(application)
     private val homeStore = HomeStore(application)
     private val calendarStore = CalendarSettingsStore(application)
+    private val backdropStore = MenuBackdropStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val calendar = CalendarReader(application)
     private val reloads = Channel<Unit>(Channel.CONFLATED)
@@ -256,6 +261,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val calendarSettings: StateFlow<CalendarSettings> =
         _calendarSettings.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, CalendarSettings())
 
+    // null, bis die gespeicherten Werte gelesen sind: Vorher ändert das ViewModel sie nicht (wie bei den Kalendern).
+    private val _menuBackdrop = MutableStateFlow<MenuBackdrop?>(null)
+    /** Unschärfe und Abdunklung der Ebenen über der Startseite; bis sie gelesen sind, der Standard ([setMenuBackdrop]). */
+    val menuBackdrop: StateFlow<MenuBackdrop> =
+        _menuBackdrop.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, MenuBackdrop.DEFAULT)
+
     private val _calendars = MutableStateFlow<List<DeviceCalendar>?>(null)
     /**
      * Kalender des Geräts für die Auswahl auf der Einstellungsseite, sortiert ([CalendarChoice.sorted]); `null`, solange
@@ -394,6 +405,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch { _slots.value = homeStore.read() }
         viewModelScope.launch { _calendarSettings.value = calendarStore.read() }
+        viewModelScope.launch { _menuBackdrop.value = backdropStore.read() }
         // CONFLATED wie bei der App-Liste: Viele Meldungen kurz hintereinander ergeben höchstens ein weiteres Lesen.
         viewModelScope.launch { calendarReads.receiveAsFlow().collect { readCalendar() } }
         viewModelScope.launch { calendarListReads.receiveAsFlow().collect { readCalendarList() } }
@@ -611,6 +623,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         layoutChosen = true
         _layout.value = layout
         layoutStore.write(layout)
+    }
+
+    /**
+     * Unschärfe und Abdunklung der Ebenen über der Startseite; gilt sofort und wird gespeichert, erst nachdem die
+     * gespeicherten Werte gelesen sind (sonst ändert sich nichts).
+     */
+    fun setMenuBackdrop(backdrop: MenuBackdrop) {
+        val current = _menuBackdrop.value ?: return
+        if (backdrop == current) return
+        _menuBackdrop.value = backdrop
+        backdropStore.write(backdrop)
     }
 
     /** Zeitraum und Höchstzahlen der Kalender-Listen; gilt sofort und wird gespeichert. */

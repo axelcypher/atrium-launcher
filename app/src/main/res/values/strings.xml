@@ -48,6 +48,17 @@
     <string name="settings_max_timed_less">Mit Uhrzeit weniger</string>
     <string name="settings_max_timed_more">Mit Uhrzeit mehr</string>
     <string name="settings_value">%1$s: %2$d</string>
+    <string name="settings_blur">Unschärfe</string>
+    <string name="settings_blur_less">Unschärfe weniger</string>
+    <string name="settings_blur_more">Unschärfe mehr</string>
+    <string name="settings_blur_value">Unschärfe: %1$d dp</string>
+    <string name="settings_blur_off">Am Gerät gerade ausgeschaltet (Energiesparmodus oder Bedienungshilfen)</string>
+    <string name="settings_dim">Abdunklung</string>
+    <string name="settings_dim_less">Abdunklung weniger</string>
+    <string name="settings_dim_more">Abdunklung mehr</string>
+    <string name="settings_dim_value">Abdunklung: %1$d %%</string>
+    <string name="settings_backdrop_default">Standard</string>
+    <string name="settings_backdrop_default_action">Unschärfe und Abdunklung zurücksetzen</string>
     <string name="layout_accordion">Akkordeon</string>
     <string name="layout_alphabet">A–Z</string>
     <string name="layout_rail_left">Leiste links</string>

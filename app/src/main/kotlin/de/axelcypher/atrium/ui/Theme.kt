@@ -3,14 +3,14 @@ package de.axelcypher.atrium.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import de.axelcypher.atrium.core.MenuBackdrop
 
 /** Schwarz-weiß über dem Hintergrundbild (docs/design.md). */
 object AtriumColors {
     val Text = Color(0xFFF2F2F2)
     val TextDim = Color(0xFFA6A6A6)
-    /** Abdunklung über dem Hintergrundbild im App-Menü. */
-    val MenuScrim = Color.Black.copy(alpha = 0.55f)
     /** Abdunklung hinter dem Startmenü. */
     val DialogScrim = Color.Black.copy(alpha = 0.4f)
     val Tile = Color.White.copy(alpha = 0.10f)
@@ -68,7 +68,10 @@ private val Scheme = darkColorScheme(
     onSurfaceVariant = AtriumColors.TextDim,
 )
 
+/** Farben von Atrium; [menuBackdrop] bestimmt die Abdunklung der Ebenen über der Startseite ([LocalMenuScrim]). */
 @Composable
-fun AtriumTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Scheme, content = content)
+fun AtriumTheme(menuBackdrop: MenuBackdrop = MenuBackdrop.DEFAULT, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalMenuScrim provides menuBackdrop.scrimColor()) {
+        MaterialTheme(colorScheme = Scheme, content = content)
+    }
 }

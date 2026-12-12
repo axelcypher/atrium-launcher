@@ -64,6 +64,12 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   Auftraggeber am 12.12.2026 vorgegeben hat, Grundfunktionen eines Launchers ohne Einzelfragen umzusetzen. Gilt, bis er
   anders entscheidet; lehnt er sie ab, öffnet Tippen auf die Uhr die Uhr-App ohne Berechtigung über ihren Start-Intent
   (dann auf ihrer zuletzt genutzten Seite statt sicher bei den Weckern).
+- Hintergrund des App-Menüs (Schritt 15, Rückmeldung vom 12.12.2026): Standard wie das heruntergezogene
+  Benachrichtigungsfeld von One UI (gemessen): Fläche `#383838` mit 55 % Deckkraft, darunter Unschärfe 48 dp. Einstellbar
+  sind Unschärfe 0–64 dp in Schritten von 4 und Abdunklung 0–90 % in Schritten von 5. Ohne Unschärfe am Gerät
+  (Energiesparmodus, Bedienungshilfen) bleibt nur die Fläche, so deckend wie eingestellt. Was die Vorgabe sonst offenlässt,
+  steht in [design.md](design.md) („Hintergrund des App-Menüs“); dafür ist das Fenster durchscheinend
+  ([architecture.md](architecture.md), „Hintergrund des App-Menüs“, mit Prüfpunkten am Gerät).
 - Was der Entwurf für Punkt und Musik-Karte offenlässt, steht in [design.md](design.md) („Punkte und Musik-Karte“):
   Rand des Punkts außen um die weiße Fläche, Innenabstände der Karte, „(Ohne Titel)“ bei fehlendem Titel; die App der
   Karte heißt wie in den Einstellungen des Systems (Name aus dem Paket).
@@ -89,7 +95,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 12 | [Startseite nachbessern](steps/12-startseite-nachbessern.md) | Rückmeldung vom 12.12.2026: Kalender-Listen unten über dem Dock, Dock-Symbole 44 dp, Symbole per Ziehen verschieben, Tippen auf die Uhr öffnet die Uhr-App | 05, 06 | bestanden (9.0) |
 | 13 | Sicherung | Sichern und Wiederherstellen der Einstellungen als Datei (aus 08 ausgelagert) | 08 | offen |
 | 14 | [Bereiche verwalten](steps/14-bereiche-verwalten.md) | Reihenfolge (auch „Geschäftlich“), umbenennen, löschen, Symbol je Bereich aus Whicons oder einer App; in den Einstellungen und per langem Drücken im App-Menü | 03, 04, 08 | bestanden (9.0) |
-| 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | in Arbeit |
+| 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | Review |
 | 16 | Langes Drücken auf Apps | Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, Umbenennen, eigenes Symbol, auf die Startseite legen | 14 | offen |
 | 17 | Angeheftete Verknüpfungen | Verknüpfungen, die andere Apps anheften (`ACTION_CONFIRM_PIN_SHORTCUT`), auf Plätze der Startseite | 16 | offen |
 | 18 | Ordner | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 14, 16 | offen |

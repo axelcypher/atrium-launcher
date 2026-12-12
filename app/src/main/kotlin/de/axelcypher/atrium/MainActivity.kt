@@ -34,6 +34,7 @@ import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.media.MediaSource
 import de.axelcypher.atrium.media.NowPlaying
@@ -97,6 +98,7 @@ class MainActivity : ComponentActivity() {
         override fun hide(app: InstalledApp) = model.hide(app)
         override fun unhide(app: InstalledApp) = model.unhide(app)
         override fun setLayout(layout: MenuLayout) = model.setLayout(layout)
+        override fun setMenuBackdrop(backdrop: MenuBackdrop) = model.setMenuBackdrop(backdrop)
         override fun toggleArea(key: String, sections: List<AreaSection<*>>) = model.toggleArea(key, sections)
         override fun openSettings() = model.openSettings()
         override fun setAgendaOptions(options: AgendaOptions) = model.setAgendaOptions(options)
@@ -251,7 +253,8 @@ class MainActivity : ComponentActivity() {
             val areasReady by model.areasReady.collectAsStateWithLifecycle()
             val iconPicker by model.iconPicker.collectAsStateWithLifecycle()
             val iconChoices by model.iconChoices.collectAsStateWithLifecycle()
-            AtriumTheme {
+            val menuBackdrop by model.menuBackdrop.collectAsStateWithLifecycle()
+            AtriumTheme(menuBackdrop) {
                 LauncherScreen(
                     LauncherState(
                         menu = menu,
@@ -289,6 +292,7 @@ class MainActivity : ComponentActivity() {
                         iconPicker = iconPicker,
                         iconChoices = iconChoices,
                         iconQuery = model.iconQuery,
+                        menuBackdrop = menuBackdrop,
                     ),
                     actions,
                 )

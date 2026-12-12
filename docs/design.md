@@ -7,7 +7,7 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Element | Wert |
 | --- | --- |
 | Text | `#F2F2F2`, gedämpft `#A6A6A6` |
-| Abdunklung im App-Menü | Schwarz, 55 % |
+| Abdunklung im App-Menü | Fläche `#383838`, Deckkraft einstellbar 0–90 % (Standard 55 %); darunter das Hintergrundbild verwischt, 0–64 dp (Standard 48 dp, 0 = aus). Standard wie das Benachrichtigungsfeld von One UI (gemessen; Schritt 15, vorher Schwarz 55 % ohne Unschärfe). Ebenso unter „Versteckte Apps“, Einstellungen und „App wählen …“ |
 | Symbol im App-Menü | 40 dp, ohne Kachel-Hintergrund; weiße Symbole füllen mittig 80 % der Fläche |
 | Kachel (Kürzel, nur Rückfall) | Weiß 10 %, Rand Weiß 16 %, Ecken 12 dp, 40 dp groß |
 | Suchfeld | Weiß 8 %, Rand Weiß 14 %, Ecken 14 dp, 48 dp hoch |
@@ -25,6 +25,8 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Bereich in den Einstellungen | Zeile fest 56 hoch, 20 Einzug; Kachel wie in der Kopfzeile von 1b (34 × 34, Symbol 20 oder Kürzel), 12 Abstand, Name 16 sp (bei „Geschäftlich“ darunter „Arbeitsprofil“ 13 sp gedämpft); rechts der Griff: drei Linien 18 × 12 (1.6 dick, gedämpft) in einer Fläche 48 × 48, 8 zum Rand |
 | Gezogener Bereich | liegt über den anderen, folgt dem Finger; Fläche Weiß 16 %, Ecken 14, 8 seitlich (wie der gewählte Knopf der Leiste) |
 | Symbol-Auswahl | wie die Einstellungen (Abdunklung, Titel 20 sp „Symbol für „Name““); Reiter „Whicons“ und „Apps“ je halbe Breite, 40 hoch, 16 seitlich, 8 Abstand, Ecken 14, gewählt Weiß 16 % mit Text weiß und fett (14 sp), sonst gedämpft; Suchfeld wie im App-Menü (16 seitlich, 12 oben und unten); Raster mit Zellen ab 72 breit, 12 seitlich, 4 zwischen den Zeilen: Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile), 8 innen oben und unten; das aktuelle Symbol Weiß 16 %, Ecken 14 |
+| Hinweis unter „Unschärfe“ | „Am Gerät gerade ausgeschaltet (Energiesparmodus oder Bedienungshilfen)“ direkt unter der Zeile: 13 sp gedämpft, 20 seitlich, 8 unten; nur solange das Gerät keine Unschärfe zeigt |
+| „Standard“ (Unschärfe und Abdunklung) | Zeile wie „Kalender freigeben“ (16 sp, mindestens 56 hoch); beim Standard ohne Wirkung und `#6F6F6F` |
 | Status- und Navigationsleiste | durchsichtig, helle Symbole |
 
 **Layouts des App-Menüs** (Schritt 04, ohne Suche; Maße in dp bzw. sp):
@@ -100,6 +102,15 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Kalender ohne Anzeigenamen heißt „(Ohne Namen)“ (wie „(Ohne Titel)“ bei Terminen), auch für Bedienungshilfen; lässt
   sich die Liste der Kalender nicht lesen, steht dort „Kalender lassen sich gerade nicht lesen“ statt einer leeren
   Liste. Beim Schließen blendet die Seite mit ihren Kalenderzeilen aus; diese verschwinden nicht vorher.
+- **Hintergrund des App-Menüs** (Schritt 15, Rückmeldung des Auftraggebers vom 12.12.2026: zu wenig Kontrast): Unter
+  App-Menü, „Versteckte Apps“, Einstellungen und „App wählen …“ liegt das Hintergrundbild verwischt, darüber die Fläche
+  `#383838`; Standard wie das heruntergezogene Benachrichtigungsfeld von One UI (gemessen: 48 dp, 55 %). Startmenü und
+  Menü eines Platzes bleiben wie bisher. Die Unschärfe blendet mit der Ebene ein und aus. Auf der Einstellungsseite
+  stehen unter den Layouts „Unschärfe“ (Schritte von 4 dp), bei Bedarf der Hinweis, „Abdunklung“ (Schritte von 5 %) und
+  „Standard“. Was die Vorgabe offenlässt: Die Werte stehen wie die Kalender-Zahlen als bloße Zahl (die Spalte ist 32
+  breit), die Einheit lesen nur Bedienungshilfen vor; Unschärfe 0 heißt aus. „Standard“ setzt beide Werte zurück und ist
+  beim Standard gedämpft. Ist Unschärfe am Gerät aus, bleibt die Fläche so deckend wie eingestellt (nicht dunkler).
+  Ändern wirkt sofort, auch auf den Hintergrund der Einstellungsseite selbst.
 - Schrift: Systemschrift. Für die Hiragana-Uhr (Schritt 05) die japanische Systemschrift.
 - Symbole: aus dem Icon-Pack Whicons, unverändert; ohne Whicons-Symbol weiß (einfarbige Ebene der App,
   sonst ihre Silhouette). Während ein Symbol lädt, bleibt die Fläche leer. Das Kürzel aus zwei Zeichen
