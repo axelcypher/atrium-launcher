@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.pm.Signature
 import de.axelcypher.atrium.core.UpdateCandidate
 import de.axelcypher.atrium.core.UpdateException
 import java.io.File
@@ -25,11 +26,22 @@ class ApkVerifier(private val context: Context) {
         if (code != candidate.versionCode) reject("Versionscode der Datei passt nicht zum Release")
         val installed = installedInfo(pm)
         if (code <= installed.longVersionCode) reject("Update ist nicht neuer als die installierte Version")
-        val archiveSigners = signerDigests(archive)
-        val installedSigners = signerDigests(installed)
-        if (archiveSigners.isEmpty() || archiveSigners.intersect(installedSigners).isEmpty()) {
-            reject("Update ist mit einem anderen Schlüssel signiert")
+        if (!sameSigner(archive, installed)) reject("Update ist mit einem anderen Schlüssel signiert")
+    }
+
+    /**
+     * Wie Android: Bei mehreren Signierern muss die Menge gleich sein; bei einem Signierer genügt ein gemeinsames Zertifikat
+     * in der Historie (Schlüsselrotation).
+     */
+    private fun sameSigner(archive: PackageInfo, installed: PackageInfo): Boolean {
+        val archiveSigning = archive.signingInfo ?: return false
+        val installedSigning = installed.signingInfo ?: return false
+        if (archiveSigning.hasMultipleSigners() || installedSigning.hasMultipleSigners()) {
+            val archiveSigners = digests(archiveSigning.apkContentsSigners)
+            return archiveSigners.isNotEmpty() && archiveSigners == digests(installedSigning.apkContentsSigners)
         }
+        val archiveHistory = digests(archiveSigning.signingCertificateHistory)
+        return archiveHistory.intersect(digests(installedSigning.signingCertificateHistory)).isNotEmpty()
     }
 
     private fun reject(message: String): Nothing = throw UpdateException(message, permanent = true)
@@ -42,13 +54,10 @@ class ApkVerifier(private val context: Context) {
     private fun installedInfo(pm: PackageManager): PackageInfo =
         pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()))
 
-    private fun signerDigests(info: PackageInfo): Set<String> {
-        val signing = info.signingInfo ?: return emptySet()
-        val certificates = if (signing.hasMultipleSigners()) signing.apkContentsSigners else signing.signingCertificateHistory
-        return certificates.orEmpty().map { signature ->
+    private fun digests(signatures: Array<Signature>?): Set<String> =
+        signatures.orEmpty().map { signature ->
             MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
         }.toSet()
-    }
 }
 
 /** Versionscode der installierten App (für `UpdateSelector.select`). */

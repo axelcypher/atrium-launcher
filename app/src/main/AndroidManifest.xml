@@ -5,8 +5,9 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!--
-      Auto-Update (Schritt 11): Internet nur für die Releases von Atrium auf GitHub (api.github.com und die Downloads des
-      Repos), kein anderer Host; Kalender und Benachrichtigungen verlassen das Gerät nie. Installiert wird über
+      Auto-Update (Schritt 11): Internet nur für die Releases von Atrium auf GitHub (api.github.com, die Downloads des Repos
+      auf github.com und GitHubs Download-Speicher, auf den sie umleiten), kein anderer Dienst; Kalender und
+      Benachrichtigungen verlassen das Gerät nie. Installiert wird über
       PackageInstaller mit der Freigabe „Unbekannte Apps installieren“, wenn das System es zulässt ohne Bestätigung.
     -->
     <uses-permission android:name="android.permission.INTERNET" />

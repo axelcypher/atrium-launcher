@@ -11,7 +11,10 @@ import java.net.URI
 import java.security.MessageDigest
 import kotlinx.serialization.SerializationException
 
-/** Woher die Updates kommen: Releases des öffentlichen Repos, ohne Token lesbar. Andere Hosts fragt Atrium nie. */
+/**
+ * Woher die Updates kommen: Releases des öffentlichen Repos, ohne Token lesbar. Atrium fragt nur `api.github.com` und
+ * `github.com`; Downloads leitet GitHub auf seinen eigenen Speicher weiter (HTTPS), andere Hosts fragt Atrium nie.
+ */
 public object UpdateSource {
     public const val REPOSITORY: String = "axelcypher/atrium-launcher"
     public const val LATEST_RELEASE_URL: String = "https://api.github.com/repos/$REPOSITORY/releases/latest"
@@ -127,6 +130,29 @@ public class UpdateClient(private val fetcher: HttpFetcher = UrlConnectionFetche
             throw UpdateException("Download abgebrochen", e)
         } finally {
             part.delete()
+        }
+    }
+
+    /**
+     * Ob [file] schon vollständig zu [candidate] passt (Größe und, falls bekannt, SHA-256), etwa aus einem früheren
+     * Prozess; dann muss sie nicht neu geladen werden. Lesefehler zählen als „passt nicht“.
+     */
+    public fun isComplete(candidate: UpdateCandidate, file: File): Boolean {
+        if (!file.isFile || file.length() != candidate.size) return false
+        val expected = candidate.sha256 ?: return true
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            digest.digest().toHex() == expected
+        } catch (_: IOException) {
+            false
         }
     }
 

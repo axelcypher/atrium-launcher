@@ -284,7 +284,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        AtriumUpdates.onStop(this)
+        // Neuaufbau (etwa Sprache geändert) heißt nicht „nicht zu sehen“: dann nicht installieren.
+        if (!isChangingConfigurations) AtriumUpdates.onStop(this)
         media.stop()
         calendarChanges.stop()
         clock.stop()

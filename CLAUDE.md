@@ -42,8 +42,9 @@ Atrium ist ein eigener Android-Launcher (Ersatz für Nova Launcher und KWGT). Ü
 - Secrets nur als Repo-Secrets aus dem Vault ([docs/secrets.md](docs/secrets.md)); nie loggen.
 - Datenschutz: Kalender und Benachrichtigungen werden nur auf dem Gerät gelesen und nie
   gespeichert, geloggt oder verschickt. Die Internet-Berechtigung dient nur dem Auto-Update
-  (Schritt 11): Atrium spricht ausschließlich die Releases des eigenen Repos auf GitHub an, kein
-  anderer Host und keine Daten des Nutzers. Jede weitere Nutzung braucht einen eigenen Schritt, der
+  (Schritt 11): Atrium spricht ausschließlich die Releases des eigenen Repos auf GitHub an
+  (`api.github.com`, `github.com` und der Download-Speicher, auf den GitHub umleitet), keinen anderen
+  Dienst und keine Daten des Nutzers. Jede weitere Nutzung braucht einen eigenen Schritt, der
   sie ausdrücklich begründet.
 - Design nach [docs/design.md](docs/design.md).
 - **Keine Modellnamen** in Code, Doku oder Commit-Nachrichten. Commits enden mit

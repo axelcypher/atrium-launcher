@@ -112,6 +112,22 @@ class UpdateClientTest {
         assertFalse(expectFailure { UpdateClient { _, _ -> throw IOException("kein Netz") }.latestRelease() }.permanent)
     }
 
+    @Test
+    fun `eine vollständige Datei aus einem früheren Lauf wird erkannt`() {
+        val dir = tempDir()
+        val file = File(dir, "update.apk")
+        val client = UpdateClient { _, _ -> error("kein Netz nötig") }
+        assertFalse(client.isComplete(candidate(), file))
+        file.writeBytes(apk)
+        assertTrue(client.isComplete(candidate(), file))
+        assertTrue(client.isComplete(candidate(sha256 = null), file))
+        assertFalse(client.isComplete(candidate(sha256 = "0".repeat(64)), file))
+        assertFalse(client.isComplete(candidate(size = apk.size + 1L), file))
+        file.writeBytes(apk.copyOf(apk.size - 1))
+        assertFalse(client.isComplete(candidate(), file))
+        assertFalse(client.isComplete(candidate(), dir))
+    }
+
     private fun expectFailure(block: () -> Unit): UpdateException {
         try {
             block()

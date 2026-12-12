@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.provider.Settings
+import androidx.core.content.IntentCompat
 import de.axelcypher.atrium.core.UpdateException
 import java.io.File
 
@@ -46,6 +47,9 @@ object ApkInstaller {
             setAppPackageName(context.packageName)
             setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
+        // Eigene Sitzungen von früher (auf Bestätigung wartend, auch aus einem früheren Prozess) verwerfen: Jede hält eine
+        // Kopie der APK, bis das System sie aufräumt.
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
         var sessionId = -1
         try {
             sessionId = installer.createSession(params)
@@ -78,7 +82,8 @@ class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ApkInstaller.ACTION_RESULT) return
         val result = when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+            // IntentCompat: Das typisierte getParcelableExtra ist unter Android 13 fehlerhaft.
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
                 ?.let { InstallResult.NeedsConfirmation(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 ?: InstallResult.Failed("Bestätigung der Installation fehlt")
             PackageInstaller.STATUS_SUCCESS -> InstallResult.Installed

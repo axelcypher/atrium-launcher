@@ -469,7 +469,9 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
   Mediensitzungen der Musik-Karte frei (Abschnitt „Benachrichtigungen und Musik“).
 - `INTERNET`, `REQUEST_INSTALL_PACKAGES` und `UPDATE_PACKAGES_WITHOUT_USER_ACTION` (Schritt 11): nur für das Auto-Update
   (Abschnitt „Auto-Update“). Atrium spricht ausschließlich `api.github.com/repos/axelcypher/atrium-launcher` und die
-  Downloads der Releases dieses Repos an; Kalender, Benachrichtigungen, Apps oder Einstellungen werden nie verschickt.
+  Downloads der Releases dieses Repos auf `github.com` an; GitHub leitet die Downloads per HTTPS auf seinen
+  Download-Speicher (eigener Host von GitHub) um, dem `HttpURLConnection` folgt. Kalender, Benachrichtigungen, Apps oder
+  Einstellungen werden nie verschickt.
   Die Freigabe „Unbekannte Apps installieren“ erteilt der Nutzer in den Einstellungen, nie beim Start.
 
 ## Auto-Update
@@ -486,25 +488,31 @@ Atrium aktualisiert sich selbst aus den Releases des öffentlichen Repos (Schrit
   anderer Host, kein Port, keine Anmeldedaten, keine Abfrage, keine Kodierungen oder Punktsegmente). Von mehreren gewinnt
   der höchste Code; den SHA-256 nimmt der Selektor aus dem Feld `digest` des Assets.
 - **Wann** (`core.UpdateSchedule`): beim `onStart` des Startbildschirms, höchstens alle 6 Stunden nach einer Prüfung
-  ohne neues Update und frühestens 30 Minuten nach einem gescheiterten Versuch; der Startbildschirm startet oft, GitHub
-  erlaubt ohne Token 60 Anfragen je Stunde. Eine zurückgestellte Uhr blockiert nicht. Den Zeitpunkt schreibt Atrium nur,
-  wenn es nichts zu tun gibt: Endet der Prozess, bevor ein gefundenes Update installiert ist, prüft und lädt der nächste
-  Start sofort wieder, und nach einem Update räumt die erste Prüfung des neuen Prozesses die alte APK weg. Debug-Builds
-  prüfen nie (anderer Schlüssel).
+  und frühestens 30 Minuten nach dem letzten Versuch; der Startbildschirm startet oft, GitHub erlaubt ohne Token 60
+  Anfragen je Stunde. Eine zurückgestellte Uhr blockiert nicht. Gespeichert (SharedPreferences `update`, nur Zahlen)
+  werden der letzte Versuch und die letzte Prüfung ohne neues Update. Findet eine Prüfung ein Update, gilt der Abstand nur
+  im laufenden Prozess: Endet er, bevor das Update installiert ist, prüft der nächste Start sofort wieder (eine fertige APK
+  im Ordner nimmt er ohne neuen Download), und nach einem Update räumt die erste Prüfung des neuen Prozesses die alte APK
+  weg. Auch während ein Update auf Tippen wartet, wird geprüft; ein neueres Release ersetzt es. Debug-Builds prüfen nie
+  (anderer Schlüssel).
 - **Laden und Prüfen** (`update.AtriumUpdates`, `core.UpdateClient.download`, `update.ApkVerifier`): nach
-  `cacheDir/updates/` (vorher geleert, ebenso wenn kein Update da ist), erst als `.part`; Größe und SHA-256 müssen
-  stimmen, sonst bleibt keine Datei. Danach: Paketname gleich, Versionscode gleich dem angekündigten und größer als der
-  installierte, ein Signaturzertifikat gleich dem der installierten App. Scheitert eine dieser Prüfungen, ist das
-  dauerhaft (`UpdateException.permanent`): Atrium sperrt den Versionscode (SharedPreferences `update`), zeigt nichts und
-  lädt erst ein Release mit höherem Code. Netzfehler und abgerissene Downloads bleiben als „erneut versuchen“ stehen.
+  `cacheDir/updates/` (andere Dateien dort werden gelöscht, ebenso alles, wenn kein Update da ist), erst als `.part`;
+  Größe und SHA-256 müssen stimmen, sonst bleibt keine Datei. Danach: Paketname gleich, Versionscode gleich dem
+  angekündigten und größer als der installierte, Signatur wie bei Android (mehrere Signierer: dieselbe Menge, ein
+  Signierer: ein gemeinsames Zertifikat in der Historie). Scheitert eine dieser Prüfungen, ist das dauerhaft
+  (`UpdateException.permanent`): Atrium sperrt den Versionscode, zeigt nichts und lädt erst ein Release mit höherem Code.
+  Netzfehler und abgerissene Downloads bleiben als „erneut versuchen“ stehen.
 - **Installieren** (`update.ApkInstaller`, Ergebnis über `update.InstallResultReceiver`, nicht exportiert): eine
-  `PackageInstaller`-Sitzung mit `USER_ACTION_NOT_REQUIRED`. Von selbst erst, wenn der Startbildschirm nicht zu sehen ist
-  (`onStop`), weil das Update den Prozess beendet; auf Tippen sofort, auch wenn der Download erst neu laufen muss. Mit der
-  Freigabe „Unbekannte Apps installieren“ lässt Android eine App sich ohne Bestätigung selbst aktualisieren; verlangt es
-  trotzdem eine (`STATUS_PENDING_USER_ACTION`), öffnet Atrium den Dialog nur auf Tippen und nur, solange es vorn ist,
-  sonst beim nächsten Tippen. Nach verlangter Bestätigung oder einem Fehler versucht es nicht still erneut (sonst bei
-  jedem Verlassen eine neue Sitzung). Ob das erste Update nach einer Installation per Browser oder ADB ohne Bestätigung
-  läuft, wird mit dem ersten Release nach 0.1.0 am Gerät geprüft.
+  `PackageInstaller`-Sitzung mit `USER_ACTION_NOT_REQUIRED`; eigene ältere Sitzungen (etwa eine, die auf Bestätigung
+  wartet, auch aus einem früheren Prozess) verwirft Atrium vorher, weil jede eine Kopie der APK hält. Von selbst erst,
+  wenn der Startbildschirm nicht zu sehen ist (`onStop`, nicht beim Neuaufbau der Activity), weil das Update den Prozess
+  beendet; auf Tippen sofort, auch wenn der Download erst neu laufen muss. Mit der Freigabe „Unbekannte Apps
+  installieren“ lässt Android eine App sich ohne Bestätigung selbst aktualisieren; verlangt es trotzdem eine
+  (`STATUS_PENDING_USER_ACTION`), öffnet Atrium den Dialog nur auf Tippen und nur, solange es vorn ist; beim Verlassen
+  wartet er auf das nächste Tippen. Nach verlangter Bestätigung, Abbruch oder einem Fehler installiert Atrium diese
+  Version nicht mehr still, auch nicht in einem neuen Prozess (Versionscode in `update`), sonst gäbe es bei jedem
+  Verlassen eine neue Sitzung. Ob das erste Update nach einer Installation per Browser oder ADB ohne Bestätigung läuft,
+  wird mit dem ersten Release nach 0.1.0 am Gerät geprüft.
 - **Anzeige** (`core.UpdateStatus`, `actionableVersion`): Ist ein Update bereit, braucht es die Freigabe oder eine
   Bestätigung oder ist es gescheitert, steht im Startmenü als erster Eintrag „Update auf X.Y.Z installieren“ bzw.
   „… erneut versuchen“. Tippen öffnet ohne Freigabe die Einstellung „Unbekannte Apps installieren“ für Atrium (mit dem

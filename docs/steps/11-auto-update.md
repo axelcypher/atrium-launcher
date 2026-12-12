@@ -18,7 +18,8 @@ begründet sie, und nur für das Auto-Update:
 
 - Atrium spricht ausschließlich zwei Adressen an: `https://api.github.com/repos/axelcypher/atrium-launcher/releases/latest`
   und Downloads unter `https://github.com/axelcypher/atrium-launcher/releases/download/` (GitHub leitet sie auf seinen
-  Speicher um). Kein anderer Host, kein eigener Server, kein Token, keine Telemetrie.
+  Download-Speicher um, einen eigenen Host von GitHub). Kein anderer Dienst, kein eigener Server, kein Token, keine
+  Telemetrie.
 - Verschickt wird nichts außer der Anfrage selbst (User-Agent `atrium-updater`). Kalender, Benachrichtigungen,
   Mediensitzungen, Apps, Bereiche und Einstellungen verlassen das Gerät nie.
 - Jede andere Nutzung des Internets braucht einen eigenen Schritt, der sie ausdrücklich begründet.
@@ -73,8 +74,8 @@ begründet sie, und nur für das Auto-Update:
 
 ## Datenschutz und Sicherheit
 
-- Gespeichert werden nur der Zeitpunkt der letzten Prüfung ohne neues Update und ein gesperrter Versionscode
-  (SharedPreferences `update`). Die APK liegt in `cacheDir/updates/`, bis sie installiert ist; die erste Prüfung danach
+- Gespeichert werden nur Zahlen (SharedPreferences `update`): Zeitpunkte der letzten Prüfung ohne neues Update und des
+  letzten Versuchs, ein gesperrter Versionscode und der Versionscode, der nur noch auf Tippen installiert wird. Die APK liegt in `cacheDir/updates/`, bis sie installiert ist; die erste Prüfung danach
   leert den Ordner.
 - Logs enthalten keine Daten des Nutzers.
 - Eine APK wird nur installiert, wenn Größe und SHA-256 zum Release passen und Paketname, Versionscode und
@@ -89,7 +90,7 @@ begründet sie, und nur für das Auto-Update:
   Startbildschirm neu (Android startet den Standard-Launcher wieder).
 - Fehlt die Freigabe „Unbekannte Apps installieren“: Eintrag im Startmenü, Tippen öffnet die Einstellung.
 - Debug-Builds prüfen nie.
-- Manifest: neue Berechtigungen nur die drei oben; kein anderer Host im Code.
+- Manifest: neue Berechtigungen nur die drei oben; keine anderen Adressen im Code.
 - Tests in `core` für Auswahl (Namen, Entwurf, Vorabversion, Größe, Adresse, höchster Code, Digest), Client (Abfrage,
   404, Größe der Antwort, nur HTTPS, Download erfolgreich und gescheitert ohne Rest) und Zeitplan.
 - `./gradlew lint testDebugUnitTest :core:test :app:assembleDebug` grün, keine Warnungen; ein signierter Release-Build
