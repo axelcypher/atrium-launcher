@@ -89,8 +89,9 @@ public class UpdateClient(private val fetcher: HttpFetcher = UrlConnectionFetche
         }
 
     /**
-     * Lädt [candidate] nach [target]. Bricht ab, wenn Größe oder SHA-256 nicht passen; dann bleibt keine Datei liegen
-     * (geschrieben wird erst `<target>.part`). Die Signatur prüft danach die App (`update.ApkVerifier`).
+     * Lädt [candidate] nach [target]. Bricht ab, wenn Größe oder SHA-256 nicht passen (dauerhafter Fehler,
+     * [UpdateException.permanent]); dann bleibt keine Datei liegen (geschrieben wird erst `<target>.part`). Netzfehler
+     * und abgerissene Downloads sind nicht dauerhaft. Die Signatur prüft danach die App (`update.ApkVerifier`).
      */
     public fun download(candidate: UpdateCandidate, target: File, onProgress: (Long) -> Unit = {}) {
         val part = File(target.parentFile, target.name + ".part")
@@ -99,7 +100,7 @@ public class UpdateClient(private val fetcher: HttpFetcher = UrlConnectionFetche
             fetcher.open(candidate.url, DOWNLOAD_HEADERS).use { response ->
                 if (response.status != 200) throw UpdateException("Download fehlgeschlagen (HTTP ${response.status})")
                 if (response.contentLength >= 0 && response.contentLength != candidate.size) {
-                    throw UpdateException("Größe des Downloads passt nicht zum Release")
+                    throw UpdateException("Größe des Downloads passt nicht zum Release", permanent = true)
                 }
                 val digest = MessageDigest.getInstance("SHA-256")
                 var total = 0L
@@ -109,7 +110,7 @@ public class UpdateClient(private val fetcher: HttpFetcher = UrlConnectionFetche
                         val read = response.body.read(buffer)
                         if (read < 0) break
                         total += read
-                        if (total > candidate.size) throw UpdateException("Download größer als angekündigt")
+                        if (total > candidate.size) throw UpdateException("Download größer als angekündigt", permanent = true)
                         digest.update(buffer, 0, read)
                         out.write(buffer, 0, read)
                         onProgress(total)
@@ -117,7 +118,7 @@ public class UpdateClient(private val fetcher: HttpFetcher = UrlConnectionFetche
                 }
                 if (total != candidate.size) throw UpdateException("Download unvollständig")
                 candidate.sha256?.let { expected ->
-                    if (digest.digest().toHex() != expected) throw UpdateException("Prüfsumme des Downloads passt nicht")
+                    if (digest.digest().toHex() != expected) throw UpdateException("Prüfsumme des Downloads passt nicht", permanent = true)
                 }
             }
             target.delete()

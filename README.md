@@ -45,6 +45,7 @@ Regeln: Obsidian-Vault, `homelab-docs/docs/apps/GitHub-Repos nach Gruppen.md`.
 APK installieren, dann in den Systemeinstellungen unter „Standard-Apps“ → „Startbildschirm“ Atrium
 wählen (oder im Startmenü von Atrium: langes Drücken auf den Startbildschirm).
 
-Ab 0.2.0 aktualisiert Atrium sich selbst aus den GitHub-Releases. Beim ersten Update erscheint im
-Startmenü „Update auf X.Y.Z installieren“: einmal „Unbekannte Apps installieren“ erlauben und
-bestätigen, danach laufen Updates ohne Nachfrage, sobald der Startbildschirm nicht zu sehen ist.
+Ab der ersten Version nach 0.1.0 aktualisiert Atrium sich selbst aus den GitHub-Releases. Beim
+ersten Update erscheint im Startmenü „Update auf X.Y.Z installieren“: einmal „Unbekannte Apps
+installieren“ erlauben (und falls Android fragt, bestätigen), danach laufen Updates ohne Nachfrage,
+sobald der Startbildschirm nicht zu sehen ist.

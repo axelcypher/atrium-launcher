@@ -83,7 +83,8 @@ object AtriumUpdates {
         }
         val update = candidate ?: return null
         if (apk == null) {
-            if (job?.isActive != true) job = scope.launch { download(app, update) }
+            // Download war gescheitert: neu laden und danach gleich installieren (das Tippen gilt weiter).
+            if (job?.isActive != true) job = scope.launch { download(app, update, userAsked = true) }
             return null
         }
         return advance(app, userAsked = true)
@@ -102,7 +103,8 @@ object AtriumUpdates {
             is InstallResult.NeedsConfirmation -> {
                 onlyOnTap = true
                 mutableStatus.value = UpdateStatus.NeedsConfirmation(version)
-                if (installAskedByUser) mutableLaunch.value = result.confirmation else confirmation = result.confirmation
+                // Sofort nur, wenn der Nutzer getippt hat und Atrium noch vorn ist; sonst erst auf das nächste Tippen.
+                if (installAskedByUser && foreground) mutableLaunch.value = result.confirmation else confirmation = result.confirmation
             }
             InstallResult.Installed -> {
                 // Meist beendet Android den Prozess vorher; sonst aufräumen wie nach einer Prüfung ohne Update.
@@ -139,17 +141,25 @@ object AtriumUpdates {
                 // Kein Netz oder GitHub nicht erreichbar: still, nach UpdateSchedule.RETRY_INTERVAL_MS erneut.
                 return@launch
             }
-            prefs.edit { putLong(KEY_LAST_CHECK, now) }
-            if (found == null) {
+            if (found == null || found.versionCode == prefs.getLong(KEY_REJECTED_CODE, -1L)) {
+                // Nichts zu tun: Zeitpunkt merken und Reste leeren (auch die APK eines eben installierten Updates).
+                prefs.edit { putLong(KEY_LAST_CHECK, now) }
                 reset()
                 withContext(Dispatchers.IO) { clearDownloads(app) }
             } else {
-                download(app, found)
+                // Kein Zeitpunkt: Endet der Prozess vor der Installation, prüft der nächste beim Start gleich wieder.
+                download(app, found, userAsked = false)
             }
         }
     }
 
-    private suspend fun download(app: Context, update: UpdateCandidate) {
+    /**
+     * Lädt und prüft [update]. Ein dauerhafter Fehler ([UpdateException.permanent]: Größe, Prüfsumme, Paket, Versionscode,
+     * Signatur) sperrt diesen Versionscode, bis ein neueres Release kommt; dann zeigt Atrium nichts, weil ein neuer Versuch
+     * nicht hilft. Ein Netzfehler bleibt als „erneut versuchen“ stehen. [userAsked]: der Nutzer hat getippt, danach gleich
+     * installieren.
+     */
+    private suspend fun download(app: Context, update: UpdateCandidate, userAsked: Boolean) {
         candidate = update
         apk = null
         confirmation = null
@@ -169,12 +179,25 @@ object AtriumUpdates {
                 file
             }
             mutableStatus.value = UpdateStatus.Ready(update.versionName)
-            advance(app, userAsked = false)
+            val settings = advance(app, userAsked)
+            if (settings != null && foreground) mutableLaunch.value = settings
         } catch (e: CancellationException) {
             throw e
+        } catch (e: UpdateException) {
+            if (e.permanent) reject(app, update) else mutableStatus.value = UpdateStatus.Failed(update.versionName, e.message ?: FAILED)
         } catch (e: Exception) {
-            mutableStatus.value = UpdateStatus.Failed(update.versionName, e.message ?: "Update konnte nicht geladen werden")
+            mutableStatus.value = UpdateStatus.Failed(update.versionName, e.message ?: FAILED)
         }
+    }
+
+    /** Dieses Release passt nie: Versionscode sperren, als geprüft vermerken, nichts anzeigen. */
+    private suspend fun reject(app: Context, update: UpdateCandidate) {
+        app.getSharedPreferences(PREFS_UPDATE, Context.MODE_PRIVATE).edit {
+            putLong(KEY_REJECTED_CODE, update.versionCode)
+            putLong(KEY_LAST_CHECK, System.currentTimeMillis())
+        }
+        reset()
+        withContext(Dispatchers.IO) { clearDownloads(app) }
     }
 
     /** Nächster Schritt mit bereiter APK nach [UpdateSchedule.nextStep]; liefert die Einstellung, wenn sie zu öffnen ist. */
@@ -234,7 +257,12 @@ object AtriumUpdates {
         downloadDir(app).listFiles()?.forEach { it.delete() }
     }
 
-    /** SharedPreferences `update`: Zeitpunkt der letzten erfolgreichen Prüfung (nur eine Zahl, keine Daten des Nutzers). */
+    /**
+     * SharedPreferences `update`: Zeitpunkt der letzten Prüfung ohne neues Update und der gesperrte Versionscode (nur zwei
+     * Zahlen, keine Daten des Nutzers).
+     */
     private const val PREFS_UPDATE = "update"
     private const val KEY_LAST_CHECK = "last_check"
+    private const val KEY_REJECTED_CODE = "rejected_code"
+    private const val FAILED = "Update konnte nicht geladen werden"
 }

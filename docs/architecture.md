@@ -481,28 +481,36 @@ Atrium aktualisiert sich selbst aus den Releases des öffentlichen Repos (Schrit
   Vorabversionen; der Selektor verwirft sie zusätzlich. Testbuilds aus `dev` sind keine Releases und werden nie angeboten.
 - **Auswahl** (`core.UpdateSelector`): nur Assets namens `atrium-<X.Y.Z>-<versionCode>-release.apk`
   (`core.UpdateAssetName`, so benennt `app/build.gradle.kts` die Ausgabe über `base.archivesName`), Versionscode größer
-  als der installierte, Größe 1 Byte bis 200 MB, Adresse beginnt mit
-  `https://github.com/axelcypher/atrium-launcher/releases/download/`. Von mehreren gewinnt der höchste Code; den SHA-256
-  nimmt der Selektor aus dem Feld `digest` des Assets.
-- **Wann** (`core.UpdateSchedule`): beim `onStart` des Startbildschirms, höchstens alle 6 Stunden nach einer
-  erfolgreichen Prüfung (Zeitpunkt in SharedPreferences `update`, sonst nichts) und frühestens 30 Minuten nach einem
-  gescheiterten Versuch; der Startbildschirm startet oft, GitHub erlaubt ohne Token 60 Anfragen je Stunde. Eine
-  zurückgestellte Uhr blockiert nicht. Debug-Builds prüfen nie (anderer Schlüssel).
+  als der installierte, Größe 1 Byte bis 200 MB. Die Adresse muss genau
+  `https://github.com/axelcypher/atrium-launcher/releases/download/<tag>/<Name des Assets>` sein (zerlegt mit `URI`: kein
+  anderer Host, kein Port, keine Anmeldedaten, keine Abfrage, keine Kodierungen oder Punktsegmente). Von mehreren gewinnt
+  der höchste Code; den SHA-256 nimmt der Selektor aus dem Feld `digest` des Assets.
+- **Wann** (`core.UpdateSchedule`): beim `onStart` des Startbildschirms, höchstens alle 6 Stunden nach einer Prüfung
+  ohne neues Update und frühestens 30 Minuten nach einem gescheiterten Versuch; der Startbildschirm startet oft, GitHub
+  erlaubt ohne Token 60 Anfragen je Stunde. Eine zurückgestellte Uhr blockiert nicht. Den Zeitpunkt schreibt Atrium nur,
+  wenn es nichts zu tun gibt: Endet der Prozess, bevor ein gefundenes Update installiert ist, prüft und lädt der nächste
+  Start sofort wieder, und nach einem Update räumt die erste Prüfung des neuen Prozesses die alte APK weg. Debug-Builds
+  prüfen nie (anderer Schlüssel).
 - **Laden und Prüfen** (`update.AtriumUpdates`, `core.UpdateClient.download`, `update.ApkVerifier`): nach
   `cacheDir/updates/` (vorher geleert, ebenso wenn kein Update da ist), erst als `.part`; Größe und SHA-256 müssen
   stimmen, sonst bleibt keine Datei. Danach: Paketname gleich, Versionscode gleich dem angekündigten und größer als der
-  installierte, ein Signaturzertifikat gleich dem der installierten App.
+  installierte, ein Signaturzertifikat gleich dem der installierten App. Scheitert eine dieser Prüfungen, ist das
+  dauerhaft (`UpdateException.permanent`): Atrium sperrt den Versionscode (SharedPreferences `update`), zeigt nichts und
+  lädt erst ein Release mit höherem Code. Netzfehler und abgerissene Downloads bleiben als „erneut versuchen“ stehen.
 - **Installieren** (`update.ApkInstaller`, Ergebnis über `update.InstallResultReceiver`, nicht exportiert): eine
   `PackageInstaller`-Sitzung mit `USER_ACTION_NOT_REQUIRED`. Von selbst erst, wenn der Startbildschirm nicht zu sehen ist
-  (`onStop`), weil das Update den Prozess beendet; auf Tippen sofort. Android installiert ohne Bestätigung erst, wenn
-  Atrium sich schon einmal selbst aktualisiert hat (Installer of Record); beim ersten Update nach einer Installation per
-  Browser oder ADB verlangt es eine Bestätigung. Die öffnet Atrium nur auf Tippen; nach verlangter Bestätigung oder einem
-  Fehler versucht es nicht still erneut (sonst bei jedem Verlassen eine neue Sitzung).
+  (`onStop`), weil das Update den Prozess beendet; auf Tippen sofort, auch wenn der Download erst neu laufen muss. Mit der
+  Freigabe „Unbekannte Apps installieren“ lässt Android eine App sich ohne Bestätigung selbst aktualisieren; verlangt es
+  trotzdem eine (`STATUS_PENDING_USER_ACTION`), öffnet Atrium den Dialog nur auf Tippen und nur, solange es vorn ist,
+  sonst beim nächsten Tippen. Nach verlangter Bestätigung oder einem Fehler versucht es nicht still erneut (sonst bei
+  jedem Verlassen eine neue Sitzung). Ob das erste Update nach einer Installation per Browser oder ADB ohne Bestätigung
+  läuft, wird mit dem ersten Release nach 0.1.0 am Gerät geprüft.
 - **Anzeige** (`core.UpdateStatus`, `actionableVersion`): Ist ein Update bereit, braucht es die Freigabe oder eine
   Bestätigung oder ist es gescheitert, steht im Startmenü als erster Eintrag „Update auf X.Y.Z installieren“ bzw.
   „… erneut versuchen“. Tippen öffnet ohne Freigabe die Einstellung „Unbekannte Apps installieren“ für Atrium (mit dem
   Hinweis, danach noch einmal zu tippen), sonst den Bestätigungsdialog oder startet die Installation. Während Prüfung,
-  Download und Installation zeigt Atrium nichts; eine gescheiterte Prüfung bleibt still.
+  Download und Installation zeigt Atrium nichts; eine gescheiterte Prüfung und ein gesperrtes Release bleiben still.
 - **Grenzen:** Nur signierte Release-APKs lassen sich aktualisieren; ein Debug-Build muss vorher deinstalliert werden. Mit
-  einem anderen Signierschlüssel scheitert jedes Update. 0.1.0 hat noch kein Auto-Update: Das erste Update kommt mit dem
-  ersten Release danach, die Version 0.1.0 installiert man von Hand.
+  einem anderen Signierschlüssel scheitert jedes Update. Der Ablauf in `AtriumUpdates` ist nur am Code geprüft, ohne
+  Tests (wie die übrige App-Schicht). 0.1.0 hat noch kein Auto-Update: Das erste Update kommt mit dem ersten Release
+  danach, die Version 0.1.0 installiert man von Hand.

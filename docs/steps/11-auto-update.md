@@ -1,6 +1,6 @@
 # 11 – Auto-Update
 
-Status: Review
+Status: bestanden (Review 9.0, Versuch 1)
 Abhängig von: 01 (Grundgerüst, Startmenü), 09 (Release 0.1.0 mit signierter APK)
 Komplexität: komplex
 
@@ -73,11 +73,14 @@ begründet sie, und nur für das Auto-Update:
 
 ## Datenschutz und Sicherheit
 
-- Gespeichert wird nur der Zeitpunkt der letzten erfolgreichen Prüfung (SharedPreferences `update`). Die APK liegt nur
-  bis zur Installation in `cacheDir/updates/`.
+- Gespeichert werden nur der Zeitpunkt der letzten Prüfung ohne neues Update und ein gesperrter Versionscode
+  (SharedPreferences `update`). Die APK liegt in `cacheDir/updates/`, bis sie installiert ist; die erste Prüfung danach
+  leert den Ordner.
 - Logs enthalten keine Daten des Nutzers.
 - Eine APK wird nur installiert, wenn Größe und SHA-256 zum Release passen und Paketname, Versionscode und
   Signaturzertifikat zur installierten App passen. Ohne `digest` im Release prüft der Updater Größe und Signatur.
+- Scheitert eine dieser Prüfungen, lädt Atrium dasselbe Release nicht immer wieder: Der Versionscode bleibt gesperrt, bis
+  ein neueres Release kommt.
 
 ## Akzeptanzkriterien
 

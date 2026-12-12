@@ -1,5 +1,7 @@
 package de.axelcypher.atrium.core
 
+import java.net.URI
+import java.net.URISyntaxException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -24,8 +26,13 @@ public data class GitHubAsset(
 
 internal val releaseJson = Json { ignoreUnknownKeys = true }
 
-/** Fehler beim Prüfen, Laden oder Installieren eines Updates; die Nachricht ist für die Anzeige. */
-public class UpdateException(message: String, cause: Throwable? = null) : Exception(message, cause)
+/**
+ * Fehler beim Prüfen, Laden oder Installieren eines Updates; die Nachricht ist für die Anzeige. [permanent] heißt: Diese
+ * Datei des Releases wird nie passen (Größe, Prüfsumme, Paket, Versionscode oder Signatur), ein neuer Versuch mit
+ * demselben Release ist zwecklos. Netzfehler sind nicht dauerhaft.
+ */
+public class UpdateException(message: String, cause: Throwable? = null, public val permanent: Boolean = false) :
+    Exception(message, cause)
 
 /**
  * Name der APK im GitHub-Release: `atrium-<X.Y.Z>-<versionCode>-release.apk`. So benennt AGP die Ausgabe, weil
@@ -75,7 +82,8 @@ public object UpdateSelector {
             .filter { (asset, parsed) ->
                 parsed.versionCode > installedVersionCode &&
                     asset.size in 1..MAX_APK_BYTES &&
-                    isGitHubDownload(asset.downloadUrl)
+                    isGitHubDownload(asset.downloadUrl) &&
+                    asset.downloadUrl.substringAfterLast('/') == asset.name
             }
             .maxByOrNull { (_, parsed) -> parsed.versionCode }
             ?.let { (asset, parsed) ->
@@ -90,6 +98,22 @@ public object UpdateSelector {
             }
     }
 
-    /** Nur Downloads aus den Releases dieses Repos über HTTPS; GitHub leitet von dort auf seinen Speicher weiter. */
-    internal fun isGitHubDownload(url: String): Boolean = url.startsWith("https://github.com/${UpdateSource.REPOSITORY}/releases/download/")
+    /**
+     * Nur Downloads aus den Releases dieses Repos über HTTPS (GitHub leitet von dort auf seinen Speicher weiter): Host
+     * `github.com` ohne Port und Anmeldedaten, Pfad genau `/<repo>/releases/download/<tag>/<datei>` ohne Abfrage,
+     * Fragment, Kodierungen oder Punktsegmente, damit die Adresse das Repo auch nach dem Auflösen nicht verlässt.
+     */
+    internal fun isGitHubDownload(url: String): Boolean {
+        val uri = try {
+            URI(url)
+        } catch (_: URISyntaxException) {
+            return false
+        }
+        if (uri.scheme != "https" || uri.host != "github.com" || uri.port != -1) return false
+        if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) return false
+        val match = DOWNLOAD_PATH.matchEntire(uri.rawPath ?: return false) ?: return false
+        return match.groupValues.drop(1).none { it == "." || it == ".." }
+    }
+
+    private val DOWNLOAD_PATH = Regex("^/${Regex.escape(UpdateSource.REPOSITORY)}/releases/download/([A-Za-z0-9._+-]+)/([A-Za-z0-9._+-]+)$")
 }

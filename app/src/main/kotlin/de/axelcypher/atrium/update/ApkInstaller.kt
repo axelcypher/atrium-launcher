@@ -36,8 +36,9 @@ object ApkInstaller {
 
     /**
      * Startet die Installation von [apk]; blockiert beim Kopieren, also nicht im Main-Thread aufrufen. Das Ergebnis kommt
-     * über den [InstallResultReceiver]. Ab Android 12 bittet Atrium um eine Installation ohne Bestätigung; Android gewährt
-     * sie erst, wenn Atrium sich schon einmal selbst aktualisiert hat (dann ist es Installer of Record).
+     * über den [InstallResultReceiver]. Atrium bittet um eine Installation ohne Bestätigung; Android gewährt sie bei einem
+     * Update, das der Installer selbst ist oder dessen Installer of Record er ist, mit der Freigabe „Unbekannte Apps
+     * installieren“. Verlangt das System trotzdem eine Bestätigung, meldet es `STATUS_PENDING_USER_ACTION`.
      */
     fun install(context: Context, apk: File) {
         val installer = context.packageManager.packageInstaller

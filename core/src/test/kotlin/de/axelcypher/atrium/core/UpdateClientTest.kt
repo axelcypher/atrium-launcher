@@ -2,6 +2,7 @@ package de.axelcypher.atrium.core
 
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.security.MessageDigest
 import org.junit.Assert.assertArrayEquals
@@ -99,12 +100,25 @@ class UpdateClientTest {
         assertEquals(apk.size.toLong(), target.length())
     }
 
-    private fun expectFailure(block: () -> Unit) {
+    @Test
+    fun `Größe und Prüfsumme sind dauerhafte Fehler, Netz und Abbruch nicht`() {
+        val target = File(tempDir(), "update.apk")
+        assertTrue(expectFailure { UpdateClient(fetcher(body = apk)).download(candidate(sha256 = "0".repeat(64)), target) }.permanent)
+        assertTrue(expectFailure { UpdateClient(fetcher(body = apk)).download(candidate(size = apk.size - 1L), target) }.permanent)
+        assertTrue(expectFailure { UpdateClient(fetcher(body = apk, length = -1)).download(candidate(size = apk.size - 1L), target) }.permanent)
+        assertFalse(expectFailure { UpdateClient(fetcher(body = apk, length = -1)).download(candidate(size = apk.size + 1L), target) }.permanent)
+        assertFalse(expectFailure { UpdateClient(fetcher(status = 500, body = ByteArray(0))).download(candidate(), target) }.permanent)
+        assertFalse(expectFailure { UpdateClient { _, _ -> throw IOException("kein Netz") }.download(candidate(), target) }.permanent)
+        assertFalse(expectFailure { UpdateClient { _, _ -> throw IOException("kein Netz") }.latestRelease() }.permanent)
+    }
+
+    private fun expectFailure(block: () -> Unit): UpdateException {
         try {
             block()
-        } catch (_: UpdateException) {
-            return
+        } catch (e: UpdateException) {
+            return e
         }
         fail("UpdateException erwartet")
+        throw AssertionError()
     }
 }

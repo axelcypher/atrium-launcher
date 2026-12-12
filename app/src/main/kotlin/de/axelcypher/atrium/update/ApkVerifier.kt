@@ -12,23 +12,27 @@ import java.security.MessageDigest
 /**
  * Prüft eine geladene APK vor der Installation: gleiche App, erwarteter und höherer Versionscode, gleicher
  * Signierschlüssel. Android lehnt ein Update mit anderem Schlüssel ohnehin ab; die Prüfung hier liefert eine klare
- * Meldung und installiert gar nicht erst.
+ * Meldung und installiert gar nicht erst. Alle Fehler sind dauerhaft ([UpdateException.permanent]); nur eine unlesbare
+ * Datei ohne Prüfsumme im Release kann ein Übertragungsfehler sein.
  */
 class ApkVerifier(private val context: Context) {
     fun verify(apk: File, candidate: UpdateCandidate) {
         val pm = context.packageManager
-        val archive = archiveInfo(pm, apk) ?: throw UpdateException("Update-Datei ist keine lesbare App")
-        if (archive.packageName != context.packageName) throw UpdateException("Update gehört zu einer anderen App")
+        val archive = archiveInfo(pm, apk)
+            ?: throw UpdateException("Update-Datei ist keine lesbare App", permanent = candidate.sha256 != null)
+        if (archive.packageName != context.packageName) reject("Update gehört zu einer anderen App")
         val code = archive.longVersionCode
-        if (code != candidate.versionCode) throw UpdateException("Versionscode der Datei passt nicht zum Release")
+        if (code != candidate.versionCode) reject("Versionscode der Datei passt nicht zum Release")
         val installed = installedInfo(pm)
-        if (code <= installed.longVersionCode) throw UpdateException("Update ist nicht neuer als die installierte Version")
+        if (code <= installed.longVersionCode) reject("Update ist nicht neuer als die installierte Version")
         val archiveSigners = signerDigests(archive)
         val installedSigners = signerDigests(installed)
         if (archiveSigners.isEmpty() || archiveSigners.intersect(installedSigners).isEmpty()) {
-            throw UpdateException("Update ist mit einem anderen Schlüssel signiert")
+            reject("Update ist mit einem anderen Schlüssel signiert")
         }
     }
+
+    private fun reject(message: String): Nothing = throw UpdateException(message, permanent = true)
 
     @SuppressLint("PackageManagerGetSignatures") // Nur zum Vergleich von Datei und installierter App.
     private fun archiveInfo(pm: PackageManager, apk: File): PackageInfo? =

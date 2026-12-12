@@ -7,7 +7,7 @@
     <!--
       Auto-Update (Schritt 11): Internet nur für die Releases von Atrium auf GitHub (api.github.com und die Downloads des
       Repos), kein anderer Host; Kalender und Benachrichtigungen verlassen das Gerät nie. Installiert wird über
-      PackageInstaller mit der Freigabe „Unbekannte Apps installieren“; ab dem zweiten Selbst-Update ohne Bestätigung.
+      PackageInstaller mit der Freigabe „Unbekannte Apps installieren“, wenn das System es zulässt ohne Bestätigung.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

@@ -156,9 +156,7 @@ class MainActivity : ComponentActivity() {
          * mit kurzem Hinweis; verlangt Android eine Bestätigung, deren Dialog; sonst startet die Installation.
          */
         override fun installUpdate() {
-            val intent = AtriumUpdates.onUserInstall(this@MainActivity) ?: return
-            if (intent.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES) toast(getString(R.string.update_allow))
-            startSafely(intent)
+            AtriumUpdates.onUserInstall(this@MainActivity)?.let(::openUpdateIntent)
         }
 
         override fun openEvent(event: CalendarEvent) {
@@ -169,6 +167,12 @@ class MainActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startSafely(intent, getString(R.string.event_open_failed))
         }
+    }
+
+    /** Öffnet die Einstellung „Unbekannte Apps installieren“ (mit Hinweis, danach noch einmal zu tippen) oder den Dialog. */
+    private fun openUpdateIntent(intent: Intent) {
+        if (intent.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES) toast(getString(R.string.update_allow))
+        startSafely(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -182,12 +186,13 @@ class MainActivity : ComponentActivity() {
         // die BackHandler in LauncherScreen, die Vorrang haben.
         onBackPressedDispatcher.addCallback(this) { model.goHome() }
         val versionLabel = getString(R.string.version_label, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
-        // Bestätigungsdialog von Android nach Tippen auf „Update … installieren“: nur öffnen, solange Atrium vorn ist.
+        // Was nach einem Tippen auf „Update …“ später kommt (Bestätigungsdialog von Android, Einstellung nach einem neuen
+        // Download): AtriumUpdates stellt es nur bereit, solange Atrium vorn ist; geöffnet wird es nur im Zustand STARTED.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 AtriumUpdates.launchRequest.filterNotNull().collect { intent ->
                     AtriumUpdates.consumeLaunch(intent)
-                    startSafely(intent)
+                    openUpdateIntent(intent)
                 }
             }
         }
