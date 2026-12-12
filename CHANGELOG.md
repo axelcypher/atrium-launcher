@@ -5,6 +5,8 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+## [0.2.0]
+
 - Auto-Update: Atrium prüft beim Start höchstens alle 6 Stunden die Releases auf GitHub, lädt ein neueres, prüft
   Größe, Prüfsumme, Paket, Version und Signatur und installiert es, sobald der Startbildschirm nicht zu sehen ist.
   Braucht es die Freigabe „Unbekannte Apps installieren“ oder eine Bestätigung, steht im Startmenü „Update auf X.Y.Z
