@@ -1,6 +1,8 @@
 package de.axelcypher.atrium.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -55,6 +58,7 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
@@ -73,16 +77,20 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import android.icu.text.DateFormat as IcuDateFormat
 import android.icu.util.TimeZone as IcuTimeZone
 
 /** Knopf und Symbol der Schnellzugriffe (docs/design.md, „Startseite“). */
 private val SHORTCUT_BUTTON = 48.dp
-private val SHORTCUT_ICON = 32.dp
+internal val SHORTCUT_ICON = 32.dp
 
-/** Knopf und Symbol im Dock. */
-private val DOCK_BUTTON = 52.dp
-private val DOCK_ICON = 30.dp
+/** Knopf und Symbol im Dock; geladen wird in [ICON_BITMAP_SIZE] (AppMenu.kt), nie hochskaliert. */
+internal val DOCK_BUTTON = 60.dp
+internal val DOCK_ICON = 44.dp
+
+/** Hervorhebung des Platzes unter dem Finger beim Ziehen: wie der gewählte Knopf der Leiste (Ecken 14). */
+private val SLOT_HIGHLIGHT = RoundedCornerShape(14.dp)
 
 /** Schriftgröße der senkrechten Uhrzeit; Spaltenbreite und Zeichenabstand hängen an ihr. */
 private val CLOCK_SIZE = 27.sp
@@ -100,8 +108,7 @@ private val SHADOW_OFFSET = 1.dp
 /** Schatten des Texts: Weichzeichnung. */
 private val TEXT_SHADOW_BLUR = 3.dp
 
-/** Lage der Kalender-Listen: unter der Statusleiste und seitlich (docs/design.md, „Startseite“). */
-private val AGENDA_TOP = 456.dp
+/** Seitlicher Abstand der Kalender-Listen (docs/design.md, „Startseite“). */
 private val AGENDA_SIDE = 26.dp
 
 /** Mindestabstand der Listen unter Schnellzugriffen und Datum, über dem Dock und zu den Spalten der Uhrzeit. */
@@ -117,12 +124,13 @@ private val JAPANESE = LocaleList(Locale.JAPANESE.toLanguageTag())
  * senkrecht in Hiragana, links oben drei Schnellzugriffe, unten das Dock mit zwei Reihen zu fünf Plätzen. Darunter links
  * die Kalender-Listen ([agenda], Schritt 06), ohne Berechtigung ([calendarAllowed]) „Kalender freigeben“.
  *
- * Tippen auf einen belegten Platz startet die App, langes Drücken öffnet das Menü des Platzes ([slotMenu]). Solange
- * [home] `null` ist (Plätze oder App-Liste noch nicht geladen), zeigen die Plätze nichts. [openApps] ist die Aktion
- * „Apps öffnen“ für Bedienungshilfen; sie hängt an Datum und Uhrzeit und an jedem Platz. Liegt eine Ebene darüber
- * ([covered]: App-Menü, Startmenü, versteckte Apps, Auswahl-Liste), ist die Startseite für Bedienungshilfen ausgeblendet,
- * sonst führte das Weiterwischen aus der Ebene auf Plätze darunter. Apps mit Benachrichtigungen ([dots]) tragen auf
- * ihrem Platz einen Punkt (Schritt 07).
+ * Tippen auf einen belegten Platz startet die App, langes Drücken hebt sein Symbol an: Ohne Ziehen öffnet Loslassen das
+ * Menü des Platzes ([slotMenu]), mit Ziehen verschiebt es die App ([slotDrag], Schritt 12). Tippen auf die Uhr öffnet die
+ * Uhr-App. Solange [home] `null` ist (Plätze oder App-Liste noch nicht geladen), zeigen die Plätze nichts. [openApps]
+ * ist die Aktion „Apps öffnen“ für Bedienungshilfen; sie hängt an Datum und Uhrzeit und an jedem Platz. Liegt eine
+ * Ebene darüber ([covered]: App-Menü, Startmenü, versteckte Apps, Auswahl-Liste), ist die Startseite für Bedienungshilfen
+ * ausgeblendet, sonst führte das Weiterwischen aus der Ebene auf Plätze darunter. Apps mit Benachrichtigungen ([dots])
+ * tragen auf ihrem Platz einen Punkt (Schritt 07).
  */
 @Composable
 fun HomeScreen(
@@ -135,6 +143,7 @@ fun HomeScreen(
     agenda: AgendaLists<CalendarEvent>,
     calendarAllowed: Boolean,
     dots: NotificationDots,
+    slotDrag: SlotDragState,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
     modifier: Modifier = Modifier,
@@ -144,13 +153,21 @@ fun HomeScreen(
         modifier
             .fillMaxSize()
             .then(if (covered) Modifier.clearAndSetSemantics {} else Modifier)
-            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+            .onGloballyPositioned { slotDrag.placeHome(it) },
     ) {
         val slotButton = @Composable { slot: HomeSlot, button: Dp, icon: Dp ->
-            SlotButton(slot, home, button, icon, icons, dots, menuOpen = slotMenu == slot, actions, openApps)
+            SlotButton(slot, home, button, icon, icons, dots, menuOpen = slotMenu == slot, slotDrag, actions, openApps)
         }
         val time = remember(now) { HiraganaClock.of(now) }
         val spoken = spokenDateTime(now, use24Hour)
+        val clockLabel = stringResource(R.string.clock_open)
+        val openClock = remember(clockLabel, actions) {
+            CustomAccessibilityAction(clockLabel) {
+                actions.openClock()
+                true
+            }
+        }
         val shadow = homeTextShadow()
         val style = remember(shadow) { TextStyle(color = AtriumColors.HomeText, localeList = JAPANESE, shadow = shadow) }
 
@@ -168,8 +185,8 @@ fun HomeScreen(
                         }
                     }
                 },
-                { DateBlock(time, style, spoken, openApps) },
-                { Clock(time, style) },
+                { DateBlock(time, style, spoken, openApps, openClock) },
+                { Clock(time, style, actions) },
                 { HomeAgenda(agenda, calendarAllowed, use24Hour, actions, openApps) },
                 {
                     Column(
@@ -191,16 +208,18 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             measurePolicy = homeLayout,
         )
+        // Über allem: das angehobene Symbol, das dem Finger folgt.
+        LiftedIcon(slotDrag, home, icons, dots)
     }
 }
 
 /**
  * Lage der Teile der Startseite: links oben die Schnellzugriffe, rechts oben das Datum und [CLOCK_TOP] darunter die
  * Uhrzeit, unten das Dock, dazwischen die Zeilen der Kalender-Listen (jede Zeile ein eigener Knoten, [HomeAgenda]). Wo
- * die Zeilen liegen, rechnet [AgendaPlacement] (in `core` getestet): ab [AGENDA_TOP] wie im Entwurf; reicht der Platz bis
- * [AGENDA_DOCK_GAP] über dem Dock nicht (kleines Gerät, große Schrift), rücken sie nach oben, aber höchstens bis
- * [AGENDA_TOP_GAP] unter Schnellzugriffe und Datum. Was dann nicht passt, entfällt. Zeilen neben der Uhrzeit (lange
- * Uhrzeiten reichen weit nach unten) enden [AGENDA_CLOCK_GAP] vor ihren Spalten, statt darunter zu laufen.
+ * die Zeilen liegen, rechnet [AgendaPlacement] (in `core` getestet): unten, die letzte Zeile endet [AGENDA_DOCK_GAP] über
+ * dem Dock (Schritt 12); reicht der Platz nicht (kleines Gerät, große Schrift), beginnen sie [AGENDA_TOP_GAP] unter
+ * Schnellzugriffen und Datum, nie höher. Was dann nicht passt, entfällt. Zeilen neben der Uhrzeit (lange Uhrzeiten
+ * reichen weit nach unten) enden [AGENDA_CLOCK_GAP] vor ihren Spalten, statt darunter zu laufen.
  */
 private val homeLayout = MultiContentMeasurePolicy { (shortcutParts, dateParts, clockParts, rows, dockParts), constraints ->
     val loose = constraints.copy(minWidth = 0, minHeight = 0)
@@ -218,7 +237,6 @@ private val homeLayout = MultiContentMeasurePolicy { (shortcutParts, dateParts, 
     val besideClock = (width - clock.width - AGENDA_CLOCK_GAP.roundToPx() - side).coerceIn(0, fullWidth)
     val spots = AgendaPlacement.rows(
         heights = rows.map { it.minIntrinsicHeight(fullWidth) },
-        preferredTop = AGENDA_TOP.roundToPx(),
         floor = maxOf(shortcuts.height, date.height) + AGENDA_TOP_GAP.roundToPx(),
         limit = dockTop - AGENDA_DOCK_GAP.roundToPx(),
         clockBottom = clockTop + clock.height,
@@ -239,16 +257,23 @@ private val homeLayout = MultiContentMeasurePolicy { (shortcutParts, dateParts, 
 
 /**
  * Datum rechts oben: Wochentag, Tag als Zahl und Monat, zueinander mittig. Bedienungshilfen lesen hier Datum und Uhrzeit
- * in der Gerätesprache vor ([spoken]), nicht die Hiragana; dazu die Aktion „Apps öffnen“ ([openApps]).
+ * in der Gerätesprache vor ([spoken]), nicht die Hiragana; dazu die Aktionen „Uhr öffnen“ ([openClock], für die stumme
+ * Uhrzeit) und „Apps öffnen“ ([openApps]). Tippen auf das Datum selbst tut nichts.
  */
 @Composable
-private fun DateBlock(time: HiraganaTime, style: TextStyle, spoken: String, openApps: CustomAccessibilityAction) {
+private fun DateBlock(
+    time: HiraganaTime,
+    style: TextStyle,
+    spoken: String,
+    openApps: CustomAccessibilityAction,
+    openClock: CustomAccessibilityAction,
+) {
     Column(
         Modifier
             .padding(top = 20.dp, end = 28.dp)
             .clearAndSetSemantics {
                 contentDescription = spoken
-                customActions = listOf(openApps)
+                customActions = listOf(openClock, openApps)
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -269,11 +294,24 @@ private fun DateBlock(time: HiraganaTime, style: TextStyle, spoken: String, open
 
 /**
  * Uhrzeit unter dem Datum in zwei senkrechten Spalten: links die Stunde, rechts die Minuten. Sie spricht nicht selbst,
- * das Datum ([DateBlock]) liest sie mit vor.
+ * das Datum ([DateBlock]) liest sie mit vor und bietet „Uhr öffnen“. Tippen öffnet die Uhr-App
+ * ([LauncherActions.openClock]), langes Drücken wie daneben das Startmenü (die Uhr nimmt es selbst, weil sie das Tippen
+ * verbraucht); Wischen nach oben geht an die Fläche weiter. Ohne Kräuseln: Über den hohen Spalten sähe es wie ein Kasten
+ * aus.
  */
 @Composable
-private fun Clock(time: HiraganaTime, style: TextStyle) {
-    Row(Modifier.padding(end = CLOCK_END).clearAndSetSemantics {}) {
+private fun Clock(time: HiraganaTime, style: TextStyle, actions: LauncherActions) {
+    Row(
+        Modifier
+            .padding(end = CLOCK_END)
+            .clearAndSetSemantics {}
+            .combinedClickable(
+                interactionSource = null,
+                indication = null,
+                onLongClick = actions::openHomeMenu,
+                onClick = actions::openClock,
+            ),
+    ) {
         VerticalText(time.hour, style)
         VerticalText(time.minutes, style)
     }
@@ -339,9 +377,15 @@ internal fun homeTextShadow(): Shadow {
 
 /**
  * Ein Platz der Startseite: belegt das Symbol der App, leer (oder App fehlt) ein schwaches „+“. Tippen startet die App
- * (mit den Grenzen des Knopfs für die Animation), auf einem leeren Platz tut es nichts. Langes Drücken öffnet das Menü
- * am Platz: „App wählen …“, bei belegtem Platz „App-Info“ (nur wenn es die App gibt) und „Leeren“. Hat das Paket der App
- * im selben Profil Benachrichtigungen ([dots]), trägt das Symbol einen Punkt.
+ * (mit den Grenzen des Knopfs für die Animation), auf einem leeren Platz tut es nichts. Langes Drücken auf einen belegten
+ * Platz hebt das Symbol an ([slotDrag]): Ohne Ziehen öffnet Loslassen das Menü am Platz, mit Ziehen folgt das Symbol dem
+ * Finger ([LiftedIcon]) und Loslassen über einem anderen Platz verschiebt bzw. tauscht. Ein leerer Platz öffnet sein
+ * Menü schon beim langen Drücken. Das Menü: „App wählen …“, bei belegtem Platz „App-Info“ (nur wenn es die App gibt) und
+ * „Leeren“. Hat das Paket der App im selben Profil Benachrichtigungen ([dots]), trägt das Symbol einen Punkt.
+ *
+ * Beim Ziehen ist der Platz unter dem Finger hervorgehoben; der eigene zeigt sein Symbol so lange nicht. Bedienungshilfen
+ * bekommen an einem belegten Platz statt des Ziehens „Nach vorn verschieben“ und „Nach hinten verschieben“ (ein Platz in
+ * der Reihenfolge Schnellzugriffe, dann Dock; tauscht mit dem Nachbarn; fehlt am ersten bzw. letzten Platz).
  */
 @Composable
 private fun SlotButton(
@@ -352,6 +396,7 @@ private fun SlotButton(
     icons: IconSource,
     dots: NotificationDots,
     menuOpen: Boolean,
+    slotDrag: SlotDragState,
     actions: LauncherActions,
     openApps: CustomAccessibilityAction,
 ) {
@@ -366,23 +411,46 @@ private fun SlotButton(
     val state = appState(paused = app?.paused == true, dot = dot)
     val chooseLabel = stringResource(R.string.slot_choose)
     val editLabel = stringResource(R.string.slot_edit)
+    val forwardLabel = stringResource(R.string.slot_move_forward)
+    val backLabel = stringResource(R.string.slot_move_back)
+    val a11yActions = remember(slot, app != null, openApps, forwardLabel, backLabel, actions) {
+        listOf(openApps) + if (app == null) {
+            emptyList()
+        } else {
+            listOfNotNull(
+                slot.previous?.let { to -> moveAction(forwardLabel) { actions.moveSlot(slot, to) } },
+                slot.next?.let { to -> moveAction(backLabel) { actions.moveSlot(slot, to) } },
+            )
+        }
+    }
+    val lifted = slotDrag.lifted == slot
+    val highlighted = slotDrag.target == slot
     val haptics = LocalHapticFeedback.current
     Box {
         Box(
             Modifier
                 .size(size)
-                .onGloballyPositioned { position.coordinates = it }
+                .onGloballyPositioned {
+                    position.coordinates = it
+                    slotDrag.place(slot, it)
+                }
+                .then(if (highlighted) Modifier.background(AtriumColors.RailSelected, SLOT_HIGHLIGHT) else Modifier)
                 .then(
                     if (app != null) {
-                        Modifier.combinedClickable(
-                            onClick = { actions.launch(app, position.screenBounds()) },
-                            onLongClickLabel = editLabel,
-                            onLongClick = { actions.openSlotMenu(slot) },
-                        )
+                        // Tippen über clickable; langes Drücken und Ziehen über slotDrag, das dahinter steht und die
+                        // Berührung deshalb zuerst bekommt.
+                        Modifier
+                            .clickable(onClick = { actions.launch(app, position.screenBounds()) })
+                            .slotDrag(slot, slotDrag, position, haptics, actions)
+                            .semantics {
+                                onLongClick(label = editLabel) {
+                                    actions.openSlotMenu(slot)
+                                    true
+                                }
+                            }
                     } else {
                         // Leer: nur langes Drücken. Ohne Tipp-Aktion bieten Bedienungshilfen kein wirkungsloses
-                        // „Doppeltippen zum Aktivieren“ an, sondern das lange Drücken mit „App wählen …“. Die Haptik
-                        // gibt combinedClickable beim belegten Platz selbst, hier von Hand.
+                        // „Doppeltippen zum Aktivieren“ an, sondern das lange Drücken mit „App wählen …“.
                         Modifier
                             .pointerInput(slot) {
                                 detectTapGestures(
@@ -403,13 +471,18 @@ private fun SlotButton(
                 .semantics {
                     contentDescription = label
                     if (state != null) stateDescription = state
-                    customActions = listOf(openApps)
+                    customActions = a11yActions
                 },
             contentAlignment = Alignment.Center,
         ) {
-            // Nur der Platz spricht (Name oder „Leerer Platz“), nicht „+“ oder das Kürzel darin.
+            // Nur der Platz spricht (Name oder „Leerer Platz“), nicht „+“ oder das Kürzel darin. Angehoben liegt das
+            // Symbol über der Startseite (LiftedIcon), hier bleibt der Platz so lange frei.
             Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                if (app != null) HomeIcon(app, icons, iconSize, dot) else EmptyMark()
+                when {
+                    lifted -> Unit
+                    app != null -> HomeIcon(app, icons, iconSize, dot)
+                    else -> EmptyMark()
+                }
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = actions::closeSlotMenu) {
@@ -433,6 +506,52 @@ private fun SlotButton(
                 )
             }
         }
+    }
+}
+
+/** Aktion für Bedienungshilfen, die [move] ausführt. */
+private fun moveAction(label: String, move: () -> Unit) = CustomAccessibilityAction(label) {
+    move()
+    true
+}
+
+/**
+ * Das angehobene Symbol beim Ziehen ([SlotDragState.lifted]): liegt über der Startseite, so groß wie auf seinem Platz,
+ * mit Schatten und Punkt, und folgt dem Finger um dessen Versatz seit dem langen Drücken. Für Bedienungshilfen stumm.
+ * Die Lage liest erst das Setzen (`offset` mit Lambda): Jede Bewegung setzt neu, ohne neu zu zeichnen.
+ */
+@Composable
+private fun LiftedIcon(
+    slotDrag: SlotDragState,
+    home: HomeApps<InstalledApp>?,
+    icons: IconSource,
+    dots: NotificationDots,
+) {
+    val slot = slotDrag.lifted ?: return
+    val app = home?.get(slot) ?: return
+    val (button, icon) = when (slot.group) {
+        HomeSlot.Group.SHORTCUT -> SHORTCUT_BUTTON to SHORTCUT_ICON
+        HomeSlot.Group.DOCK -> DOCK_BUTTON to DOCK_ICON
+    }
+    Box(
+        Modifier
+            .offset {
+                val bounds = slotDrag.boundsOf(slot)
+                val drag = slotDrag.drag
+                if (bounds == null || drag == null) {
+                    IntOffset.Zero
+                } else {
+                    IntOffset(
+                        (bounds.left - slotDrag.origin.x + drag.dx).roundToInt(),
+                        (bounds.top - slotDrag.origin.y + drag.dy).roundToInt(),
+                    )
+                }
+            }
+            .size(button)
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        HomeIcon(app, icons, icon, dots.hasDot(app.entry.key))
     }
 }
 

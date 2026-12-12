@@ -7,7 +7,7 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Element | Wert |
 | --- | --- |
 | Text | `#F2F2F2`, gedämpft `#A6A6A6` |
-| Abdunklung im App-Menü | Schwarz, 55 % |
+| Abdunklung im App-Menü | Fläche `#383838`, Deckkraft einstellbar 0–90 % (Standard 55 %); darunter Hintergrundbild und Startseite verwischt, 0–64 dp (Standard 48 dp, 0 = aus; höchstens 150 px), beide gleich stark und mit derselben Animation. Standard wie das Benachrichtigungsfeld von One UI (gemessen; Schritt 15, vorher Schwarz 55 % ohne Unschärfe), das ebenso alles darunter verwischt. Ebenso unter „Versteckte Apps“, Einstellungen und „App wählen …“ |
 | Symbol im App-Menü | 40 dp, ohne Kachel-Hintergrund; weiße Symbole füllen mittig 80 % der Fläche |
 | Kachel (Kürzel, nur Rückfall) | Weiß 10 %, Rand Weiß 16 %, Ecken 12 dp, 40 dp groß |
 | Suchfeld | Weiß 8 %, Rand Weiß 14 %, Ecken 14 dp, 48 dp hoch |
@@ -18,23 +18,32 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | App eines pausierten Profils | Name gedämpft, Symbol 40 % deckend |
 | Dialog „Neuer Bereich“ | Fläche wie das Blatt (`#0C0C0C`, 95 %), Ecken 24 dp; Feld wie das Suchfeld; Fehler 13 sp darunter |
 | Versteckte Apps | wie das App-Menü (Abdunklung, Zeilen), Titel 20 sp statt Suchfeld |
+| Einstellungen | wie „Versteckte Apps“ (Abdunklung, Titel 20 sp); Überschrift eines Abschnitts 13 sp mittel, gedämpft, 20 Einzug, 16 oben, 4 unten; Zeilen mindestens 56 hoch, 20 Einzug, Text 16 sp; Haken „✓“ 16 sp rechts in einer 24 breiten Spalte, 12 Abstand zum Text |
+| Kalender in den Einstellungen | Name 16 sp, darunter Konto 13 sp gedämpft, je eine Zeile mit „…“; 8 oben und unten; ohne Anzeigenamen „(Ohne Namen)“ |
+| Hinweis in den Einstellungen | „Kalender lassen sich gerade nicht lesen“ an der Stelle der Kalender, wenn das Lesen scheitert: Zeile wie die anderen, Text 16 sp gedämpft, ohne Bedienung |
+| Zahl in den Einstellungen | Name 16 sp links; rechts „−“ und „+“ (20 sp) in runden Knöpfen 48 × 48, dazwischen der Wert (16 sp, Ziffern gleich breit, 32 breit, mittig), 8 zum Rand; Knopf an der Grenze `#6F6F6F` |
+| Bereich in den Einstellungen | Zeile fest 56 hoch, 20 Einzug; Kachel wie in der Kopfzeile von 1b (34 × 34, Symbol 20 oder Kürzel), 12 Abstand, Name 16 sp (bei „Geschäftlich“ darunter „Arbeitsprofil“ 13 sp gedämpft); rechts der Griff: drei Linien 18 × 12 (1.6 dick, gedämpft) in einer Fläche 48 × 48, 8 zum Rand |
+| Gezogener Bereich | liegt über den anderen, folgt dem Finger; Fläche Weiß 16 %, Ecken 14, 8 seitlich (wie der gewählte Knopf der Leiste) |
+| Symbol-Auswahl | wie die Einstellungen (Abdunklung, Titel 20 sp „Symbol für „Name““); Reiter „Whicons“ und „Apps“ je halbe Breite, 40 hoch, 16 seitlich, 8 Abstand, Ecken 14, gewählt Weiß 16 % mit Text weiß und fett (14 sp), sonst gedämpft; Suchfeld wie im App-Menü (16 seitlich, 12 oben und unten); Raster mit Zellen ab 72 breit, 12 seitlich, 4 zwischen den Zeilen: Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile), 8 innen oben und unten; das aktuelle Symbol Weiß 16 %, Ecken 14 |
+| Hinweis unter „Unschärfe“ | „Für das Hintergrundbild am Gerät gerade nicht verfügbar“ direkt unter der Zeile: 13 sp gedämpft, 20 seitlich, 8 unten; nur solange das Gerät keine Unschärfe zwischen Fenstern zeigt (ausgeschaltet oder nicht unterstützt; die Startseite wird dann weiter verwischt) |
+| „Standard“ (Unschärfe und Abdunklung) | Zeile wie „Kalender freigeben“ (16 sp, mindestens 56 hoch); beim Standard ohne Wirkung und `#6F6F6F` |
 | Status- und Navigationsleiste | durchsichtig, helle Symbole |
 
 **Layouts des App-Menüs** (Schritt 04, ohne Suche; Maße in dp bzw. sp):
 
 | Element | Wert |
 | --- | --- |
-| 1b Kopfzeile | 52 hoch, 16 Einzug; Kachel 34 × 34 (Ecken 10, Weiß 8 %) mit dem Kürzel des Bereichs (13 sp, halbfett), 12 Abstand; Name 15.5 sp, mittel; rechts Zahl der Apps 12 sp gedämpft („Arbeitsprofil“ bei „Geschäftlich“), Pfeil 12 × 12 (offen nach oben `#CFCFCF`, zu nach unten `#8C8C8C`) |
+| 1b Kopfzeile | 52 hoch, 16 Einzug; Kachel 34 × 34 (Ecken 10, Weiß 8 %) mit dem Symbol des Bereichs (20, weiß) oder seinem Kürzel (13 sp, halbfett), 12 Abstand; Name 15.5 sp, mittel; rechts Zahl der Apps 12 sp gedämpft („Arbeitsprofil“ bei „Geschäftlich“), Pfeil 12 × 12 (offen nach oben `#CFCFCF`, zu nach unten `#8C8C8C`) |
 | 1b Linie zwischen Bereichen | 1 hoch, Weiß 8 %, 16 Einzug |
 | 1b Raster | 5 Spalten, 16 Einzug, Abstände 12 (Zeilen) und 4 (Spalten), unten 14; Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile, mittig) |
 | 1c Zeile | 40 hoch, 16 Einzug; Symbol 28, Name 15 sp; rechts Hinweis (12 sp) und Bereich (11 sp), gedämpft, je höchstens 120 breit |
 | 1c Überschrift | 13 sp, fett, weiß, 16 Einzug, 6 oben und unten; fest beim Scrollen, solange sie oben festsitzt mit Fläche wie das Blatt (`#0C0C0C`, 95 %), damit keine Zeile durchscheint |
 | 1c Buchstabenleiste | 24 breit, ganze Höhe der Liste; `#` und A–Z gleichmäßig verteilt, 10.5 sp; ohne Apps `#6F6F6F` |
-| 4c Leiste | 76 breit, 6 vom Rand, 8 oben und unten, Knöpfe 72 breit mit 4 Abstand: Kürzel 20 sp über dem Namen 10.5 sp (eine Zeile), 10 innen oben und unten; gewählt Weiß 16 %, Ecken 14, Text weiß und fett, sonst `#A6A6A6` |
+| 4c Leiste | 76 breit, 6 vom Rand, 8 oben und unten, Knöpfe 72 breit mit 4 Abstand: Symbol 24 (weiß, auch ungewählt) oder Kürzel 20 sp über dem Namen 10.5 sp (eine Zeile), 10 innen oben und unten; gewählt Weiß 16 %, Ecken 14, Text weiß und fett, sonst `#A6A6A6` |
 | 4c Linie neben der Leiste | 1 breit, Weiß 10 % |
 | 4c gewählter Bereich | Name 22 sp, halbfett; darunter „N Apps“ 13 sp gedämpft („Arbeitsprofil“ bei „Geschäftlich“); 16 Einzug, 8 oben und unten |
-| 4c Zeile | 44 hoch, 16 Einzug; Symbol 28, Name 15 sp, Hinweis 12 sp (höchstens 120 breit); rechts gespiegelt (Symbol rechts, Name rechtsbündig, Hinweis links) |
-| Auswahl im Startmenü | an der Stelle der Einträge: Titel „Layout des App-Menüs“ 13 sp gedämpft, die vier Layouts wie die Einträge (16 sp), das aktive mit Haken; „Schließen“ bleibt darunter |
+| 4c Zeile | 44 hoch, 16 Einzug; Symbol 28, Name 15 sp, Hinweis 12 sp (höchstens 120 breit); bei „Leiste rechts“ gleich wie links (Symbol links, linksbündig), nur die Leiste steht rechts (Auftraggeber 12.12.2026) |
+| Auswahl des Layouts | auf der Einstellungsseite unter „App-Menü“: die vier Layouts als Zeilen (16 sp), das aktive mit Haken (bis Schritt 08 im Startmenü) |
 
 **Startseite** (Schritt 05, Entwurf A; Maße in dp bzw. sp, in der sicheren Fläche: oben ab der Unterkante der
 Statusleiste, unten ab der Oberkante der Navigationsleiste):
@@ -45,21 +54,23 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 | Datum | rechts 28, oben 20; drei Zeilen, zueinander mittig: Wochentag 24 sp mittel, Tag als Zahl 88 sp fett (Zeilenhöhe 1.0, 4 darüber, 8 darunter), Monat 21 sp mittel |
 | Uhrzeit | 36 unter dem Datum, rechts 34; zwei senkrechte Spalten, 27 sp mittel: rechts die Minuten, links die Stunde |
 | Spalte der Uhrzeit | ein Zeichen je Zeile, mittig in der Spalte; Zeichenabstand 6 % der Schriftgröße, Spaltenbreite 1.3 × Schriftgröße; kleine Kana (っ, ゅ, ょ) nicht versetzt |
-| Dock | links und rechts 16, unten 12; zwei Reihen, fünf gleich breite Spalten, Knöpfe 52 × 52 mittig, 18 zwischen den Reihen; Symbol 30 |
+| Dock | links und rechts 16, unten 12; zwei Reihen, fünf gleich breite Spalten, Knöpfe 60 × 60 mittig, 18 zwischen den Reihen; Symbol 44 (Schritt 12, vorher 52 und 30) |
 | Leerer Platz | „+“ 20 sp, dünn (`Light`), Weiß 35 % |
 | Schrift | Datum und Uhrzeit in der japanischen Systemschrift (Sprache des Texts Japanisch), Weiß |
 | Schatten | Text: Schwarz 85 %, 1 nach unten, Weichzeichnung 3. Symbole und „+“: schwarz gefärbte, weichgezeichnete Kopie darunter (2 weich, 1 nach unten, 80 %) |
 | Auswahl-Liste „App wählen …“ | wie „Versteckte Apps“ (Abdunklung, Zeilen 56), Suchfeld oben wie in 1b statt Titel |
-| Kalender-Listen | oben 456, links und rechts 26; oben ganztägige Termine (höchstens 3), darunter mit Uhrzeit (höchstens 5), 12 Abstand; mindestens 16 unter Schnellzugriffen und Datum, 16 über dem Dock und 8 neben den Spalten der Uhrzeit |
+| Kalender-Listen | unten: die letzte Zeile endet 16 über dem Dock (Schritt 12, vorher oben ab 456); links und rechts 26; oben ganztägige Termine (Standard höchstens 3), darunter mit Uhrzeit (Standard höchstens 5; beides einstellbar, Schritt 08), 12 Abstand; mindestens 16 unter Schnellzugriffen und Datum und 8 neben den Spalten der Uhrzeit |
 | Zeile eines Termins | 19 hoch, 13.5 sp; drei Spalten mit 8 Abstand: Wochentag kurz (30 breit), Datum `TT/MM` (ganztägig) bzw. Uhrzeit `HH:mm` (44 breit, Ziffern gleich breit; beide Breiten wachsen mit der Schrift), Titel halbfett in einer Zeile mit „…“ |
 | Farben der Listen | Wochentag und Datum bzw. Uhrzeit `#E8E8E8`, Titel Weiß; Textschatten wie bei Datum und Uhrzeit |
-| „Kalender freigeben“ | an der Stelle der Listen eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
+| „Kalender freigeben“ | an der Stelle der Listen (unten, 16 über dem Dock) eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
+| Ziehen eines Symbols | angehobenes Symbol so groß wie auf seinem Platz, mit Schatten und Punkt, folgt dem Finger; der eigene Platz bleibt so lange leer |
+| Hervorhebung beim Ziehen | Platz unter dem Finger (auch der eigene): Fläche Weiß 16 %, Ecken 14, so groß wie der Knopf (wie der gewählte Knopf der Leiste) |
 
 **Punkte und Musik-Karte** (Schritt 07; Maße in dp bzw. sp):
 
 | Element | Wert |
 | --- | --- |
-| Benachrichtigungspunkt | weiß, ohne Zahl, oben rechts am Symbol; Durchmesser 22 % der Symbolgröße (40 → 8.8, 28 → 6.2, Dock 30 → 6.6, Schnellzugriffe 32 → 7.0), außen 1.5 Rand in Schwarz 60 %; der Rand liegt in der Ecke des Symbols |
+| Benachrichtigungspunkt | weiß, ohne Zahl, oben rechts am Symbol; Durchmesser 22 % der Symbolgröße (40 → 8.8, 28 → 6.2, Dock 44 → 9.7, Schnellzugriffe 32 → 7.0), außen 1.5 Rand in Schwarz 60 %; der Rand liegt in der Ecke des Symbols |
 | Punkt einer pausierten App | in derselben Abdunklung wie ihr Symbol (40 % deckend) |
 | Musik-Karte | 56 hoch (Mindesthöhe, wächst mit großer Schrift), Ecken 16, Fläche `#262626` 92 %, Rand 1 Weiß 12 %; innen 8 links, 6 rechts, oben und unten |
 | Cover | 40 × 40, Ecken 10, mittig zugeschnitten; ohne Cover Fläche `#3B3B3B` mit „♪“ (18 sp, `#F2F2F2`) |
@@ -77,48 +88,96 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Liste in 1b und 1c, Abstand zwischen Karte und Name in 4c, Größe der Zeichen im Knopf und das Notensymbol als „♪“. Fehlt
   der Titel, steht „(Ohne Titel)“ da (wie bei den Kalender-Listen); fehlt der Interpret, nur die App. Die Karte erscheint
   und verschwindet ohne Animation; die Liste darunter rückt entsprechend.
-- **Startmenü:** Ohne Benachrichtigungs-Zugriff steht nach „Layout des App-Menüs“ der Eintrag „Benachrichtigungen
-  freigeben“; mit Zugriff fehlt er.
+- **Startmenü:** Ohne Benachrichtigungs-Zugriff steht nach „Einstellungen“ der Eintrag „Benachrichtigungen
+  freigeben“; mit Zugriff fehlt er. Gibt es beim Auto-Update etwas zu tippen (Schritt 11), steht „Update auf X.Y.Z
+  installieren“ (nach einem Fehler „Update auf X.Y.Z erneut versuchen“) als erster Eintrag, gestaltet wie die anderen.
+- **Einstellungen** (Schritt 08): Der Eintrag „Einstellungen“ im Startmenü steht an der Stelle des früheren „Layout des
+  App-Menüs“. Die Seite hat die Abschnitte „App-Menü“ (die vier Layouts) und „Kalender“: erst „Tage voraus“,
+  „Ganztägig höchstens“ und „Mit Uhrzeit höchstens“, dann „Wie in der Kalender-App“ und die Kalender des Geräts nach
+  Konto und Name; ohne Berechtigung statt dieser Auswahl „Kalender freigeben“ (Zeile wie die anderen, 16 sp). Was die
+  Vorgabe offenlässt: Die Zahlen stehen vor der Liste der Kalender, weil die Liste lang werden kann; gewählt und
+  angehakt ist wie bisher an einem „✓“ zu erkennen, ohne Kästchen. Bedienungshilfen lesen Name und Wert einer Zahl
+  zusammen („Tage voraus: 7“), auch nach jeder Änderung; die Knöpfe heißen „Tage weniger“, „Tage mehr“, „Ganztägige
+  weniger“ usw. Die Höchstzahlen der Kalender-Listen der Startseite (3 und 5) sind seitdem die Standardwerte. Ein
+  Kalender ohne Anzeigenamen heißt „(Ohne Namen)“ (wie „(Ohne Titel)“ bei Terminen), auch für Bedienungshilfen; lässt
+  sich die Liste der Kalender nicht lesen, steht dort „Kalender lassen sich gerade nicht lesen“ statt einer leeren
+  Liste. Beim Schließen blendet die Seite mit ihren Kalenderzeilen aus; diese verschwinden nicht vorher.
+- **Hintergrund des App-Menüs** (Schritt 15, Rückmeldung des Auftraggebers vom 12.12.2026: zu wenig Kontrast): Unter
+  App-Menü, „Versteckte Apps“, Einstellungen und „App wählen …“ liegt das Hintergrundbild verwischt, darüber die Fläche
+  `#383838`; Standard wie das heruntergezogene Benachrichtigungsfeld von One UI (gemessen: 48 dp, 55 %). Startmenü und
+  Menü eines Platzes bleiben wie bisher. Die Unschärfe blendet mit der Ebene ein und aus. Auf der Einstellungsseite
+  stehen unter den Layouts „Unschärfe“ (Schritte von 4 dp), bei Bedarf der Hinweis, „Abdunklung“ (Schritte von 5 %) und
+  „Standard“. Was die Vorgabe offenlässt: Die Werte stehen wie die Kalender-Zahlen als bloße Zahl (die Spalte ist 32
+  breit), die Einheit lesen nur Bedienungshilfen vor; Unschärfe 0 heißt aus. „Standard“ setzt beide Werte zurück und ist
+  beim Standard gedämpft. Ist Unschärfe am Gerät aus, bleibt die Fläche so deckend wie eingestellt (nicht dunkler).
+  Ändern wirkt sofort, auch auf den Hintergrund der Einstellungsseite selbst.
 - Schrift: Systemschrift. Für die Hiragana-Uhr (Schritt 05) die japanische Systemschrift.
 - Symbole: aus dem Icon-Pack Whicons, unverändert; ohne Whicons-Symbol weiß (einfarbige Ebene der App,
   sonst ihre Silhouette). Während ein Symbol lädt, bleibt die Fläche leer. Das Kürzel aus zwei Zeichen
   (`Monogram`) in der Kachel erscheint nur noch, wenn sich gar kein Symbol zeichnen lässt. Favoriten
   später als helle, gefüllte Kachel.
 - **Bereiche** im App-Menü: je nach Layout (Schritt 04) als Kopfzeile im Akkordeon, als Knopf der Leiste oder in
-  A–Z als Name rechts in jeder Zeile; „Geschäftlich“ zuletzt. Bei aktiver Suche keine Überschriften. Ist das
+  A–Z als Name rechts in jeder Zeile; in ihrer Reihenfolge, „Geschäftlich“ ohne Eingriff zuletzt (seit Schritt 14
+  verschiebbar). Bei aktiver Suche keine Überschriften. Ist das
   Arbeitsprofil pausiert, bleibt „Geschäftlich“ sichtbar, seine Apps sind gedämpft; für Bedienungshilfen
   heißt der Zustand „pausiert“.
-- **Layouts** (Schritt 04): Bereiche haben keine eigenen Symbole, Kachel (1b) und Leiste (4c) zeigen das Kürzel des
-  Namens (`Monogram`). Kleine Symbole in A–Z und Leiste sind 28 dp groß (die Entwürfe sagen nur „klein“). Im Raster
+- **Layouts** (Schritt 04): Kachel (1b) und Leiste (4c) zeigen das Kürzel des Namens (`Monogram`), seit Schritt 14 das
+  Symbol des Bereichs, wenn er eins hat. Kleine Symbole in A–Z und Leiste sind 28 dp groß (die Entwürfe sagen nur „klein“). Im Raster
   des Akkordeons ist kein Platz für den Hinweis „Arbeit“ oder „Klon“; er steht dort nur für Bedienungshilfen. Die
-  Auswahl im Startmenü nennt die Layouts „Akkordeon“, „A–Z“, „Leiste links“ und „Leiste rechts“.
+  Auswahl auf der Einstellungsseite nennt die Layouts „Akkordeon“, „A–Z“, „Leiste links“ und „Leiste rechts“.
 - **Langes Drücken** auf eine App öffnet ein kleines Menü: „App-Info“, „Bereich …“ (an derselben Stelle die
   Bereiche, der aktuelle mit Haken, und „Neuer Bereich …“) und „Verstecken“; für Apps aus „Geschäftlich“
   ohne „Bereich …“. In „Versteckte Apps“ bietet es nur „Wieder zeigen“.
 - **Dialog „Neuer Bereich“:** Titel, Namensfeld, „Abbrechen“ und „Anlegen“. Ein ungültiger Name lässt den
   Dialog offen und nennt den Grund unter dem Feld („Der Name fehlt“, „Höchstens 40 Zeichen“, „Diesen Namen
-  gibt es schon“); Tippen im Feld nimmt den Hinweis weg. Fehler bleiben schwarz-weiß (kein Rot).
+  gibt es schon“, für einen eigenen Bereich namens „Geschäftlich“ „Der Name ist dem Arbeitsprofil vorbehalten“); Tippen
+  im Feld nimmt den Hinweis weg. Fehler bleiben schwarz-weiß (kein Rot). „Bereich umbenennen“ ist derselbe Dialog mit
+  vorbelegtem Namen, dem Cursor am Ende und „Umbenennen“; ist der Bereich inzwischen weg, „Den Bereich gibt es nicht
+  mehr“.
+- **Bereiche verwalten** (Schritt 14, wie die Tabs in Nova): Menü eines Bereichs (Tippen in den Einstellungen, langes
+  Drücken auf Kopfzeile oder Knopf der Leiste) in dieser Reihenfolge: „Umbenennen …“, „Symbol …“, „Symbol entfernen“
+  (nur mit Symbol), im App-Menü „Nach vorn“ und „Nach hinten“ (am Anfang bzw. Ende ohne), „Löschen“ (nicht bei „Apps“
+  und „Geschäftlich“). Löschen fragt „„Spiele“ löschen?“ mit „Seine Apps stehen danach in „Apps““ (Name des
+  Standardbereichs), Knöpfe „Abbrechen“ und „Löschen“. Was die Vorgabe offenlässt: Das Symbol steht weiß in der
+  vorhandenen Fläche (Kachel 34: Symbol 20, also so groß wie das Kürzel dort wirkt; Leiste: 24 statt der 20-sp-Zeile),
+  in der Leiste auch ungewählt weiß, gewählt zeigt die Fläche; während es lädt, bleibt die Fläche leer, ohne Symbol das
+  Kürzel. In den Einstellungen ordnet nur der Griff (langes Drücken, Ziehen, ohne Animation der anderen Zeilen; am
+  oberen und unteren Rand der Seite scrollt sie mit, solange dort Bereiche verborgen sind), Tippen irgendwo sonst öffnet
+  das Menü. Ein neuer Bereich kommt hinten an, aber vor „Geschäftlich“, solange das zuletzt
+  steht. „Geschäftlich“ steht nur mit Arbeitsprofil in den Einstellungen; umbenannt trägt die Zeile darunter
+  „Arbeitsprofil“, damit klar bleibt, was er ist.
+- **Symbol-Auswahl** (Schritt 14): Reiter statt einer gemeinsamen Liste, weil das Pack einige tausend Zeichnungen hat;
+  ohne Pack nur „Apps“ ohne Reiter. Die Namen der Zeichnungen stehen lesbar unter dem Symbol („google maps“), damit die
+  Suche nachvollziehbar ist. Eine Zeichnung, die sich nicht zeichnen lässt, bleibt im Raster leer (ohne Kürzel). Ein
+  Suchfeld für beide Reiter; kein Treffer: „Kein Symbol gefunden“.
 - **Startseite** (Schritt 05): Zwischen Uhrzeit und Dock stehen links die Kalender-Listen (Schritt 06). Kein
   Griff unten (Entwurf A hat keinen); Wischen nach oben öffnet überall das App-Menü, auch über Dock und
   Schnellzugriffen. Symbole wie im App-Menü, ohne Kachel, pausiert 40 % deckend, als letzter Rückfall das Kürzel.
   Datum und Uhrzeit sind in sp angegeben und wachsen mit der Schriftgröße des Systems; bei sehr großer Schrift kann
   die Uhrzeit bis ans Dock reichen. Begrenzt wird das bewusst nicht, die Entwürfe gehen von der normalen Größe aus.
+  Tippen auf die Uhrzeit öffnet die Uhr-App (Wecker), ohne sichtbare Rückmeldung (ein Kräuseln über den hohen Spalten
+  sähe wie ein Kasten aus); gibt es keine, kommt „Die Uhr lässt sich gerade nicht öffnen“. Das Datum reagiert nicht auf
+  Tippen; für Bedienungshilfen trägt es die Aktion „Uhr öffnen“, weil die Uhrzeit selbst stumm ist (Schritt 12).
 - **Plätze:** Leere Plätze zeigen ein schwaches „+“, damit man sie zum Belegen findet; fehlt die App eines Platzes,
   sieht er ebenso leer aus. Langes Drücken öffnet am Platz ein Menü wie im App-Menü: „App wählen …“, bei belegtem
-  Platz „App-Info“ und „Leeren“. Für Bedienungshilfen heißt ein leerer Platz „Leerer Platz“, ein belegter wie seine App
-  (mit „Arbeit“ oder „Klon“), das lange Drücken heißt dort „Platz ändern“ bzw. auf einem leeren Platz „App wählen …“;
-  Datum und Uhrzeit werden in der Gerätesprache vorgelesen. Die Aktion „Apps öffnen“ steht an Datum und Uhrzeit und an
-  jedem Platz.
-- **Kalender-Listen** (Schritt 06): Der Wochentag kommt in der Kurzform der Gerätesprache aus `java.time` („Mo.“,
-  „Di.“ …), Datum und Uhrzeit fest als `TT/MM` und `HH:mm` wie im Entwurf. Ganztägige Termine, die vor heute begannen,
-  stehen mit ihrem Anfangsdatum da; ein leerer Titel heißt „(Ohne Titel)“. Eine leere Liste nimmt keinen Platz ein und
-  zeigt keinen Hinweis; ist die obere leer, beginnt die untere bei 456. Bei großer Schrift wächst eine Zeile mit (19 ist
+  Platz „App-Info“ und „Leeren“. Auf einem belegten Platz hebt langes Drücken das Symbol an (Haptik); das Menü öffnet
+  sich erst beim Loslassen und nur, wenn nicht gezogen wurde. Ziehen (Schritt 12) verschiebt die App auf einen anderen
+  Platz oder tauscht mit dessen App, auch zwischen Dock und Schnellzugriffen; Loslassen über dem eigenen Platz oder
+  daneben ändert nichts, es gibt keine Animation. Leere Plätze und solche, deren App fehlt, lassen sich nicht ziehen.
+  Für Bedienungshilfen heißt ein leerer Platz „Leerer Platz“, ein belegter wie seine App (mit „Arbeit“ oder „Klon“),
+  das lange Drücken heißt dort „Platz ändern“ bzw. auf einem leeren Platz „App wählen …“; statt des Ziehens hat ein
+  belegter Platz „Nach vorn verschieben“ und „Nach hinten verschieben“. Datum und Uhrzeit werden in der Gerätesprache
+  vorgelesen. Die Aktion „Apps öffnen“ steht an Datum und Uhrzeit und an jedem Platz.
+- **Kalender-Listen** (Schritt 06): Der Wochentag kommt in der Kurzform der Gerätesprache aus `java.time` („Mo.“, „Di.“
+  …), Datum und Uhrzeit fest als `TT/MM` und `HH:mm` wie im Entwurf. Ganztägige Termine, die vor heute begannen, stehen
+  mit ihrem Anfangsdatum da; ein leerer Titel heißt „(Ohne Titel)“. Eine leere Liste nimmt keinen Platz ein und zeigt
+  keinen Hinweis; ist die obere leer, steht die untere allein unten. Bei großer Schrift wächst eine Zeile mit (19 ist
   die Mindesthöhe). Tippen auf einen Termin öffnet ihn in der Kalender-App (sonst kurze Meldung „Der Termin lässt sich
   gerade nicht öffnen“), langes Drücken öffnet wie neben den Plätzen das Startmenü, Wischen nach oben das App-Menü.
   Bedienungshilfen lesen eine Zeile als Wochentag ausgeschrieben, Datum bzw. Uhrzeit und Titel vor, Tippen heißt dort
   „Termin öffnen“. Ohne Berechtigung steht dort „Kalender freigeben“; Tippen fragt (System-Dialog) bzw. öffnet die
-  App-Info, wenn das System nicht mehr fragt. Wenig Platz (kleines Gerät, große Schrift): Die Listen rücken nach oben,
-  bis sie 16 über dem Dock enden, aber nie näher als 16 unter Schnellzugriffe und Datum; was dann nicht passt,
-  entfällt. Neben einer langen Uhrzeit enden die Zeilen vor ihr. Bedienungshilfen nennen das lange Drücken auf einer
-  Zeile „Startmenü öffnen“.
+  App-Info, wenn das System nicht mehr fragt. Die Listen sitzen unten über dem Dock (Rückmeldung des Auftraggebers vom
+  12.12.2026: oben ab 456 lagen sie zu hoch). Wenig Platz (kleines Gerät, große Schrift): Sie beginnen nie näher als 16
+  unter Schnellzugriffen und Datum; was dann nicht passt, entfällt. Neben einer langen Uhrzeit enden die Zeilen vor ihr.
+  Bedienungshilfen nennen das lange Drücken auf einer Zeile „Startmenü öffnen“.
 - Texte in der Tonalität der Entwürfe: kurz, deutsch, ohne Ausrufezeichen.

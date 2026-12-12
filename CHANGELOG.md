@@ -5,6 +5,50 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+- Auto-Update: Atrium prüft beim Start höchstens alle 6 Stunden die Releases auf GitHub, lädt ein neueres, prüft
+  Größe, Prüfsumme, Paket, Version und Signatur und installiert es, sobald der Startbildschirm nicht zu sehen ist.
+  Braucht es die Freigabe „Unbekannte Apps installieren“ oder eine Bestätigung, steht im Startmenü „Update auf X.Y.Z
+  installieren“. Dafür hat Atrium jetzt die Internet-Berechtigung, genutzt nur für die Releases auf GitHub
+  (Schritt 11). Die APK im Release heißt `atrium-X.Y.Z-N-release.apk`.
+- Bereiche verwalten (Schritt 14): Die Einstellungen haben unter „App-Menü“ den Abschnitt „Bereiche“ mit allen
+  Bereichen in ihrer Reihenfolge, auch „Geschäftlich“. Langes Drücken auf den Griff einer Zeile und Ziehen ordnet um
+  (am Rand scrollt die Seite mit); die Reihenfolge gilt sofort in allen Layouts. Tippen auf einen Bereich öffnet ein Menü mit „Umbenennen …“, „Symbol …“,
+  „Symbol entfernen“ und „Löschen“ (mit Rückfrage, die Apps gehen nach „Apps“); „Apps“ und „Geschäftlich“ lassen sich
+  umbenennen und verschieben, aber nicht löschen. Darunter „Neuer Bereich …“. Dasselbe Menü öffnet im App-Menü langes
+  Drücken auf die Kopfzeile eines Bereichs (Akkordeon) bzw. seinen Knopf (Leiste), dort mit „Nach vorn“ und „Nach
+  hinten“. Ein Bereich kann ein Symbol tragen: eine Zeichnung aus Whicons (Raster mit Suche im Namen) oder das Symbol
+  einer App; es steht statt des Kürzels in Kopfzeile und Leiste. Fehlt es (Pack oder App weg), steht wieder das
+  Kürzel. „Geschäftlich“ wird jetzt mit gespeichert (Standard weiter zuletzt); alte Bereichsdateien lesen sich
+  unverändert. Den Namen „Geschäftlich“ trägt kein eigener Bereich, auch wenn der des Arbeitsprofils umbenannt ist. Bedienungshilfen: „Nach oben verschieben“ und „Nach unten verschieben“ statt des Ziehens.
+- Einstellungen: „Einstellungen“ im Startmenü öffnet eine eigene Seite an der Stelle von „Layout des App-Menüs“. Dort
+  stehen die vier Layouts des App-Menüs und die Kalender-Optionen: welche Kalender die Listen zeigen (Standard wie in
+  der Kalender-App), wie viele Tage voraus (1–31, Standard 7) und wie viele Termine je Liste (0–10, Standard 3 und 5;
+  0 blendet eine Liste aus). Jede Änderung gilt sofort und bleibt über Neustarts erhalten; gespeichert werden nur
+  Kalender-IDs und Zahlen (Schritt 08). Kalender ohne Namen heißen „(Ohne Namen)“; lässt sich die Liste der Kalender
+  nicht lesen, steht dort ein Hinweis statt einer leeren Liste. Beim Schließen verschwinden die Kalender nicht mehr vor
+  dem Ende der Animation.
+- App-Menü „Leiste rechts“: Nur die Leiste steht rechts; Überschrift und App-Zeilen sind wie bei „Leiste links“
+  linksbündig mit dem Symbol links (bisher war das ganze Layout gespiegelt).
+- Startseite nachgebessert (Schritt 12): Die Kalender-Listen sitzen unten und enden 16 dp über dem Dock. Die Symbole im
+  Dock sind größer (44 dp in Knöpfen von 60 dp) und bleiben scharf, weil alle Symbole jetzt in 48 dp geladen werden.
+  Langes Drücken auf eine App der Startseite hebt sie an; gezogen auf einen anderen Platz verschiebt sie sich dorthin
+  oder tauscht mit der App dort, auch zwischen Dock und Schnellzugriffen (Bedienungshilfen: „Nach vorn verschieben“ und
+  „Nach hinten verschieben“). Ohne Ziehen öffnet sich wie bisher das Menü des Platzes, jetzt beim Loslassen. Tippen auf
+  die Uhr öffnet die Wecker der Uhr-App; dafür braucht Atrium die Berechtigung `SET_ALARM`. Solange eine App gezogen
+  wird, öffnet nichts anderes ein Menü oder startet eine App, auch kein zweiter Finger; nach dem Loslassen steht sie
+  sofort am neuen Platz, ohne kurz zurückzuspringen.
+- Hintergrund des App-Menüs (Schritt 15): Hinter App-Menü, „Versteckte Apps“, Einstellungen und „App wählen …“ sind das
+  Hintergrundbild und die Startseite (Uhr, Datum, Kalender, Schnellzugriffe, Dock) jetzt verwischt und mit einer
+  dunkelgrauen Fläche überdeckt, standardmäßig wie das heruntergezogene Benachrichtigungsfeld von One UI (Unschärfe
+  48 dp, Fläche `#383838` zu 55 %; vorher Schwarz 55 % ohne Unschärfe, die Startseite schien scharf durch).
+  Unschärfe (0–64 dp, höchstens 150 px) und Abdunklung (0–90 %) lassen sich in den Einstellungen unter „App-Menü“
+  ändern, „Standard“ setzt beide zurück; Änderungen wirken sofort und bleiben über Neustarts erhalten. Die Unschärfe
+  blendet mit dem Menü ein und aus. Zeigt das Gerät gerade keine Unschärfe zwischen Fenstern (Energiesparmodus,
+  Bedienungshilfen oder nicht unterstützt), bleibt das Hintergrundbild scharf, die Startseite wird weiter verwischt, und
+  die Einstellungen sagen das.
+
 ## [0.1.0]
 
 Erstes Release (Schritte 01–07).

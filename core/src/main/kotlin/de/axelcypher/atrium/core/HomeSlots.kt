@@ -19,6 +19,12 @@ public data class HomeSlot(val group: Group, val index: Int) {
     /** `true`, wenn es den Platz gibt; sonst lesen [HomeSlots] ihn als leer und ändern ihn nie. */
     public val exists: Boolean get() = index in 0 until group.size
 
+    /** Platz davor in [ALL] („Nach vorn verschieben“); `null` am ersten Platz und für einen, den es nicht gibt. */
+    public val previous: HomeSlot? get() = if (exists) ALL.getOrNull(ALL.indexOf(this) - 1) else null
+
+    /** Platz danach in [ALL] („Nach hinten verschieben“); `null` am letzten Platz und für einen, den es nicht gibt. */
+    public val next: HomeSlot? get() = if (exists) ALL.getOrNull(ALL.indexOf(this) + 1) else null
+
     public companion object {
         /** Plätze je Reihe des Docks. */
         public const val DOCK_COLUMNS: Int = 5
@@ -37,8 +43,8 @@ public data class HomeSlot(val group: Group, val index: Int) {
  * mehreren Plätzen liegen. Plätze, die es nicht gibt ([HomeSlot.exists]), sind leer; Setzen und Leeren ändern dort
  * nichts, statt zu werfen.
  *
- * Eine App, die gerade fehlt (deinstalliert, Profil entfernt), bleibt auf ihrem Platz; erst [set] oder [clear] ändern
- * ihn. [resolve] zeigt sie als leer, kommt sie zurück, steht sie wieder da.
+ * Eine App, die gerade fehlt (deinstalliert, Profil entfernt), bleibt auf ihrem Platz; erst [set], [clear] oder [move]
+ * ändern ihn. [resolve] zeigt sie als leer, kommt sie zurück, steht sie wieder da.
  */
 public class HomeSlots private constructor(private val keys: Map<HomeSlot, AppKey>) {
     /** App auf [slot]; `null`, wenn der Platz leer ist oder es ihn nicht gibt. */
@@ -50,6 +56,18 @@ public class HomeSlots private constructor(private val keys: Map<HomeSlot, AppKe
 
     /** Leert [slot]; für einen leeren Platz oder einen, den es nicht gibt, unverändert. */
     public fun clear(slot: HomeSlot): HomeSlots = if (slot !in keys) this else HomeSlots(keys - slot)
+
+    /**
+     * Verschiebt die App von [from] nach [to] (Ziehen auf der Startseite, Schritt 12); ist [to] belegt, tauschen beide,
+     * auch mit einer App, die gerade fehlt. Für einen leeren [from], [from] gleich [to] oder einen Platz, den es nicht
+     * gibt, unverändert.
+     */
+    public fun move(from: HomeSlot, to: HomeSlot): HomeSlots {
+        val app = keys[from]
+        if (app == null || from == to || !to.exists) return this
+        val other = keys[to]
+        return HomeSlots(if (other == null) keys - from + (to to app) else keys + (to to app) + (from to other))
+    }
 
     /** Löst die Plätze gegen [apps] auf (Schlüssel über [key]): Eine App, die in [apps] fehlt, zeigt der Platz als leer. */
     public fun <T> resolve(apps: Collection<T>, key: (T) -> AppKey): HomeApps<T> {
@@ -85,4 +103,16 @@ public data class HomeApps<T>(val slots: HomeSlots, val apps: Map<HomeSlot, T>) 
 
     /** `true`, wenn [slot] belegt ist, auch wenn seine App gerade fehlt. */
     public fun isAssigned(slot: HomeSlot): Boolean = slots[slot] != null
+
+    /**
+     * Die Plätze nach [HomeSlots.move] von [from] nach [to], ohne neu aufzulösen: Die Apps der beiden Plätze wandern
+     * mit (eine fehlende bleibt fehlend). Ergibt dasselbe wie [HomeSlots.resolve] der verschobenen Belegung gegen
+     * dieselben Apps; ändert die Verschiebung nichts, `this`. Für [PendingMove] (Schritt 12).
+     */
+    public fun moved(from: HomeSlot, to: HomeSlot): HomeApps<T> {
+        val next = slots.move(from, to)
+        if (next == slots) return this
+        val swapped = listOfNotNull(apps[from]?.let { to to it }, apps[to]?.let { from to it })
+        return HomeApps(next, apps - from - to + swapped)
+    }
 }

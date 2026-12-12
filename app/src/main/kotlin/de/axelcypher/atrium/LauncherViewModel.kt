@@ -17,13 +17,20 @@ import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarReader
 import de.axelcypher.atrium.core.Agenda
 import de.axelcypher.atrium.core.AgendaLists
+import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AppSearch
+import de.axelcypher.atrium.core.AreaEdit
 import de.axelcypher.atrium.core.AreaError
+import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
+import de.axelcypher.atrium.core.CalendarChoice
+import de.axelcypher.atrium.core.DeviceCalendar
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
+import de.axelcypher.atrium.core.IconChoice
+import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.NotificationDots
@@ -31,13 +38,18 @@ import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.icons.AppIcons
+import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconPacks
 import de.axelcypher.atrium.icons.IconSource
+import de.axelcypher.atrium.icons.PackDrawables
 import de.axelcypher.atrium.media.CoverCache
 import de.axelcypher.atrium.media.NowPlaying
 import de.axelcypher.atrium.notifications.NotificationAccess
 import de.axelcypher.atrium.notifications.NotificationHub
+import de.axelcypher.atrium.settings.CalendarSettings
+import de.axelcypher.atrium.settings.CalendarSettingsStore
 import de.axelcypher.atrium.settings.HomeStore
+import de.axelcypher.atrium.settings.MenuBackdropStore
 import de.axelcypher.atrium.settings.MenuLayoutStore
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -48,6 +60,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -58,7 +71,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -78,13 +93,18 @@ import kotlinx.coroutines.withContext
  * Bereiche, Zuordnungen und versteckte Apps ([areas]) kommen beim Start aus dem [AreaStore] und werden nach
  * jeder Änderung dort gespeichert (docs/architecture.md, „Bereiche“). Ebenso das Layout des App-Menüs ([layout],
  * [MenuLayoutStore]); welche Bereiche im Akkordeon offen sind und welcher in der Leiste gewählt ist, gilt nur, solange
- * das ViewModel lebt (docs/architecture.md, „App-Menü“).
+ * das ViewModel lebt (docs/architecture.md, „App-Menü“). Unschärfe und Abdunklung der Ebenen über der Startseite
+ * ([menuBackdrop], [MenuBackdropStore]) kommen ebenso beim Start aus dem Speicher (docs/architecture.md, „Hintergrund des
+ * App-Menüs“).
  *
  * Die Plätze der Startseite ([home], [HomeStore]) kommen beim Start aus dem Speicher; jede Änderung wird sofort
  * geschrieben. Die Uhr ([now]) liest [refreshClock] frisch vom System (docs/architecture.md, „Startseite“).
  *
  * Die Termine der Kalender-Listen ([agenda]) liest [refreshCalendar] im Hintergrund; sie liegen nur hier im Speicher,
- * nie in Dateien oder Logs (docs/architecture.md, „Kalender“).
+ * nie in Dateien oder Logs (docs/architecture.md, „Kalender“). Zeitraum, Höchstzahlen und Auswahl der Kalender
+ * ([calendarSettings], [CalendarSettingsStore]) kommen beim Start aus dem Speicher; die Kalender des Geräts für die
+ * Auswahl ([calendars]) liest das ViewModel nur, solange die Einstellungsseite offen ist (docs/architecture.md,
+ * „Einstellungen“).
  *
  * Punkte ([dots]) und Musik-Karte ([nowPlaying]) gibt es nur mit Benachrichtigungs-Zugriff ([notificationAccess], in
  * jedem `onStart` neu über [refreshNotificationAccess]); auch sie liegen nur im Speicher (docs/architecture.md,
@@ -96,10 +116,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val areaStore = AreaStore(application)
     private val layoutStore = MenuLayoutStore(application)
     private val homeStore = HomeStore(application)
+    private val calendarStore = CalendarSettingsStore(application)
+    private val backdropStore = MenuBackdropStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val calendar = CalendarReader(application)
     private val reloads = Channel<Unit>(Channel.CONFLATED)
     private val calendarReads = Channel<Unit>(Channel.CONFLATED)
+    private val calendarListReads = Channel<Unit>(Channel.CONFLATED)
 
     /** Mit diesen Apps und dieser Sprache wurde zuletzt erfolgreich geladen; [search] passt zur Sprache. */
     private class Loaded(val apps: List<InstalledApp>, val locale: Locale?, val search: AppSearch)
@@ -118,8 +141,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Liste der versteckten Apps (aus dem Startmenü) offen. */
     val hiddenOpen: StateFlow<Boolean> = _hiddenOpen.asStateFlow()
 
+    private val _settingsOpen = MutableStateFlow(false)
+    /** Einstellungsseite (aus dem Startmenü) offen. */
+    val settingsOpen: StateFlow<Boolean> = _settingsOpen.asStateFlow()
+
     private val _areas = MutableStateFlow(Areas.EMPTY)
-    /** Bereiche, Zuordnungen und versteckte Apps; ändern nur über [assignArea], [createArea], [hide], [unhide]. */
+    /**
+     * Bereiche, Zuordnungen und versteckte Apps; ändern nur über [assignArea], [createArea], [hide], [unhide] und die
+     * Verwaltung der Bereiche ([addArea], [renameArea], [deleteArea], [moveArea], [clearAreaIcon], [chooseAreaIcon]).
+     */
     val areas: StateFlow<Areas> = _areas.asStateFlow()
 
     // null, bis das gespeicherte Layout gelesen ist: Das Menü rechnet erst danach, damit es nach einem Kaltstart nicht
@@ -128,10 +158,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Gewähltes Layout des App-Menüs; ändern nur über [setLayout]. */
     val layout: StateFlow<MenuLayout> =
         _layout.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, MenuLayout.DEFAULT)
-
-    private val _choosingLayout = MutableStateFlow(false)
-    /** Startmenü zeigt die Auswahl der Layouts statt der Einträge. */
-    val choosingLayout: StateFlow<Boolean> = _choosingLayout.asStateFlow()
 
     // Wahl schon vor dem Ende des Lesens getroffen: Das Gelesene darf sie nicht überschreiben. Nur auf dem Main-Thread.
     private var layoutChosen = false
@@ -225,9 +251,44 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // Zuletzt gelesene Termine, nur im Speicher; ohne Berechtigung leer.
     private val events = MutableStateFlow<List<CalendarEvent>>(emptyList())
 
-    /** Die beiden Kalender-Listen der Startseite; mit jeder Minute ([now]) neu gefiltert, ohne neu zu lesen. */
+    // null, bis die gespeicherten Einstellungen gelesen sind: Vorher liest das ViewModel keine Termine und ändert keine
+    // Einstellung.
+    private val _calendarSettings = MutableStateFlow<CalendarSettings?>(null)
+    /**
+     * Zeitraum, Höchstzahlen und Auswahl der Kalender; bis sie gelesen sind, der Standard. Ändern nur über
+     * [setAgendaOptions], [toggleCalendar] und [followCalendarApp].
+     */
+    val calendarSettings: StateFlow<CalendarSettings> =
+        _calendarSettings.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, CalendarSettings())
+
+    // null, bis die gespeicherten Werte gelesen sind: Vorher ändert das ViewModel sie nicht (wie bei den Kalendern).
+    private val _menuBackdrop = MutableStateFlow<MenuBackdrop?>(null)
+    /** Unschärfe und Abdunklung der Ebenen über der Startseite; bis sie gelesen sind, der Standard ([setMenuBackdrop]). */
+    val menuBackdrop: StateFlow<MenuBackdrop> =
+        _menuBackdrop.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, MenuBackdrop.DEFAULT)
+
+    private val _calendars = MutableStateFlow<List<DeviceCalendar>?>(null)
+    /**
+     * Kalender des Geräts für die Auswahl auf der Einstellungsseite, sortiert ([CalendarChoice.sorted]); `null`, solange
+     * die Seite zu ist oder noch liest. Nur im Speicher, beim Schließen der Seite vergessen.
+     */
+    val calendars: StateFlow<List<DeviceCalendar>?> = _calendars.asStateFlow()
+
+    private val _calendarsUnreadable = MutableStateFlow(false)
+    /**
+     * Die Kalender des Geräts ließen sich nicht lesen, und es gibt noch keine Liste ([calendars] `null`): Die
+     * Einstellungsseite zeigt dann einen Hinweis statt einer leeren Liste. Beim Schließen der Seite zurückgesetzt.
+     */
+    val calendarsUnreadable: StateFlow<Boolean> = _calendarsUnreadable.asStateFlow()
+
+    /**
+     * Die beiden Kalender-Listen der Startseite; mit jeder Minute ([now]) und jeder Änderung der Einstellungen neu
+     * gefiltert, ohne neu zu lesen.
+     */
     val agenda: StateFlow<AgendaLists<CalendarEvent>> =
-        combine(events, _now) { events, now -> Agenda.of(events, now) { it.entry } }
+        combine(events, _now, _calendarSettings.filterNotNull()) { events, now, settings ->
+            Agenda.of(events, now, settings.options) { it.entry }
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, AgendaLists.empty())
 
@@ -261,10 +322,61 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    // Schritt 14: Bereiche verwalten und Symbol-Auswahl (docs/architecture.md, „Bereiche“ und „Symbole“).
+
+    /** Es gibt Apps im Arbeitsprofil: Nur dann steht „Geschäftlich“ in den Einstellungen (im Menü ohnehin nur dann). */
+    val workProfile: StateFlow<Boolean> =
+        loaded.map { state -> state.apps.any { it.entry.profile == ProfileKind.WORK } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Symbole der Bereiche, aufgelöst gegen die App-Liste; ohne Eintrag zeigt ein Bereich sein Kürzel. */
+    val areaIcons: StateFlow<Map<String, AreaIconTarget>> =
+        combine(loaded, _areas) { state, areas -> AreaIconTarget.resolve(areas, state.apps) }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    private val _iconPicker = MutableStateFlow<String?>(null)
+    /** Kennung des Bereichs, für den die Symbol-Auswahl offen ist; `null`, wenn sie zu ist. */
+    val iconPicker: StateFlow<String?> = _iconPicker.asStateFlow()
+
+    // Zeichnungen des Packs für die offene Auswahl, nur im Speicher und nur solange sie offen ist.
+    private val packDrawables = MutableStateFlow<PackDrawables?>(null)
+    private var packDrawablesRead: Job? = null
+
+    /** Suchtext der Symbol-Auswahl; die Oberfläche setzt ihn direkt (wie [query]). */
+    var iconQuery: String by mutableStateOf("")
+
+    /**
+     * Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps (ohne versteckte), beide nach [iconQuery] gefiltert
+     * ([IconChoice.Index.filter], [MenuContent.results]); [IconChoices.CLOSED], solange sie zu ist.
+     */
+    val iconChoices: StateFlow<IconChoices> =
+        combine(packDrawables, loaded, _areas, snapshotFlow { iconQuery }) { source, state, areas, query ->
+            if (source == null) {
+                IconChoices.CLOSED
+            } else {
+                IconChoices(
+                    pack = source.pack,
+                    packOffered = source.pack != null && source.index?.names?.isEmpty() != true,
+                    drawables = source.index?.filter(query),
+                    apps = MenuContent.results(state.apps, areas, state.search, query) { it.entry },
+                )
+            }
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, IconChoices.CLOSED)
+
     private val stopWatching = installed.watch { reloads.trySend(Unit) }
 
     // Zuletzt an den Speicher gegebene Fassung, null bis die Datei gelesen ist; nur auf dem Main-Thread.
     private var handedOver: Areas? = null
+
+    private val _areasReady = MutableStateFlow(false)
+    /**
+     * Die Bereiche sind gelesen: Erst dann bietet die Oberfläche ihre Verwaltung an (Einstellungen, Symbol-Auswahl), damit
+     * keine Änderung abgewiesen werden muss oder das Lesen sie überschriebe.
+     */
+    val areasReady: StateFlow<Boolean> = _areasReady.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -273,6 +385,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val stored = areaStore.read()
             _areas.value = stored
             handedOver = stored
+            _areasReady.value = true
             // Einziger Schreiber: Der StateFlow gibt die Fassungen der Reihe nach ab (bei schnellen Änderungen nur die
             // neueste), geschrieben wird eine nach der anderen. UNDISPATCHED meldet sich sofort an, drop(1) überspringt
             // genau die eben gelesene Fassung. Ein begonnenes Schreiben läuft auch beim Schließen zu Ende.
@@ -291,8 +404,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (!layoutChosen) _layout.value = stored
         }
         viewModelScope.launch { _slots.value = homeStore.read() }
+        viewModelScope.launch { _calendarSettings.value = calendarStore.read() }
+        viewModelScope.launch { _menuBackdrop.value = backdropStore.read() }
         // CONFLATED wie bei der App-Liste: Viele Meldungen kurz hintereinander ergeben höchstens ein weiteres Lesen.
         viewModelScope.launch { calendarReads.receiveAsFlow().collect { readCalendar() } }
+        viewModelScope.launch { calendarListReads.receiveAsFlow().collect { readCalendarList() } }
         viewModelScope.launch {
             // Verschwindet der gewählte Bereich der Leiste (leer, versteckt, gelöscht), ist wieder der erste gewählt; geprüft
             // bei jeder Änderung von Apps und Bereichen, gleich welches Layout und welche Suche gerade gilt.
@@ -337,13 +453,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Liest die Termine im Hintergrund neu (in `onStart`, nach der Antwort auf die Frage nach der Berechtigung und bei
-     * jeder Meldung der [de.axelcypher.atrium.calendar.CalendarSource]). Ohne Berechtigung leert es die Listen.
+     * jeder Meldung der [de.axelcypher.atrium.calendar.CalendarSource]), bei offener Einstellungsseite auch die Kalender
+     * des Geräts. Ohne Berechtigung leert es die Listen.
      */
     fun refreshCalendar() {
         calendarReads.trySend(Unit)
+        if (_settingsOpen.value) calendarListReads.trySend(Unit)
     }
 
     private suspend fun readCalendar() {
+        // Erst nach den gespeicherten Einstellungen: Zeitraum und Auswahl der Kalender hängen an ihnen.
+        val settings = _calendarSettings.filterNotNull().first()
         if (!calendar.hasPermission()) {
             forgetCalendar()
             return
@@ -352,7 +472,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val today = _now.value.toLocalDate()
         val zone = clockZone
         try {
-            events.value = withContext(Dispatchers.IO) { calendar.read(today, zone) }
+            events.value = withContext(Dispatchers.IO) { calendar.read(today, zone, settings.options.days, settings.calendars) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: SecurityException) {
@@ -368,6 +488,33 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun forgetCalendar() {
         _calendarAllowed.value = false
         events.value = emptyList()
+    }
+
+    /** Liest die Kalender des Geräts für die Einstellungsseite, nur solange sie offen ist. */
+    private suspend fun readCalendarList() {
+        if (!_settingsOpen.value) return
+        if (!calendar.hasPermission()) {
+            forgetCalendar()
+            _calendars.value = null
+            return
+        }
+        try {
+            val list = withContext(Dispatchers.IO) { CalendarChoice.sorted(calendar.calendars()) }
+            // Inzwischen geschlossen: nichts behalten.
+            if (_settingsOpen.value) {
+                _calendars.value = list
+                _calendarsUnreadable.value = false
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: SecurityException) {
+            forgetCalendar()
+            _calendars.value = null
+        } catch (e: RuntimeException) {
+            // Vorige Liste behalten, ohne Liste ein Hinweis; nur die Art des Fehlers loggen (Namen und Konten nie).
+            Log.w(TAG, "Kalender des Geräts konnten nicht gelesen werden: ${e.javaClass.name}")
+            if (_settingsOpen.value && _calendars.value == null) _calendarsUnreadable.value = true
+        }
     }
 
     /**
@@ -413,6 +560,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openMenu() {
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
+        closeIconPicker()
+        closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
         _menuOpen.value = true
@@ -421,18 +570,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openHomeMenu() {
         // Ein Platz nimmt sein langes Drücken selbst (Menü des Platzes); dann nicht zusätzlich das Startmenü.
         if (_menuOpen.value || _hiddenOpen.value || _pickerSlot.value != null || _slotMenu.value != null) return
-        _choosingLayout.value = false
+        if (_settingsOpen.value) return
         _homeMenuOpen.value = true
     }
 
-    /** Zeigt im Startmenü die Auswahl der Layouts. */
-    fun chooseLayout() {
-        _choosingLayout.value = true
+    /** Öffnet die Einstellungsseite (Eintrag im Startmenü) und liest dafür die Kalender des Geräts. */
+    fun openSettings() {
+        _homeMenuOpen.value = false
+        _menuOpen.value = false
+        _hiddenOpen.value = false
+        _settingsOpen.value = true
+        calendarListReads.trySend(Unit)
     }
 
-    /** Zurück von der Auswahl der Layouts zu den Einträgen des Startmenüs. */
-    fun leaveLayoutChoice() {
-        _choosingLayout.value = false
+    /**
+     * Schließt die Einstellungsseite und vergisst die Kalender des Geräts; die Seite zeigt sie beim Ausblenden noch aus
+     * ihrer eigenen Composition (`LauncherScreen`, docs/architecture.md, „Einstellungen“).
+     */
+    private fun closeSettings() {
+        _settingsOpen.value = false
+        _calendars.value = null
+        _calendarsUnreadable.value = false
     }
 
     /** Öffnet die Liste der versteckten Apps (Eintrag im Startmenü). */
@@ -450,6 +608,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _menuOpen.value = false
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
+        closeIconPicker()
+        closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
     }
@@ -463,6 +623,47 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         layoutChosen = true
         _layout.value = layout
         layoutStore.write(layout)
+    }
+
+    /**
+     * Unschärfe und Abdunklung der Ebenen über der Startseite; gilt sofort und wird gespeichert, erst nachdem die
+     * gespeicherten Werte gelesen sind (sonst ändert sich nichts).
+     */
+    fun setMenuBackdrop(backdrop: MenuBackdrop) {
+        val current = _menuBackdrop.value ?: return
+        if (backdrop == current) return
+        _menuBackdrop.value = backdrop
+        backdropStore.write(backdrop)
+    }
+
+    /** Zeitraum und Höchstzahlen der Kalender-Listen; gilt sofort und wird gespeichert. */
+    fun setAgendaOptions(options: AgendaOptions) {
+        updateCalendarSettings { it.copy(options = options) }
+    }
+
+    /** Setzt oder nimmt den Haken am Kalender [id]; ab dann gilt die eigene Auswahl ([CalendarChoice.toggle]). */
+    fun toggleCalendar(id: Long) {
+        val list = _calendars.value ?: return
+        updateCalendarSettings { it.copy(calendars = CalendarChoice.toggle(it.calendars, id, list)) }
+    }
+
+    /** „Wie in der Kalender-App“: wieder die dort sichtbaren Kalender. */
+    fun followCalendarApp() {
+        updateCalendarSettings { it.copy(calendars = null) }
+    }
+
+    /**
+     * Ändert die Einstellungen der Kalender-Listen und schreibt sie; erst nachdem sie gelesen sind, sonst ändert sich
+     * nichts. Die Höchstzahlen rechnet [agenda] allein neu; ändern sich Zeitraum oder Auswahl, wird neu gelesen (das
+     * Fenster hängt am Zeitraum).
+     */
+    private fun updateCalendarSettings(change: (CalendarSettings) -> CalendarSettings) {
+        val current = _calendarSettings.value ?: return
+        val next = change(current)
+        if (next == current) return
+        _calendarSettings.value = next
+        calendarStore.write(next)
+        if (next.options.days != current.options.days || next.calendars != current.calendars) calendarReads.trySend(Unit)
     }
 
     /**
@@ -483,7 +684,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * ist; sonst ändert sich nichts.
      */
     fun openSlotMenu(slot: HomeSlot) {
-        if (_slots.value == null || _menuOpen.value || _hiddenOpen.value || _homeMenuOpen.value) return
+        if (_slots.value == null || _menuOpen.value || _hiddenOpen.value || _homeMenuOpen.value || _settingsOpen.value) return
         if (_pickerSlot.value != null) return
         _slotMenu.value = slot
     }
@@ -521,13 +722,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         updateSlots(slot) { it.clear(slot) }
     }
 
-    /** Ändert die Plätze und schreibt [slot]; erst nachdem die Plätze gelesen sind, sonst ändert sich nichts. */
-    private fun updateSlots(slot: HomeSlot, change: (HomeSlots) -> HomeSlots) {
+    /**
+     * Ziehen oder „Nach vorn/hinten verschieben“: die App von [from] nach [to], ist [to] belegt, tauschen beide
+     * ([HomeSlots.move]). Beide Plätze werden gespeichert.
+     */
+    fun moveSlot(from: HomeSlot, to: HomeSlot) {
+        updateSlots(from, to) { it.move(from, to) }
+    }
+
+    /** Ändert die Plätze und schreibt [slots]; erst nachdem die Plätze gelesen sind, sonst ändert sich nichts. */
+    private fun updateSlots(vararg slots: HomeSlot, change: (HomeSlots) -> HomeSlots) {
         val current = _slots.value ?: return
         val next = change(current)
         if (next == current) return
         _slots.value = next
-        homeStore.write(slot, next[slot])
+        homeStore.write(slots.associateWith { next[it] })
     }
 
     /** Startet [app] und schließt das Menü; `false`, wenn das System ablehnt. */
@@ -567,6 +776,80 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Zeigt [app] wieder im App-Menü, in seinem bisherigen Bereich. */
     fun unhide(app: InstalledApp) = _areas.update { it.show(app.entry.key) }
 
+    /** Legt den Bereich [name] an (Einstellungen, ohne App); bei ungültigem Namen der Grund, dann ändert sich nichts. */
+    fun addArea(name: String): AreaError? = editAreas { it.create(name) }
+
+    /** Benennt den Bereich [id] um (auch „Apps“ und „Geschäftlich“); bei ungültigem Namen der Grund. */
+    fun renameArea(id: String, name: String): AreaError? = editAreas { it.rename(id, name) }
+
+    /** Löscht den Bereich [id]; seine Apps stehen danach im Standardbereich. „Apps“ und „Geschäftlich“ bleiben. */
+    fun deleteArea(id: String) {
+        editAreas { it.delete(id) }
+    }
+
+    /**
+     * Verschiebt den Bereich [id] um [steps] Plätze unter den gezeigten Bereichen [shown] ([Areas.moveAmong]): Ziehen in
+     * den Einstellungen, „Nach vorn“/„Nach hinten“ im App-Menü, Aktionen der Bedienungshilfen. `false`, wenn es nicht ging.
+     */
+    fun moveArea(id: String, shown: List<String>, steps: Int): Boolean = editAreas { it.moveAmong(id, shown, steps) } == null
+
+    /** „Symbol entfernen“: Der Bereich [id] zeigt wieder sein Kürzel. */
+    fun clearAreaIcon(id: String) {
+        editAreas { it.setIcon(id, null) }
+    }
+
+    /**
+     * „Symbol …“: öffnet die Symbol-Auswahl für den Bereich [id] und liest dafür im Hintergrund die Zeichnungen des Packs
+     * (nur im Speicher, beim Schließen vergessen). Ohne Pack bietet sie nur App-Symbole. Vor dem Lesen der Bereiche
+     * ([areasReady]) öffnet sie nicht; die Oberfläche bietet „Symbol …“ dann ohnehin nicht an.
+     */
+    fun openIconPicker(id: String) {
+        if (!_areasReady.value || _areas.value.find(id) == null) return
+        iconQuery = ""
+        _iconPicker.value = id
+        val pack = icons.packName()
+        packDrawables.value = PackDrawables(pack, if (pack == null) IconChoice.Index.EMPTY else null)
+        packDrawablesRead?.cancel()
+        if (pack == null) return
+        packDrawablesRead = viewModelScope.launch {
+            // Schließen bricht das Lesen ab (auch mitten in der Datei); was dann noch ankommt, zählt nicht.
+            val read = withContext(Dispatchers.IO) { icons.drawables() }
+            if (_iconPicker.value != null) packDrawables.value = read
+        }
+    }
+
+    /** Schließt die Symbol-Auswahl ohne Änderung, bricht das Lesen ab und vergisst die Zeichnungen des Packs. */
+    fun closeIconPicker() {
+        _iconPicker.value = null
+        packDrawablesRead?.cancel()
+        packDrawablesRead = null
+        packDrawables.value = null
+    }
+
+    /** Setzt [icon] als Symbol des Bereichs der offenen Auswahl (nur ein Verweis) und schließt sie. */
+    fun chooseAreaIcon(icon: AreaIcon) {
+        val id = _iconPicker.value ?: return
+        editAreas { it.setIcon(id, icon) }
+        closeIconPicker()
+    }
+
+    /**
+     * Ändert die Bereiche, erst nachdem sie gelesen sind (vorher überschriebe das Lesen die Änderung); Rückgabe: der Grund,
+     * wenn [change] abgewiesen hat, sonst `null`. Vorher bietet die Oberfläche keine dieser Aktionen an (Einstellungen
+     * zeigen die Bereiche erst mit [areasReady], das App-Menü hat bis dahin keine Apps und damit keine Kopfzeilen); kommt
+     * doch eine, ändert sich nichts.
+     */
+    private fun editAreas(change: (Areas) -> AreaEdit): AreaError? {
+        if (!_areasReady.value) return AreaError.UNKNOWN_AREA
+        var error: AreaError? = null
+        _areas.update { current ->
+            val edit = change(current)
+            error = edit.error
+            edit.areas
+        }
+        return error
+    }
+
     override fun onCleared() {
         // Eine Änderung kurz vor dem Schließen, die der Sammler nicht mehr abgeholt hat, noch schreiben; die Sperre im
         // Speicher reiht sie hinter ein laufendes Schreiben.
@@ -576,6 +859,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         stopWatching()
         reloads.close()
         calendarReads.close()
+        calendarListReads.close()
     }
 
     private companion object {
@@ -583,5 +867,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
         /** Jetzt in [zone], auf die Minute: Uhrzeit jedes Mal neu vom System, nichts zwischengespeichert. */
         fun currentMinute(zone: ZoneId): ZonedDateTime = ZonedDateTime.now(zone).truncatedTo(ChronoUnit.MINUTES)
+    }
+}
+
+/**
+ * Inhalt der Symbol-Auswahl eines Bereichs (Schritt 14).
+ *
+ * @property pack Paket des Icon-Packs, aus dem [drawables] stammen; `null` ohne Pack
+ * @property packOffered die Auswahl bietet Zeichnungen des Packs an (Pack geladen, Liste nicht leer oder noch nicht gelesen)
+ * @property drawables Zeichnungen des Packs, gefiltert; `null`, solange sie gelesen werden
+ * @property apps Apps (ohne versteckte), alphabetisch oder nach Güte der Suche
+ */
+data class IconChoices(
+    val pack: String?,
+    val packOffered: Boolean,
+    val drawables: List<String>?,
+    val apps: List<InstalledApp>,
+) {
+    companion object {
+        /** Auswahl zu: nichts. */
+        val CLOSED = IconChoices(pack = null, packOffered = false, drawables = emptyList(), apps = emptyList())
     }
 }

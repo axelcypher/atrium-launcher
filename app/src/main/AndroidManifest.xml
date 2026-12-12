@@ -5,6 +5,23 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!--
+      Auto-Update (Schritt 11): Internet nur für die Releases von Atrium auf GitHub (api.github.com, die Downloads des Repos
+      auf github.com und GitHubs Download-Speicher, auf den sie umleiten), kein anderer Dienst; Kalender und
+      Benachrichtigungen verlassen das Gerät nie. Installiert wird über
+      PackageInstaller mit der Freigabe „Unbekannte Apps installieren“, wenn das System es zulässt ohne Bestätigung.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <!--
+      Tippen auf die Uhr der Startseite (Schritt 12) zeigt die Wecker der Uhr-App (ACTION_SHOW_ALARMS). Die Uhr-App von
+      Android nimmt diese Aktion nur von Apps mit SET_ALARM an. Normale Berechtigung ohne Nachfrage; Atrium stellt keine
+      Wecker.
+    -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <!--
       Paket-Sichtbarkeit (ab Android 11): Ein Launcher muss alle startbaren Apps sehen, dazu die
       Icon-Packs im Format von ADW/Nova (dieselben Aktionen wie IconPacks.PACK_ACTIONS).
     -->
@@ -69,5 +86,10 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Ergebnis der Update-Installation (Schritt 11); nur das eigene PendingIntent erreicht ihn. -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
     </application>
 </manifest>

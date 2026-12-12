@@ -6,21 +6,22 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreasJson` (Speicherform), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.HomeStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker` und `ui.NowPlayingCard`) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs, nur ein Verweis), `AreasJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.HomeStore`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.IconPicker` (Symbol-Auswahl) und `ui.Backdrop`) |
 
 ## Startbildschirm
 
 - `MainActivity` trägt die Kategorien HOME und DEFAULT (wählbar als Startbildschirm) und LAUNCHER
   (aus einem anderen Launcher startbar). `singleTask`, `stateNotNeeded`, `clearTaskOnLaunch` wie bei
   anderen Launchern. Das Fenster ist durchsichtig und zeigt das Hintergrundbild des Systems
-  (`Theme.Atrium`, `windowShowWallpaper`).
+  (`Theme.Atrium`, `windowShowWallpaper`); seit Schritt 15 gilt es als durchscheinend (`windowIsTranslucent`, für die
+  Unschärfe, Abschnitt „Hintergrund des App-Menüs“).
 - Zurück auf dem leeren Startbildschirm tut nichts (eigener Callback am Dispatcher); offene Menüs
   schließen über `BackHandler` in `LauncherScreen`, die Vorrang haben.
 - Die Home-Taste bei schon sichtbarem Atrium kommt als `onNewIntent` mit Kategorie HOME an und
   schließt alle Menüs (`LauncherViewModel.goHome`).
 - Zustand (App-Liste, Bereiche, Layout des App-Menüs, Suchtext, Plätze, Uhrzeit und Termine der Startseite,
-  Benachrichtigungspunkte, Musik-Karte, offene Menüs) liegt im `LauncherViewModel`, die
+  Einstellungen der Kalender-Listen, Benachrichtigungspunkte, Musik-Karte, offene Menüs) liegt im `LauncherViewModel`, die
   Oberfläche bekommt ihn als `LauncherState` und meldet alles über `LauncherActions` zurück. Der Suchtext ist
   Compose-Zustand (`mutableStateOf`), nicht Flow: Ein Textfeld mit asynchron nachgeliefertem Wert
   verliert beim schnellen Tippen Zeichen. Der Inhalt des Menüs (`menu`, `MenuContent`: ohne Suche
@@ -53,15 +54,20 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   rechts, dann Reihe 2), je ein `AppKey` oder leer, unveränderlich. Plätze außerhalb des Bereichs werfen nicht und
   ändern nichts. `resolve` löst gegen die App-Liste auf (`HomeApps`): Fehlt die App eines Platzes (deinstalliert,
   Profil entfernt), sieht er leer aus, bleibt aber belegt; kommt sie zurück, steht sie wieder da. Dieselbe App darf auf
-  mehreren Plätzen liegen; eine später versteckte App bleibt auf ihrem Platz.
-- **Speicher** (`settings.HomeStore`): SharedPreferences `home`, je Platz die Textform des `AppKey` unter `shortcut_0`
-  … `shortcut_2` und `dock_0` … `dock_9`, ein leerer Platz ohne Eintrag. Unlesbare oder fremde Werte gelten als leer.
-  Gelesen wird beim Start im Hintergrund, geschrieben je geändertem Platz auf dem Main-Thread mit `apply` (wie
-  `MenuLayoutStore`). Bis gelesen ist, ändert das ViewModel keinen Platz; bis Plätze und App-Liste zum ersten Mal
-  geladen sind (`home` ist `null`), zeigt die Startseite keine Plätze, damit nach einem Kaltstart nicht kurz das „+“
-  leerer Plätze erscheint. Von der System-Sicherung ausgenommen (`data_extraction_rules.xml`).
+  mehreren Plätzen liegen; eine später versteckte App bleibt auf ihrem Platz. `move(from, to)` (Schritt 12) verschiebt
+  die App von `from` nach `to`, ist `to` belegt, tauschen beide (auch mit einer App, die gerade fehlt); ein leerer
+  `from`, `from == to` und Plätze außerhalb des Bereichs ändern nichts. `HomeSlot.previous`/`next` sind die Nachbarn in
+  der Reihenfolge von `ALL` (Schnellzugriffe 1–3, dann Dock 1–10).
+- **Speicher** (`settings.HomeStore`): SharedPreferences `home`, je Platz die Textform des `AppKey` unter `shortcut_0` …
+  `shortcut_2` und `dock_0` … `dock_9`, ein leerer Platz ohne Eintrag. Unlesbare oder fremde Werte gelten als leer.
+  Gelesen wird beim Start im Hintergrund, geschrieben auf dem Main-Thread mit `apply` (wie `MenuLayoutStore`): je
+  geändertem Platz, beim Verschieben beide Plätze in einem `apply`. Bis gelesen ist, ändert das ViewModel keinen Platz;
+  bis Plätze und App-Liste zum ersten Mal geladen sind (`home` ist `null`), zeigt die Startseite keine Plätze, damit
+  nach einem Kaltstart nicht kurz das „+“ leerer Plätze erscheint. Von der System-Sicherung ausgenommen
+  (`data_extraction_rules.xml`).
 - **Bedienung:** Tippen auf einen belegten Platz startet die App (mit den Grenzen des Knopfs für die Animation), auf
-  einen leeren tut es nichts. Langes Drücken öffnet das Menü am Platz (`slotMenu`): „App wählen …“, bei belegtem Platz
+  einen leeren tut es nichts. Langes Drücken öffnet das Menü am Platz (`slotMenu`), auf einem leeren Platz sofort, auf
+  einem belegten beim Loslassen, wenn nicht gezogen wurde (Punkt „Ziehen“): „App wählen …“, bei belegtem Platz
   „App-Info“ (nur, wenn es die App gibt) und „Leeren“ (auch, wenn die App fehlt). „App wählen …“ öffnet die
   Auswahl-Liste `ui.AppPicker` (`pickerSlot`): Suchfeld mit eigenem Suchtext (`pickerQuery`, Compose-Zustand wie die
   Suche des App-Menüs), darunter `MenuContent.results` (ohne versteckte Apps, ohne Suche alphabetisch), im
@@ -69,17 +75,52 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   (frisch gerechnet wie `bestMatch`). Zurück, Home-Taste (`goHome`) und Ziehen am Listenanfang schließen Menü und
   Liste ohne Änderung. Jedes Öffnen der Liste beginnt ohne Suchtext, auch während die vorige noch ausblendet.
 - **Gesten:** `HomeSurface` erkennt Wischen nach oben überall, auch über Dock und Schnellzugriffen (die Plätze
-  verbrauchen das Ziehen nicht), und langes Drücken außerhalb der Plätze (Startmenü). Ein Platz nimmt sein langes
-  Drücken selbst; zusätzlich öffnet `openHomeMenu` nichts, solange das Menü eines Platzes offen ist. Der Griff aus
-  Schritt 01 entfällt (Entwurf A hat keinen). Die Aktion „Apps öffnen“ für Bedienungshilfen gibt `HomeSurface` an
-  Datum und Uhrzeit und an jeden Platz weiter: Die Fläche selbst hat keinen Text, Bedienungshilfen erreichten sie nicht.
-  Ein leerer Platz bietet Bedienungshilfen nur das lange Drücken an („App wählen …“), kein wirkungsloses Tippen.
-- **Ebenen darüber:** App-Menü, versteckte Apps und Auswahl-Liste nehmen auf ihrer ganzen Fläche jede Berührung an
-  (`blockTouchesBelow` in `LauncherScreen`, ohne etwas zu verbrauchen); sonst reichten Teile ohne eigene Bedienung
-  (Titel, Ränder, „Keine App gefunden“) ein Tippen an die Plätze darunter weiter. Das Startmenü hat dafür seine
+  verbrauchen das Ziehen nicht, solange kein Symbol angehoben ist), und langes Drücken außerhalb der Plätze (Startmenü).
+  Ein Platz nimmt sein langes Drücken selbst; zusätzlich öffnet `openHomeMenu` nichts, solange das Menü eines Platzes
+  offen ist. Der Griff aus Schritt 01 entfällt (Entwurf A hat keinen). Die Aktion „Apps öffnen“ für Bedienungshilfen
+  gibt `HomeSurface` an Datum und Uhrzeit und an jeden Platz weiter: Die Fläche selbst hat keinen Text, Bedienungshilfen
+  erreichten sie nicht. Ein leerer Platz bietet Bedienungshilfen nur das lange Drücken an („App wählen …“), kein
+  wirkungsloses Tippen.
+- **Ziehen** (Schritt 12; Entscheidung in `core.HomeDrag`, dort getestet; Oberfläche `ui/SlotDrag.kt`): Ein belegter
+  Platz, dessen App es gibt, hat `clickable` für das Tippen und dahinter `slotDrag` (bekommt die Berührung also vor dem
+  `clickable`). `slotDrag` wartet die Zeit für langes Drücken ab, ohne etwas zu verbrauchen: Loslassen bleibt ein
+  Tippen, Wischen nach oben bleibt bei `HomeSurface` (die dann verbraucht, das lange Drücken entfällt). Danach hebt es
+  das Symbol an (Haptik `LongPress`) und verbraucht jede Bewegung und das Loslassen: Das `clickable` startet die App
+  nicht, `HomeSurface` öffnet weder App-Menü noch Startmenü. Bleibt der Finger unter der Touch-Schwelle
+  (`ViewConfiguration.touchSlop`, gemessen ab der Stelle des langen Drückens), öffnet Loslassen das Menü; darüber wird
+  gezogen, bis zum Loslassen, auch wenn der Finger zurückkehrt. Loslassen über einem anderen Platz ruft
+  `LauncherViewModel.moveSlot` (`HomeSlots.move`), über dem eigenen Platz oder außerhalb aller Knöpfe nichts; ein vom
+  System abgebrochenes Ziehen (Loslassen kommt verbraucht an) ändert nichts. Ziele sind die Knöpfe aller 13 Plätze
+  (`SlotDragState`: Lage je Platz in der Wurzel, aus `onGloballyPositioned`). Das angehobene Symbol zeichnet
+  `HomeScreen` über allem (`LiftedIcon`, gleich groß, folgt dem Finger um dessen Versatz; die Lage liest erst das
+  Setzen), der eigene Platz bleibt so lange leer, der Platz unter dem Finger ist hervorgehoben (auch der eigene).
+  `SlotDragState` lebt in `LauncherScreen`. Fläche und Startseite bekommen die Aktionen dort nur über
+  `HomeDragActions` (`ui/SlotDrag.kt`): Solange gezogen wird, nehmen sie nichts an, was eine Berührung auslöst
+  (`openMenu`, `openHomeMenu`, `openSlotMenu`, `launch`, `openEvent`, `openClock`, `allowCalendar`, `moveSlot`). So
+  öffnet auch ein zweiter Finger weder App-Menü noch Startmenü, über Uhrzeit, Terminzeilen und „Kalender freigeben“
+  ebenso wenig wie über die Fläche, und startet weder App noch Termin noch Uhr; ein zweites langes Drücken auf einen
+  Platz bewirkt nichts (auch kein Tippen). Das Ziehen beendet sich deshalb vor seiner Folge (Menü des Platzes oder
+  Verschieben). Nach dem Verschieben zeigen die Plätze die neue Belegung sofort: `home` kommt über
+  `combine(…).flowOn(Dispatchers.Default)` erst einen Wechsel der Threads später an, bis dahin spränge das Symbol kurz
+  zurück. `HomeDragActions.moveSlot` merkt die Verschiebung deshalb in `SlotDragState` (`core.PendingMove`, dort
+  getestet), und `LauncherScreen` zeigt den Stand, auf dem verschoben wurde, schon verschoben (`HomeApps.moved`, gleich
+  dem neu aufgelösten Stand); jeder neue Stand aus dem ViewModel ersetzt die Vorschau (verglichen wird die Instanz, so
+  bekommt ein späterer, gleicher Stand die Verschiebung nicht ein zweites Mal). Das gilt auch für die Aktionen der
+  Bedienungshilfen. Bedienungshilfen bekommen an einem belegten Platz „Nach vorn verschieben“ und „Nach hinten verschieben“
+  (Tausch mit `HomeSlot.previous` bzw. `next`, am ersten bzw. letzten Platz fehlt die Aktion).
+- **Uhr öffnen** (Schritt 12): Tippen auf die Uhrzeit ruft `LauncherActions.openClock`; `MainActivity` startet
+  `AlarmClock.ACTION_SHOW_ALARMS` in eigener Aufgabe (`FLAG_ACTIVITY_NEW_TASK`, wie beim Termin), ohne App dafür (oder
+  bei Ablehnung) kommt „Die Uhr lässt sich gerade nicht öffnen“. Dafür hat Atrium `SET_ALARM` (Abschnitt
+  „Berechtigungen“); ein `<queries>`-Eintrag ist nicht nötig, `startActivity` braucht keine Paket-Sichtbarkeit. Die
+  Uhrzeit nimmt mit `combinedClickable` (ohne Kräuseln) auch ihr langes Drücken selbst und öffnet das Startmenü, Wischen
+  nach oben geht an `HomeSurface`. Für Bedienungshilfen bleibt sie stumm; das Datum trägt die Aktion „Uhr öffnen“.
+- **Ebenen darüber:** App-Menü, versteckte Apps, Einstellungsseite und Auswahl-Liste nehmen auf ihrer ganzen Fläche jede
+  Berührung an (`blockTouchesBelow` in `LauncherScreen`, ohne etwas zu verbrauchen); sonst reichten Teile ohne eigene
+  Bedienung (Titel, Ränder, „Keine App gefunden“) ein Tippen an die Plätze darunter weiter. Das Startmenü hat dafür seine
   Abdunklung. Solange eine Ebene offen ist, ist die Startseite für Bedienungshilfen ausgeblendet (`covered`).
-- **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 40 dp, kleiner gezeichnet), ohne Kachel, mit
-  Schatten; Apps eines pausierten Profils 40 % deckend, ohne zeichenbares Symbol das `Monogram`.
+- **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 48 dp, kleiner gezeichnet), ohne Kachel, mit
+  Schatten; im Dock 44 dp (Schritt 12), in den Schnellzugriffen 32 dp; Apps eines pausierten Profils 40 % deckend, ohne
+  zeichenbares Symbol das `Monogram`.
 
 ## Kalender
 
@@ -88,31 +129,40 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
 
 - **Inhalt** (`Agenda` in `core`): bekommt Elemente mit je einem `AgendaEntry` (Titel; `AllDay` mit Anfang und Ende als
   `LocalDate` oder `Timed` mit `LocalDateTime`, Ende jeweils exklusiv) und `now`, liefert `AgendaLists` mit den
-  Elementen selbst (wie `MenuContent`). Zeitraum ist heute und die folgenden 6 Tage nach dem Datum, nicht 7 × 24 Stunden
-  (`Agenda.DAYS`). Ganztägig zählt, was heute noch läuft oder im Zeitraum beginnt; ein mehrtägiger Termin, der vor heute
+  Elementen selbst (wie `MenuContent`). Zeitraum und Höchstzahlen kommen aus `AgendaOptions` (Abschnitt „Einstellungen“,
+  ohne Angabe der Standard). Zeitraum ist heute und die folgenden `days` − 1 Tage nach dem Datum, nicht `days` × 24
+  Stunden (Standard 7, `Agenda.DAYS`). Ganztägig zählt, was heute noch läuft oder im Zeitraum beginnt; ein mehrtägiger Termin, der vor heute
   begann, steht mit seinem Anfangsdatum da. Mit Uhrzeit zählt, was nicht zu Ende ist (Ende nach `now`) und vor dem Ende
   des Zeitraums beginnt; ein laufender Termin bleibt bis zu seinem Ende stehen, auch wenn er vor heute begann. Sortiert
-  nach Anfang, dann Titel (ohne Unterschied von Groß- und Kleinschreibung, bei Gleichheit genau); höchstens 3 ganztägige
-  (`MAX_ALL_DAY`) und 5 mit Uhrzeit (`MAX_TIMED`). Ein leerer Titel bleibt leer, die Oberfläche zeigt „(Ohne Titel)“.
+  nach Anfang, dann Titel (ohne Unterschied von Groß- und Kleinschreibung, bei Gleichheit genau); höchstens `maxAllDay`
+  ganztägige und `maxTimed` mit Uhrzeit (Standard 3 und 5, `Agenda.MAX_ALL_DAY` und `MAX_TIMED`), 0 blendet eine Liste
+  aus. Ein leerer Titel bleibt leer, die Oberfläche zeigt „(Ohne Titel)“.
 - **Umrechnung** (`AgendaEntry.of`, in `core` getestet): Ganztägige Termine liegen im Kalender als UTC-Mitternacht und
   werden in UTC gelesen, alle anderen in der Zeitzone des Geräts. Deshalb bleibt ein Sommerzeit-Wechsel im Zeitraum ohne
   Folgen für die Datumsgrenze.
-- **Lesen** (`calendar.CalendarReader`): `CalendarContract.Instances` (Serien sind dort aufgelöst) für das Fenster von
-  gestern bis zum Tag nach dem Zeitraum in der Zone des Geräts (ein Tag Rand je Seite für die UTC-Lage ganztägiger
-  Termine; Instances liefert auch Termine, die vorher begannen und noch laufen). Nur Kalender mit `VISIBLE = 1` (die
-  Auswahl trifft man in der Kalender-App), ohne `STATUS_CANCELED` und ohne `SELF_ATTENDEE_STATUS` abgelehnt; fehlt ein
-  Status (`NULL`), zählt der Termin. Gelesen werden nur `EVENT_ID`, Anfang und Ende der Instanz, Titel und „ganztägig“
+- **Lesen** (`calendar.CalendarReader.read`): `CalendarContract.Instances` (Serien sind dort aufgelöst) für das Fenster
+  von gestern bis zum Tag nach dem eingestellten Zeitraum in der Zone des Geräts (ein Tag Rand je Seite für die UTC-Lage
+  ganztägiger Termine; Instances liefert auch Termine, die vorher begannen und noch laufen). Ohne eigene Auswahl nur
+  Kalender mit `VISIBLE = 1` (wie in der Kalender-App), mit eigener Auswahl genau `CALENDAR_ID IN (…)` (die IDs stehen
+  als Zahlen in der Abfrage, ohne Grenze für Platzhalter; eine leere Auswahl liest nichts). Immer ohne `STATUS_CANCELED`
+  und ohne `SELF_ATTENDEE_STATUS` abgelehnt; fehlt ein Status (`NULL`), zählt der Termin. Die Bedingung baut die reine
+  Funktion `calendar.eventSelection` (ohne Gerät getestet: sichtbare, leere Auswahl, eine und mehrere IDs, nur Ziffern
+  und Kommas, Klammern der Status). Gelesen werden nur `EVENT_ID`, Anfang und Ende der Instanz, Titel und „ganztägig“
   (`CalendarEvent`).
 - **Wann gelesen wird** (`LauncherViewModel.refreshCalendar`): in `onStart`, nach der Antwort auf die Frage nach der
   Berechtigung, bei jeder Meldung der `calendar.CalendarSource` (`ContentObserver` auf `CalendarContract.CONTENT_URI`
   mit Nachfahren, angemeldet von `onStart` bis `onStop` und nur mit Berechtigung, wie `clock.ClockSource`) und wenn
-  `refreshClock` ein neues Datum oder eine neue Zeitzone sieht. Gelesen wird auf `Dispatchers.IO`; ein Kanal mit
-  `CONFLATED` macht aus vielen Meldungen kurz hintereinander höchstens ein weiteres Lesen (wie bei der App-Liste).
-- **Jede Minute:** `agenda` rechnet aus den gelesenen Terminen und `now` neu (`Agenda.of` im Hintergrund), ohne neu zu
-  lesen; so verschwindet ein beendeter Termin zur Minute.
+  `refreshClock` ein neues Datum oder eine neue Zeitzone sieht, außerdem wenn sich Zeitraum oder Auswahl der Kalender
+  ändern (Abschnitt „Einstellungen“). Gelesen wird erst nach den gespeicherten Einstellungen, auf `Dispatchers.IO`;
+  ein Kanal mit `CONFLATED` macht aus vielen Meldungen kurz hintereinander höchstens ein weiteres Lesen (wie bei der
+  App-Liste).
+- **Jede Minute:** `agenda` rechnet aus den gelesenen Terminen, `now` und den Einstellungen neu (`Agenda.of` im
+  Hintergrund), ohne neu zu lesen; so verschwindet ein beendeter Termin zur Minute, und neue Höchstzahlen gelten sofort.
 - **Datenschutz:** Die Termine liegen nur im Speicher des ViewModels, nie in Dateien, SharedPreferences, Logs oder
-  Absturzmeldungen. Ein Fehler beim Lesen wird nur mit der Klasse der Ausnahme geloggt (Meldung und Stack könnten Inhalte
-  tragen); die vorigen Termine bleiben stehen. Kein Schreiben in den Kalender, kein Internet.
+  Absturzmeldungen; ebenso Namen und Konten der Kalender (Abschnitt „Einstellungen“, gespeichert sind nur IDs und
+  Zahlen). Ein Fehler beim Lesen wird nur mit der Klasse der Ausnahme geloggt (Meldung und Stack könnten Inhalte
+  tragen); die vorigen Termine bleiben stehen. Kein Schreiben in den Kalender; Termine verlassen das Gerät nie (das
+  Internet nutzt nur das Auto-Update, Abschnitt „Auto-Update“).
 - **Berechtigung:** `calendarAllowed` prüft das ViewModel bei jedem Lesen, also auch bei jedem `onStart`; fehlt sie,
   leert es die Termine und die Startseite zeigt „Kalender freigeben“ (auch wenn der Nutzer sie später wegnimmt). Beim
   Start fragt Atrium nicht. Tippen auf die Zeile fragt über `registerForActivityResult(RequestPermission)` in
@@ -127,9 +177,10 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   Gerätesprache, im Deutschen „Mo.“), Datum `dd/MM` bzw. Uhrzeit `HH:mm` und Titel; ganztägige mit ihrem Anfangsdatum.
 - **Lage** (`homeLayout` in `ui/HomeScreen.kt`, Rechnung in `core.AgendaPlacement`, dort getestet): Schnellzugriffe,
   Datum, Uhrzeit, die Zeilen der Listen und das Dock liegen in einem gemeinsamen `Layout`. Jede Zeile ist ein eigener
-  Knoten. Die Listen beginnen 456 dp unter der Statusleiste wie im Entwurf; reicht der Platz bis zum Dock nicht (kleines
-  Gerät, große Schrift), rücken sie nach oben bis 16 dp über das Dock, aber nie höher als 16 dp unter Schnellzugriffe
-  und Datum. Was dann noch nicht passt, entfällt (wird weder gemessen noch gesetzt). Zeilen neben der Uhrzeit (lange
+  Knoten. Die Listen sitzen unten: Die letzte Zeile endet 16 dp über dem Dock (Schritt 12; bis dahin begannen sie 456 dp
+  unter der Statusleiste wie im Entwurf, das lag auf dem Handy zu hoch). Reicht der Platz nicht (kleines Gerät, große
+  Schrift), beginnen sie 16 dp unter Schnellzugriffen und Datum, nie höher. Was dann nicht passt, entfällt (wird weder
+  gemessen noch gesetzt), von unten her. „Kalender freigeben“ sitzt ebenso unten. Zeilen neben der Uhrzeit (lange
   Uhrzeiten wie よんじゅうきゅうふん reichen weit nach unten) enden 8 dp vor deren Spalten, statt darunter zu laufen.
   Datum und Uhrzeit sind zwei Knoten: Das Datum liest Datum und Uhrzeit vor, die Uhrzeit schweigt. Die Spalten
   Wochentag und Datum/Uhrzeit sind als Vielfaches der Schriftgröße breit und wachsen mit der Schrift des Systems.
@@ -220,8 +271,8 @@ verschickt nichts davon.
   Speicher; Titel und Text werden nur für den Filter „hat Titel oder Text“ geprüft und nicht behalten. Titel, Interpret
   und Cover der Musik-Karte liegen nur im Speicher von Quelle und ViewModel, solange Atrium sichtbar ist. Nichts davon
   steht in Dateien, SharedPreferences, Logs oder Absturzmeldungen (Fehler nur mit der Klasse der Ausnahme, ohne Pakete
-  oder Titel), nichts wird verschickt; Benachrichtigungen werden weder angezeigt noch geschlossen oder beantwortet. Keine
-  Internet-Berechtigung.
+  oder Titel), nichts wird verschickt; Benachrichtigungen werden weder angezeigt noch geschlossen oder beantwortet. Das
+  Internet nutzt nur das Auto-Update (Abschnitt „Auto-Update“), nie für diese Daten.
 
 ## Apps
 
@@ -261,24 +312,41 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
 `core` (`Areas`, `AreasJson`, `MenuContent`), Speicherung in `app` (`areas.AreaStore`).
 
 - **Modell** (`Areas`, unveränderlich, jede Änderung liefert einen neuen Wert): Liste der Bereiche
-  (`Area`: Kennung und Name) in fester Reihenfolge, Zuordnung `AppKey` → Kennung, Menge versteckter
-  `AppKey`s. Die Kennung ist stabil und unabhängig vom Namen (neu angelegt: zufällige UUID; gelesen:
-  1–64 Zeichen aus Buchstaben, Ziffern, `-`, `_`).
+  (`Area`: Kennung, Name und optional ein Symbol, `AreaIcon`) in fester Reihenfolge, mit „Apps“ und „Geschäftlich“,
+  Zuordnung `AppKey` → Kennung, Menge versteckter `AppKey`s. Die Kennung ist stabil und unabhängig vom Namen (neu
+  angelegt: zufällige UUID; gelesen: 1–64 Zeichen aus Buchstaben, Ziffern, `-`, `_`).
 - **„Apps“** (Kennung `apps`) ist der Standardbereich: Jede App ohne Zuordnung steht dort, eine Zuordnung
   zu „Apps“ wird als „keine Zuordnung“ gespeichert. Er lässt sich umbenennen und verschieben, aber nicht
   löschen; fehlt er in der Datei, steht er vorn.
-- **„Geschäftlich“** ergibt sich aus dem Arbeitsprofil (alle Apps mit `ProfileKind.WORK`), wird nicht
-  gespeichert und steht immer zuletzt; ohne Arbeitsprofil fehlt er. Apps lassen sich weder hinein- noch
-  herausschieben (im Menü fehlt „Bereich …“, `LauncherViewModel.assignArea` ignoriert sie). Der Name ist
-  als Bereichsname vergeben.
+- **„Geschäftlich“** (Kennung `work`, `Areas.WORK_ID`) enthält genau die Apps des Arbeitsprofils (`ProfileKind.WORK`).
+  Seit Schritt 14 steht er wie die anderen in der Liste und in der Datei: Er lässt sich umbenennen, verschieben und mit
+  einem Symbol versehen, aber nicht löschen (`AreaError.WORK_AREA`). Ohne Eingriff steht er zuletzt (fehlt er in einer
+  alten Datei, hängt `Areas.of` ihn hinten an). Apps lassen sich weder hinein- noch herausschieben (Arbeits-Apps haben im Menü kein
+  „Bereich …“, anderen Apps bietet „Bereich …“ ihn nicht an (`Areas.assignable`), `assign` weist ihn ab,
+  `LauncherViewModel.assignArea` ignoriert Arbeits-Apps). Ohne Arbeitsprofil fehlt er im Menü (leer) und in den Einstellungen.
 - **Namen:** bereinigt (Unicode NFC, unsichtbare Formatzeichen außer ZWJ entfernt, Leerraum und
   Steuerzeichen als ein Leerzeichen, ohne Rand), 1–40 Zeichen (Codepunkte), eindeutig ohne Rücksicht
-  auf Groß- und Kleinschreibung.
-- **Änderungen:** anlegen (hinten), umbenennen, löschen (die Apps fallen nach „Apps“), verschieben, App
-  zuordnen, verstecken, zeigen. Ungültiges (leerer, zu langer oder doppelter Name, unbekannte Kennung,
-  „Apps“ löschen, Position außerhalb) weisen sie mit `AreaError` ab, der Zustand bleibt gleich
-  (`AreaEdit`). Im App-Menü gibt es bisher nur zuordnen, anlegen (mit Zuordnung), verstecken und zeigen;
-  umbenennen, löschen und sortieren kommen in die Einstellungen (Schritt 08).
+  auf Groß- und Kleinschreibung. Eigene Bereiche (nicht „Apps“, nicht „Geschäftlich“) heißen nie „Geschäftlich“, auch
+  wenn „Geschäftlich“ umbenannt ist (`AreaError.RESERVED_NAME`, „Der Name ist dem Arbeitsprofil vorbehalten“): Eine
+  Version vor Schritt 14 verwürfe einen solchen Bereich samt Zuordnungen (siehe „Speicherform“).
+- **Änderungen:** anlegen (hinten, aber vor „Geschäftlich“, solange das zuletzt steht; so bleibt es ohne Eingriff
+  zuletzt), umbenennen (auch „Apps“ und „Geschäftlich“; Kennung und Symbol bleiben), löschen (die Apps fallen nach
+  „Apps“), verschieben (`move` auf eine Stelle der Liste; `moveAmong` um Schritte unter den gezeigten Bereichen, siehe
+  unten), Symbol setzen oder entfernen (`setIcon`), App zuordnen, verstecken, zeigen. Ungültiges (leerer, zu langer
+  oder doppelter Name, „Geschäftlich“ für einen eigenen Bereich, unbekannte Kennung, „Apps“ oder „Geschäftlich“ löschen, „Geschäftlich“ zuordnen, Position
+  außerhalb) weisen sie mit `AreaError` ab, der Zustand bleibt gleich (`AreaEdit`). Verwaltet werden die Bereiche
+  (Schritt 14) in den Einstellungen (Abschnitt „Einstellungen“, „Bereiche“) und per langem Drücken im App-Menü
+  (Abschnitt „App-Menü“); dort gibt es außerdem zuordnen, anlegen (mit Zuordnung), verstecken und zeigen.
+- **Verschieben unter gezeigten Bereichen** (`Areas.moveAmong(id, shown, steps)`): `shown` sind die Kennungen, die die
+  Oberfläche gerade zeigt (Abschnitte des Menüs ohne leere Bereiche, Zeilen der Einstellungen ohne „Geschäftlich“ ohne
+  Arbeitsprofil). Der Bereich landet direkt vor bzw. hinter dem, der dort an der Zielstelle steht; nicht gezeigte
+  behalten ihre Lage zu den übrigen. So bewirkt jedes „Nach vorn“ eine sichtbare Änderung, auch wenn leere Bereiche
+  dazwischen liegen. Ziehen über mehrere Zeilen ist ein Aufruf mit mehreren Schritten.
+- **Symbol** (`AreaIcon`, Schritt 14): nur ein Verweis, nie eine Bitmap: `AreaIcon.Pack(pack, drawable)` (Paket des
+  Icon-Packs und Name der Zeichnung; nur Buchstaben, Ziffern und `_`, höchstens 255 Zeichen, sonst wirft der
+  Konstruktor) oder `AreaIcon.App(appKey)`. Gezeichnet wird es wie die anderen Symbole (Abschnitt „Symbole“); fehlt das
+  Ziel, zeigt der Bereich wieder sein Kürzel, und der Verweis bleibt (kommt die App oder das Pack zurück, ist das Symbol
+  wieder da).
 - **Versteckte Apps** behalten ihren Bereich (beim Wiederzeigen stehen sie wieder dort), fehlen im Menü
   und in der Suche und stehen in „Versteckte Apps“ (Eintrag im Startmenü). Auch Apps aus „Geschäftlich“
   lassen sich verstecken.
@@ -286,7 +354,8 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   erhalten (die App kann zurückkommen) und stören nicht.
 - **Menü** (`MenuContent.of`, Layouts im Abschnitt „App-Menü“): ohne Suche Abschnitte (`Areas.group`): die Bereiche in ihrer Reihenfolge,
   darin die Apps alphabetisch (die App-Liste ist schon sortiert), versteckte Apps und leere Bereiche
-  weggelassen, „Geschäftlich“ zuletzt. Mit Suche keine Abschnitte, sondern die Treffer nach Güte
+  weggelassen, „Geschäftlich“ an seiner Stelle (`AreaSection.area` ist nie `null`, `isWork` erkennt ihn, sein
+  Schlüssel bleibt `work`). Mit Suche keine Abschnitte, sondern die Treffer nach Güte
   (`MenuContent.results`, auch für Enter), ohne versteckte Apps.
 - **Speicherform** (`AreasJson`): JSON mit Versionsfeld, Zuordnungen und versteckte Apps sortiert, Apps in
   der Textform von `AppKey`. Beispiel (erfundene Pakete):
@@ -296,7 +365,9 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
     "version": 1,
     "areas": [
       { "id": "apps", "name": "Apps" },
-      { "id": "6f1c2a9e-0d1b-4c55-9a43-2f8f5b7d1e20", "name": "Medien" }
+      { "id": "6f1c2a9e-0d1b-4c55-9a43-2f8f5b7d1e20", "name": "Medien",
+        "icon": { "pack": "org.example.icons", "drawable": "music_note" } },
+      { "id": "work", "name": "Geschäftlich", "icon": { "app": "org.example.mail/org.example.mail.MainActivity#10" } }
     ],
     "assignments": {
       "org.example.mail/org.example.mail.MainActivity#0": "6f1c2a9e-0d1b-4c55-9a43-2f8f5b7d1e20"
@@ -305,10 +376,25 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   }
   ```
 
+  `icon` fehlt ohne Symbol. Die Fassung bleibt 1 (Schritt 14): Die Erweiterung ist rein additiv. Alte Dateien (ohne
+  `icon`, ohne „Geschäftlich“) lesen sich unverändert, „Geschäftlich“ kommt dann hinten dazu und belegt seinen Namen
+  zuerst (ein Standardbereich namens „Geschäftlich“ heißt wie bisher „Apps“). Eine Version vor Schritt 14 liest eine
+  neue Datei weiter, eigene Bereiche und ihre Zuordnungen bleiben (Test `AreasManageReviewTest` mit den alten Quellen
+  unter `core/src/test/…/legacy/`); eine neue Nummer hätte dort alle Bereiche verworfen. Verloren gehen beim Rückweg,
+  sobald die ältere Version speichert: alle Symbole (sie übergeht `icon`), die Lage eines nicht umbenannten
+  „Geschäftlich“ (sie verwirft es, der Name ist dort vergeben; nach dem Update steht es wieder zuletzt) und der Name eines
+  Standardbereichs „Geschäftlich“ (dort „Apps“). Ein umbenanntes „Geschäftlich“ zeigt sie als leeren eigenen Bereich;
+  nach dem Update ist es mit Name und Lage wieder der Bereich des Arbeitsprofils, Zuordnungen, die es dort bekam, fallen
+  weg. Einen eigenen Bereich namens „Geschäftlich“, den sie samt Zuordnungen verwürfe, gibt es nicht (siehe „Namen“).
+
   Lesen wirft nie: Unbekannte Felder zählen nicht, kaputte Einträge (falscher Typ, fehlendes Feld,
-  ungültige Kennung oder ungültiger Name, doppelte Kennung oder doppelter Name, Zuordnung zu unbekanntem
-  Bereich, kaputter `AppKey`) fallen einzeln weg (`Areas.of`). Eine kaputte Datei, eine fehlende oder
-  andere `version` ergibt `null` (`AreasJson.decode`); `AreaStore` geht dann leer weiter (nur „Apps“),
+  ungültige Kennung oder ungültiger Name, auch ein eigener namens „Geschäftlich“, doppelte Kennung oder doppelter Name,
+  Zuordnung zu unbekanntem
+  Bereich, zu „Apps“ oder zu „Geschäftlich“, kaputter `AppKey`) fallen einzeln weg (`Areas.of`); ein kaputtes Symbol
+  (falscher Typ, ungültiges Paket oder ungültiger Name, kaputter `AppKey`) nur mit sich selbst, der Bereich bleibt.
+  „Apps“ und „Geschäftlich“ belegen ihre Namen vor allen anderen; heißen beide gleich, behält „Geschäftlich“ den Namen
+  und der Standardbereich weicht auf „Apps“ (bzw. „Geschäftlich“) aus. Eine kaputte Datei, eine fehlende oder
+  andere `version` ergibt `null` (`AreasJson.decode`); `AreaStore` geht dann leer weiter (nur „Apps“ und „Geschäftlich“),
   legt aber vorher eine Kopie `areas.json.broken-<Zeit>` daneben, damit die nächste Änderung die Datei
   nicht unbesehen ersetzt (z. B. nach dem Zurückgehen auf eine ältere Version). Gleiche Kopien entstehen
   nicht doppelt, es bleiben höchstens drei. Scheitert die Kopie, speichert er in diesem Prozess nichts. Eine neue Fassung bekommt eine neue Nummer.
@@ -323,7 +409,12 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   neueste), eine nach der anderen; so überschreibt nie eine ältere Fassung eine neuere. Ein begonnenes
   Schreiben läuft beim Schließen zu Ende (`NonCancellable`); eine Änderung, die der Sammler nicht mehr
   abgeholt hat, schreibt `onCleared` über `AreaStore.writeDetached` nach. Die Abschnitte
-  rechnen im Hintergrund (`Dispatchers.Default`), wie die Suche.
+  rechnen im Hintergrund (`Dispatchers.Default`), wie die Suche. Die Verwaltung (`addArea`, `renameArea`, `deleteArea`,
+  `moveArea`, `clearAreaIcon`, `chooseAreaIcon`) ändert erst, nachdem die Datei gelesen ist (`editAreas`); vorher
+  weist sie ab, sonst überschriebe das Lesen die Änderung. Damit das nie mit einer falschen Meldung oder einer still
+  verworfenen Wahl endet, bietet die Oberfläche die Verwaltung erst an, wenn `areasReady` gilt: Die Einstellungen zeigen
+  bis dahin nur die Überschrift „Bereiche“, `openIconPicker` öffnet nicht, und das App-Menü hat vorher keine Apps und damit
+  keine Kopfzeilen.
 
 ## App-Menü
 
@@ -336,20 +427,28 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
 | 1b Akkordeon (`ACCORDION`, `accordion`) | oben | `Sections`: je Bereich eine Kopfzeile, aufgeklappt ein Raster mit 5 Spalten |
 | 1c A–Z (`ALPHABET`, `alphabet`) | oben | `Alphabet`: alle sichtbaren Apps nach Anfangsbuchstaben, Buchstabenleiste rechts |
 | 4c Leiste links (`RAIL_LEFT`, `rail-left`) | unten | `Sections`: Leiste der Bereiche links, daneben die Apps des gewählten |
-| 4c Leiste rechts (`RAIL_RIGHT`, `rail-right`) | unten | wie links, gespiegelt |
+| 4c Leiste rechts (`RAIL_RIGHT`, `rail-right`) | unten | wie links, nur die Leiste steht rechts; Überschrift und Zeilen bleiben linksbündig |
 
 - **Gemeinsam:** Mit Suchtext zeigt jedes Layout dieselbe Trefferliste (`Results`, ohne Überschriften, Enter startet
   den besten Treffer). Starten, langes Drücken („App-Info“, „Bereich …“, „Verstecken“), Pull-to-close, versteckte Apps,
   Hinweise „Arbeit“ und „Klon“, gedämpfte Apps eines pausierten Profils und Benachrichtigungspunkte gelten in jedem
-  Layout; „Geschäftlich“ steht überall zuletzt. Die Musik-Karte steht je nach Layout unter dem Suchfeld oder über dem
+  Layout; die Bereiche (auch „Geschäftlich“, ohne Eingriff zuletzt) stehen überall in ihrer Reihenfolge, eine Änderung
+  gilt sofort in allen Layouts. Die Musik-Karte steht je nach Layout unter dem Suchfeld oder über dem
   ersten Bereich (Abschnitt „Benachrichtigungen und Musik“).
+- **Bereiche bearbeiten** (Schritt 14): Langes Drücken auf die Kopfzeile eines Bereichs (Akkordeon) bzw. seinen Knopf
+  (Leiste) öffnet dort ein Menü (`ui.AreaMenuItems`, dasselbe wie in den Einstellungen): „Umbenennen …“ (Dialog wie
+  „Neuer Bereich“, Name vorbelegt mit dem Cursor am Ende, `ui.AreaNameDialog`), „Symbol …“ (Symbol-Auswahl, Abschnitt „Symbole“), „Symbol
+  entfernen“ (nur mit Symbol), „Nach vorn“ und „Nach hinten“ (`Areas.moveAmong` unter den gezeigten Abschnitten; am
+  Anfang bzw. Ende fehlt der Eintrag) und „Löschen“ (nicht bei „Apps“ und „Geschäftlich“; Rückfrage „„Name“ löschen?“,
+  die Apps gehen nach „Apps“). Die Dialoge hängen am App-Menü (`ui.AreaEditor`), nicht an der Kopfzeile. In A–Z gibt
+  es keine Kopfzeilen und damit kein Menü eines Bereichs. Wo sonst das Kürzel steht (Kachel der Kopfzeile, Knopf der
+  Leiste), steht das Symbol des Bereichs (`ui.AreaGlyph`); fehlt es oder lässt es sich nicht zeichnen, das Kürzel.
 - **Layout im Inhalt:** `MenuContent` trägt das Layout, für das er gerechnet ist (`layout`); die Oberfläche zeichnet
   danach, nicht nach der neuesten Wahl. So passen Suchfeld und Inhalt auch zusammen, solange der neue Inhalt im
   Hintergrund noch rechnet.
-- **Wahl und Speicherung:** Eintrag „Layout des App-Menüs“ im Startmenü, an derselben Stelle die vier Layouts, das
-  aktive mit Haken (die Einstellungsseite in Schritt 08 übernimmt das); ob die Auswahl zu sehen ist, hält das
-  ViewModel (`choosingLayout`, beim Öffnen des Startmenüs zurückgesetzt), Zurück führt aus der Auswahl zu den
-  Einträgen. `LauncherViewModel.setLayout` gilt sofort.
+- **Wahl und Speicherung:** auf der Einstellungsseite (Abschnitt „Einstellungen“) unter „App-Menü“ die vier Layouts,
+  das aktive mit Haken; die Seite bleibt nach der Wahl offen. Bis Schritt 08 stand die Auswahl im Startmenü.
+  `LauncherViewModel.setLayout` gilt sofort.
   `settings.MenuLayoutStore` legt die Kennung in den SharedPreferences `settings` unter `menu_layout` ab. Gelesen
   wird beim Start des ViewModels auf `Dispatchers.IO` (eine Wahl vor dem Ende des Lesens bleibt); bis dahin rechnet
   das Menü nicht, damit es nach einem Kaltstart nicht kurz im Standard-Layout erscheint. Geschrieben bei
@@ -376,9 +475,182 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
   wenn er nicht sichtbar ist.
 - **Bedienungshilfen:** Kopfzeilen des Akkordeons sind Überschriften mit dem Zustand „aufgeklappt“ oder
   „zugeklappt“ und der Aktion „Aufklappen“ bzw. „Zuklappen“, die Zahl heißt „N Apps“; Leistenknöpfe sind Reiter mit
-  dem Namen des Bereichs (das Kürzel wird nicht vorgelesen); Buchstaben der Leiste sind Knöpfe („Springen“), ohne Apps
+  dem Namen des Bereichs (Kürzel und Symbol werden nicht vorgelesen); beide tragen die Aktion „Bereich bearbeiten“
+  (langes Drücken); Buchstaben der Leiste sind Knöpfe („Springen“), ohne Apps
   „keine Apps“ und deaktiviert; „#“ heißt „Ziffern und andere Zeichen“. Im Raster des Akkordeons steht der Hinweis
   „Arbeit“ oder „Klon“ nur für Bedienungshilfen im Namen.
+
+## Einstellungen
+
+Schritt 08: Seite `ui.SettingsPage` über dem Startbildschirm, geöffnet über „Einstellungen“ im Startmenü (an der Stelle
+des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstellungen“).
+
+- **Ebene:** wie „Versteckte Apps“ (Abdunklung, Titel, scrollbare Liste, `blockTouchesBelow`); ob sie offen ist, hält das
+  ViewModel (`settingsOpen`). Zurück, Home-Taste (`goHome`) und Ziehen am Listenanfang schließen sie; `openMenu` schließt
+  sie ebenso. Solange sie offen ist, öffnen sich weder Startmenü noch das Menü eines Platzes, und die Startseite ist für
+  Bedienungshilfen ausgeblendet (`covered`).
+- **App-Menü:** die vier Layouts (Abschnitt „App-Menü“, „Wahl und Speicherung“), darunter „Unschärfe“, „Abdunklung“ und
+  „Standard“ (Abschnitt „Hintergrund des App-Menüs“).
+- **Bereiche** (Schritt 14, `ui.areaSettings` in `ui/AreaSettings.kt`, direkt nach „App-Menü“): alle Bereiche in ihrer
+  Reihenfolge, „Geschäftlich“ nur mit Arbeitsprofil (`LauncherViewModel.workProfile`: es gibt Apps mit
+  `ProfileKind.WORK`), je Zeile Kachel mit Symbol oder Kürzel (`ui.AreaTile`), Name (bei „Geschäftlich“ darunter
+  „Arbeitsprofil“) und rechts ein Griff. Langes Drücken auf den Griff hebt die Zeile an (Haptik), Ziehen ordnet um: Die
+  Zeile folgt dem Finger und tauscht den Platz, sobald sie eine halbe Zeile über die Nachbarin hinaus ist (Zeilen fest
+  56 dp hoch; Rechnung in `RowDrag` in `core`, dort mit `Areas.moveAmong` zusammen getestet). Ragt die gezogene Zeile in
+  den Rand oben oder unten der Seite (56 dp) und liegen dort noch Zeilen verborgen, scrollt die Seite mit (je Bild bis
+  10 dp, je tiefer im Rand desto schneller, `RowDrag.autoScroll`), und die Zeile rückt um das Gescrollte nach. Beim
+  Loslassen wird einmal verschoben (`moveArea` mit den Schritten unter den gezeigten Zeilen); die
+  eigene Reihenfolge der Liste gilt, bis die geänderten Bereiche ankommen, damit nichts zurückspringt. Tippen auf eine
+  Zeile öffnet das Menü des Bereichs (wie im App-Menü, ohne „Nach vorn“/„Nach hinten“). Darunter „Neuer Bereich …“
+  (derselbe Dialog wie im App-Menü, ohne App). Dialoge außerhalb der Liste (`ui.AreaDialogs`), damit sie beim Scrollen
+  bleiben. Jede Änderung gilt sofort in allen Layouts und wird wie jede andere Änderung der Bereiche gespeichert. Bis die
+  Bereiche gelesen sind (`areasReady`, Kaltstart), steht nur die Überschrift da.
+- **Kalender:** zuerst die Zahlen „Tage voraus“ (1–31, Standard 7), „Ganztägig höchstens“ und „Mit Uhrzeit höchstens“
+  (0–10, Standard 3 und 5) mit „−“ und „+“, dann die Auswahl der Kalender. Grenzen, Standardwerte und das Ziehen auf die
+  Grenzen stehen in `AgendaOptions` (`core`, dort getestet); die Oberfläche schaltet „−“ bzw. „+“ an der Grenze aus. Ohne
+  Berechtigung steht statt der Auswahl „Kalender freigeben“ (wie auf der Startseite, `allowCalendar`); die Zahlen bleiben
+  einstellbar.
+- **Auswahl der Kalender** (`CalendarChoice` in `core`, dort getestet): `null` heißt „Wie in der Kalender-App“ (die dort
+  sichtbaren, auch neu hinzukommende), sonst eine Menge von Kalender-IDs (auch in der Kalender-App ausgeblendete; leer:
+  keine Termine). Angehakt ist ohne eigene Auswahl, was sichtbar ist, sonst was gewählt ist. Der erste Haken, den der
+  Nutzer ändert, beginnt die eigene Auswahl bei den sichtbaren; ab dann sind neue Kalender nicht von selbst dabei. Bei
+  jeder Änderung fallen IDs heraus, die es nicht mehr gibt; bis dahin liefern gelöschte Kalender einfach nichts.
+  „Wie in der Kalender-App“ antippen setzt auf `null` zurück; abwählen lässt es sich nicht (dafür einen Kalender
+  antippen). Reihenfolge der Liste: Konto, dann Name, ohne Unterschied der Schreibweise.
+- **Kalender des Geräts** (`CalendarReader.calendars`): `CalendarContract.Calendars` mit nur `_ID`,
+  `CALENDAR_DISPLAY_NAME`, `ACCOUNT_NAME` und `VISIBLE` (`DeviceCalendar`). Gelesen nur, solange die Seite offen ist:
+  beim Öffnen und bei jeder Meldung der `CalendarSource` (sie beobachtet `CalendarContract.CONTENT_URI` mit Nachfahren,
+  also auch die Kalender), auf `Dispatchers.IO` über einen eigenen Kanal mit `CONFLATED`. Beim Schließen vergisst das
+  ViewModel die Liste (`calendars` ist dann `null`); ein Lesen, das erst danach fertig wird, wird verworfen. Damit die
+  Kalenderzeilen nicht mitten in der Ausblend-Animation verschwinden, zeigt die Seite beim Ausblenden die zuletzt
+  gezeigte Liste weiter (`keptWhileClosing` in `LauncherScreen`); gemerkt wird sie nur im Inhalt der Ebene und mit ihm
+  vergessen, sobald das Ausblenden endet. Ein Fehler wird nur mit der Klasse der Ausnahme geloggt; die vorige Liste
+  bleibt, gibt es noch keine, meldet `calendarsUnreadable` das der Seite („Kalender lassen sich gerade nicht lesen“
+  statt einer leeren Liste, zurückgesetzt beim nächsten gelungenen Lesen und beim Schließen). Ein Kalender ohne
+  Anzeigenamen heißt „(Ohne Namen)“.
+- **Wirkung:** Jede Änderung gilt sofort. Höchstzahlen rechnet `agenda` ohne neues Lesen neu; Zeitraum und Auswahl
+  lesen die Termine neu (das Fenster hängt am Zeitraum). Höchstzahlen sind Obergrenzen: Was über dem Dock keinen Platz
+  hat, entfällt von unten her (Abschnitt „Kalender“, „Lage“), bei hohen Zahlen also zuerst Termine mit Uhrzeit.
+- **Speicher** (`settings.CalendarSettingsStore`, Speicherform in `CalendarSettingsCodec`, ohne Gerät getestet):
+  SharedPreferences `settings` wie `MenuLayoutStore`; `calendar_days`, `calendar_max_all_day` und `calendar_max_timed`
+  als Zahl, `calendar_ids` als Text mit den IDs aufsteigend, durch Kommas getrennt (leerer Text: keine Kalender); fehlt
+  der Schlüssel, gilt „Wie in der Kalender-App“. Nur IDs und Zahlen, nie Namen oder Konten. Unlesbare Werte (anderer
+  Typ, kaputter Text) gelten als Standard, Zahlen außerhalb der Grenzen werden gezogen. Gelesen beim Start auf
+  `Dispatchers.IO` (über `getAll`); bis dahin ändert das ViewModel keine Einstellung und liest keine Termine. Geschrieben
+  wird bei jeder Änderung auf dem Main-Thread mit `apply`, alle vier Schlüssel (`calendar_ids` wird bei „Wie in der
+  Kalender-App“ entfernt). Von der System-Sicherung ausgenommen
+  (`data_extraction_rules.xml`); Sichern und Wiederherstellen als Datei kommt in Schritt 13.
+- **Bedienungshilfen:** Titel und Abschnitte sind Überschriften, Layouts Auswahlknöpfe (`Role.RadioButton` in einer
+  `selectableGroup`), „Wie in der Kalender-App“ und die Kalender Kontrollkästchen (`Role.Checkbox`, Konto mit
+  vorgelesen). Bei den Zahlen liest der Name den Wert mit („Tage voraus: 7“, `liveRegion`, also auch nach jeder
+  Änderung); „−“ und „+“ heißen „Tage weniger“, „Tage mehr“, „Ganztägige weniger“, „Ganztägige mehr“, „Mit Uhrzeit
+  weniger“ und „Mit Uhrzeit mehr“ und sind an der Grenze deaktiviert. Der Haken „✓“ selbst wird nicht vorgelesen. Zeilen
+  der Bereiche sind Knöpfe („Bereich bearbeiten“) mit den Aktionen „Nach oben verschieben“ und „Nach unten verschieben“
+  statt des Ziehens (am Anfang bzw. Ende ohne); Griff, Kachel und Symbol sind stumm.
+
+## Hintergrund des App-Menüs
+
+Schritt 15: Unter den Ebenen über der Startseite (App-Menü, „Versteckte Apps“, Einstellungsseite, Auswahl-Liste „App
+wählen …“) liegen das Hintergrundbild und die Startseite verwischt und darüber eine Fläche, wie beim heruntergezogenen
+Benachrichtigungsfeld, das alles darunter verwischt. Das Startmenü (Blatt) und das Menü eines Platzes bleiben, wie sie
+sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben in docs/design.md.
+
+- **Werte** (`MenuBackdrop` in `core`, dort getestet): Unschärfe 0–64 dp in Schritten von 4 (0 = aus), Deckkraft der
+  Fläche 0–90 % in Schritten von 5, Farbe `#383838` (`DIM_RGB`). Standard wie das heruntergezogene Benachrichtigungsfeld
+  von One UI (gemessen): 48 dp und 55 %. Werte außerhalb der Grenzen werden gezogen, Werte zwischen zwei Schritten auf
+  den nächsten gerundet (genau in der Mitte nach oben). `blurRadiusPx(dichte, anteil)` rechnet den Radius beim Ein- und
+  Ausblenden: geschlossen 0, offen der volle Wert, dazwischen anteilig; über 1 oder unter 0 (Federn) wird gezogen.
+  **Obergrenze 150 px** (`MAX_BLUR_PX`): Die Android-Doku („Window blurs“) rät von größeren Radien ab, weil die Last der
+  Grafik danach deutlich steigt. Bei hoher Dichte erreichen große Werte sie vor dem Höchstwert (bei 3.5 Pixeln je dp ab
+  44 dp; der Standard 48 dp wäre dort 168 px, 64 dp 224 px), darüber verwischt „+“ nicht stärker. Gekappt wird der volle
+  Wert, der Anteil beim Ein- und Ausblenden gilt vom gekappten: Die Unschärfe läuft so über die ganze Animation.
+- **Abdunklung:** `ui.Backdrop` stellt die Farbe als `LocalMenuScrim` bereit (gesetzt in `AtriumTheme` aus dem Wert des
+  ViewModels); die vier Ebenen zeichnen sie als ihren Hintergrund und blenden sie mit sich ein und aus.
+- **Radius** (`ui.Backdrop.rememberMenuBlur`, aufgerufen in `LauncherScreen`): solange eine der vier Ebenen offen ist,
+  läuft er mit einer eigenen Feder von 0 zum vollen Wert und zurück; sie ist dieselbe wie bei `fadeIn`/`fadeOut` ohne
+  Angabe (Standard von Compose), so folgt die Unschärfe der Fläche. Geliefert wird eine Funktion, die Animation und
+  Einstellung erst beim Aufruf liest; Hintergrundbild und Startseite lesen sie beide, verwischen also gleich stark und
+  gleichzeitig. Eine Änderung in den Einstellungen gilt ohne Animation sofort, auch für den Hintergrund der offenen
+  Einstellungsseite.
+- **Hintergrundbild** (`ui.Backdrop.WindowBlur`): `Window.setBackgroundBlurRadius` am Fenster von Atrium. Gesetzt wird bei
+  jeder Änderung in ganzen Pixeln (`snapshotFlow`), also in jedem Frame der Animation: Das ist billig, der Radius geht
+  ohne Aufruf beim Fenster-Manager mit dem nächsten Frame an die Darstellung (anders als `blurBehindRadius`, siehe
+  unten). Geschlossen ist er 0: keine Unschärfe.
+- **Startseite** (`ui.Backdrop.menuBlur` an `HomeSurface`, Befund R1 aus dem Review): Uhr, Datum, Kalender-Listen,
+  Schnellzugriffe und Dock zeichnet Atrium im eigenen Fenster; die Unschärfe des Fensters erreicht sie nicht, scharf
+  schienen sie durch die Fläche direkt hinter App-Namen und Symbolen durch. Deshalb bekommt die Startseite eine eigene
+  Ebene (`graphicsLayer`) mit `RenderEffect` (Unschärfe ab API 31, `BlurEffect`, Rand fortgesetzt wie bei
+  `Modifier.blur`), mit demselben Radius in Pixeln und derselben Feder. Der Radius wird nur im Block der Ebene gelesen:
+  Ändert er sich, bekommt nur die Ebene einen neuen Effekt, ohne Neuaufbau und ohne neues Layout der Startseite; gleiche
+  ganze Pixel ergeben einen gleichen Effekt, die Ebene ändert sich dann nicht. Bei Radius 0 (geschlossen oder Unschärfe
+  0) hat die Ebene keinen Effekt (`menuBlurEffect` liefert `null`), die Startseite ist ganz scharf und kostet nichts
+  extra. Ausblenden statt Verwischen (Vorschlag im Review) ist verworfen: Das Benachrichtigungsfeld lässt den Inhalt
+  darunter verwischt erkennen. Die Startseite wird auch dann verwischt, wenn Unschärfe zwischen Fenstern am Gerät aus
+  ist: Das ist Zeichnen in Atrium, nicht im Fenster-Manager. Annahme: Ruht die Startseite, rechnet die Darstellung die
+  Unschärfe nicht in jedem Frame neu (Prüfpunkt 7).
+- **Warum dieser Weg** (Android-Doku „Window blurs“, https://source.android.com/docs/core/display/window-blurs): Es gibt
+  zwei Arten. Die Unschärfe des Fensterhintergrunds (`setBackgroundBlurRadius`) verwischt, was unter dem Fenster liegt,
+  in den Grenzen des Fensters; bei einem Vollbild-Fenster ist das der ganze Bildschirm, hier das Hintergrundbild, das das
+  System als eigenes Fenster unter Atrium zeichnet (`windowShowWallpaper`). Laut Doku braucht sie ein durchscheinendes
+  Fenster (`windowIsTranslucent`); das System prüft genau dieses Attribut und setzt sonst 0. „Blur behind“
+  (`FLAG_BLUR_BEHIND`, `blurBehindRadius`) verwischt ebenfalls alles hinter dem Fenster, der Radius ist aber ein
+  Layout-Parameter: Jede Änderung geht über `setAttributes` an den Fenster-Manager (neues Layout des Fensters), für eine
+  Animation also nur in wenigen Stufen. Gewählt ist deshalb die Unschärfe des Fensterhintergrunds; sie folgt der
+  Animation ohne Stufen. So verwischt auch das Benachrichtigungsfeld des Systems und der quelloffene Launcher Kvaesitso
+  das Hintergrundbild (Unschärfe unter der eigenen Fensterfläche).
+- **Theme** (`windowIsTranslucent` in `Theme.Atrium`): Ein durchscheinendes Fenster lässt Apps dahinter sichtbar, wenn
+  das System es nicht als deckend zählt. Eine Activity, die das Hintergrundbild zeigt, zählt das System aber bei der
+  Sichtbarkeit wie eine deckende (in AOSP `ActivityRecord.occludesParent`, früher `hasWallpaper`), weil das
+  Hintergrundbild alles dahinter verdeckt; die zuletzt benutzte App bleibt also unsichtbar und wird wie bisher gestoppt
+  (Prüfpunkt 4 unten). Ein durchscheinendes Fenster bekommt beim Start kein Startfenster (Starting Window); für den
+  Startbildschirm zeigt das System ohnehin keinen Splash-Screen, und Atrium zeichnet nur durchsichtig über dem
+  Hintergrundbild (Annahme, Prüfpunkt 6). Weitere Theme-Attribute braucht es nicht:
+  Hintergrund durchsichtig und Hintergrundbild sichtbar waren schon gesetzt. Atrium setzt keine Ausrichtung, das bekannte
+  Problem durchscheinender Activities mit fester Ausrichtung (Android 8.0) betrifft es nicht.
+- **Unschärfe zwischen Fenstern nicht verfügbar** (`WindowManager.isCrossWindowBlurEnabled` false). Zwei Fälle:
+  *ausgeschaltet* (Energiesparmodus, „Transparenz und Unschärfe reduzieren“, eine Entwickleroption, Multimedia-Tunneling
+  oder „minimal post processing“), dann meldet der Listener das Wiedereinschalten; oder *nicht unterstützt* (Gerät bzw.
+  GPU ohne Unschärfe zwischen Fenstern), dann bleibt der Wert dauerhaft false. In beiden Fällen setzt das System den
+  Radius des Fensters selbst auf 0: Das Hintergrundbild bleibt scharf, die Startseite wird weiter verwischt (siehe oben),
+  darüber liegt die Fläche mit der eingestellten Deckkraft. Sie wird bewusst nicht verstärkt (die Doku schlägt das vor),
+  weil die Vorgabe nur die Abdunklung vorsieht. Auf einem Gerät ohne Unterstützung ist der Hintergrund damit heller als
+  vor Schritt 15 (`#383838` statt Schwarz bei 55 %, Hintergrundbild scharf); dann hilft mehr Abdunklung (Prüfpunkt 0).
+  Die Einstellungsseite fragt den Zustand mit `rememberCrossWindowBlur` ab (`addCrossWindowBlurEnabledListener`,
+  angemeldet nur, solange die Zeilen gezeigt werden) und zeigt unter „Unschärfe“ den Hinweis „Für das Hintergrundbild am
+  Gerät gerade nicht verfügbar“. Er stimmt für beide Fälle und sagt, dass die Startseite weiter verwischt wird (Befund R3
+  aus dem Review; die Schritt-Datei nannte „Am Gerät gerade ausgeschaltet (Energiesparmodus oder Bedienungshilfen)“, was
+  ohne Unterstützung nicht stimmt).
+- **Einstellungen:** im Abschnitt „App-Menü“ unter den Layouts „Unschärfe“ und „Abdunklung“ mit „−“ und „+“ (wie die
+  Kalender-Zahlen, ein Knopf ändert um einen Schritt), dann „Standard“, das beide Werte zurücksetzt (schon beim Standard
+  ohne Wirkung und gedämpft). `LauncherViewModel.setMenuBackdrop` gilt sofort.
+- **Speicher** (`settings.MenuBackdropStore`, Speicherform in `MenuBackdropCodec`, ohne Gerät getestet): SharedPreferences
+  `settings` wie die anderen Einstellungen; `menu_blur_dp` und `menu_dim_percent` als Zahl. Fehlt ein Wert oder ist er
+  unlesbar (anderer Typ), gilt für ihn der Standard; Zahlen außerhalb der Grenzen oder zwischen den Schritten zieht
+  `MenuBackdrop`. Gelesen beim Start auf `Dispatchers.IO`; bis dahin gilt der Standard und das ViewModel ändert nichts
+  (wie bei den Kalender-Einstellungen). Geschrieben bei jeder Änderung auf dem Main-Thread mit `apply`, beide Schlüssel.
+  Von der System-Sicherung ausgenommen (`data_extraction_rules.xml`).
+- **Bedienungshilfen:** Die Zahlen lesen Name, Wert und Einheit vor („Unschärfe: 48 dp“, „Abdunklung: 55 %“), die
+  Knöpfe heißen „Unschärfe weniger“, „Unschärfe mehr“, „Abdunklung weniger“ und „Abdunklung mehr“. „Standard“ ist ein
+  Knopf mit der Aktion „Unschärfe und Abdunklung zurücksetzen“, beim Standard deaktiviert. Der Hinweis ist Text ohne
+  Bedienung.
+- **Nur am Gerät prüfbar** (kein Gerät im Schritt): (0) Ohne Energiesparmodus und ohne „Transparenz und Unschärfe
+  reduzieren“ steht in den Einstellungen kein Hinweis unter „Unschärfe“, das Gerät unterstützt also Unschärfe zwischen
+  Fenstern (`isCrossWindowBlurEnabled` true); steht er dort trotzdem, ist sie nicht unterstützt, und nur Startseite und
+  Fläche wirken. (1) Mit Standardwerten ist das Hintergrundbild hinter dem offenen App-Menü stark verwischt und mit
+  `#383838` 55 % überdeckt; ebenso hinter „Versteckte Apps“, Einstellungen und „App wählen …“, nicht hinter dem
+  Startmenü. Die Startseite darunter ist nicht scharf: Uhr, Datum, Kalender-Listen, Schnellzugriffe und Dock sind so
+  verwischt wie das Hintergrundbild, kein Text ist hinter den App-Namen lesbar. (2) Beim Schließen verschwindet die
+  Unschärfe von Hintergrundbild und Startseite gemeinsam mit der Animation, die Startseite ist danach ganz scharf (auch
+  nach dem Start einer App aus dem Menü und der Rückkehr, nach Zurück und nach der Home-Taste); mit Unschärfe 0 bleibt
+  sie auch bei offenem Menü scharf. (3) Im Energiesparmodus bleibt das Hintergrundbild scharf, die Startseite ist
+  verwischt, darüber die Fläche, mit Hinweis in den Einstellungen; nach dem Ausschalten wieder Unschärfe des
+  Hintergrundbilds, auch bei offenem Menü. (4) Nach Home aus einer App scheint keine App durch die Startseite, die App
+  dahinter wird gestoppt. (5) Animationen beim Start einer App und beim Zurückkehren zum Startbildschirm (Taste und
+  Geste) wie vor Schritt 15. (6) Kaltstart: Atrium beenden (`adb shell am force-stop`), dann Home; kein Aufblitzen einer
+  Fläche, keine spürbare Verzögerung. (7) Flüssige Animation beim Öffnen und Schließen und flüssiges Scrollen im offenen
+  App-Menü, ausdrücklich auch mit dem Höchstwert 64 dp (bei hoher Dichte gekappt auf 150 px), z. B. mit
+  „Profil-GPU-Rendering“ in den Entwickleroptionen. Schlägt (4), (5) oder (6) fehl, ist der Rückweg „Blur behind“ ohne
+  `windowIsTranslucent` mit wenigen Stufen; ruckelt (7) wegen der Startseite, wird sie stattdessen ausgeblendet.
 
 ## Symbole
 
@@ -419,11 +691,13 @@ Profil-Abzeichen.
   dem Einschalten des Bildschirms nach vorn) und bei jeder Meldung der Uhr (Minute, Uhrzeit, Zeitzone, Datum;
   Abschnitt „Startseite“). So wechselt er auch, wenn die Startseite über Mitternacht sichtbar bleibt. Tag und Uhrzeit
   kommen aus demselben Lesen; die Oberfläche lädt nur, wenn sich der Tag geändert hat.
-- **Zwischenspeicher:** `LruCache` im Speicher (höchstens ein Achtel des Heaps), Schlüssel aus `AppKey`,
-  Pixelgröße und, nur bei Kalendersymbolen, dem Tag. Bei jedem Laden der App-Liste
-  (`LauncherViewModel.reload`: Start, Apps oder Profile geändert, auch ein Update des Packs selbst,
-  Sprachwechsel) wird das Pack parallel zur Liste neu gelesen und der Speicher geleert. Ein Ladestand
-  (`generation`) sorgt dafür, dass vorher begonnene Ladevorgänge nicht im neuen Speicher landen.
+- **Zwischenspeicher:** `LruCache` im Speicher (höchstens ein Achtel des Heaps), Schlüssel aus `AppKey`, Pixelgröße und,
+  nur bei Kalendersymbolen, dem Tag. Geladen wird immer in 48 dp (`ICON_BITMAP_SIZE`, Schritt 12; vorher 40 dp): so groß
+  wie das größte Symbol (Dock 44 dp) und darüber, alle Symbole werden nur verkleinert gezeichnet. Bei 256 MB Heap fasst
+  der Speicher rund 520 Symbole bei 420 dpi und 220 bei 640 dpi. Bei jedem Laden der App-Liste
+  (`LauncherViewModel.reload`: Start, Apps oder Profile geändert, auch ein Update des Packs selbst, Sprachwechsel) wird
+  das Pack parallel zur Liste neu gelesen und der Speicher geleert. Ein Ladestand (`generation`) sorgt dafür, dass
+  vorher begonnene Ladevorgänge nicht im neuen Speicher landen.
 - **Laden:** nur im Hintergrund, auf höchstens zwei Threads (`Dispatchers.Default.limitedParallelism(2)`).
   Gleichzeitige Anfragen desselben Schlüssels teilen sich einen laufenden Ladevorgang (Map der laufenden
   `Deferred` mit Zahl der Wartenden); er gehört dem `viewModelScope`. Wartet keine Zeile mehr
@@ -438,8 +712,32 @@ Profil-Abzeichen.
   Startseite lädt sein Symbol über `iconLook` (`produceState` mit den Schlüsseln `AppKey`, Größe und `IconSource`). Was schon im Speicher
   liegt, steht sofort da; sonst bleibt die Fläche leer, bis das Symbol fertig ist. Eine neue `IconSource`
   (neuer Ladestand oder Tag) lädt neu, das alte Symbol bleibt bis dahin stehen.
+- **Symbole der Bereiche** (Schritt 14): `LauncherViewModel.areaIcons` löst die Verweise der Bereiche gegen die App-Liste
+  auf (`icons.AreaIconTarget`: Zeichnung des Packs oder installierte App; eine fehlende App fehlt in der Tabelle).
+  App-Symbole laden wie jedes andere über `iconLook` (dieselbe Stufenfolge, also Whicons oder weiß). Zeichnungen lädt
+  `AppIcons.loadDrawable` aus dem geladenen Pack, unverändert wie Stufe 1 (Whicons-Zeichnungen sind weiß); gehört der
+  Verweis zu einem anderen Paket als dem geladenen Pack, ist das Pack weg oder fehlt die Zeichnung, ergibt das `null`
+  und die Oberfläche zeigt das Kürzel. Sie haben einen eigenen Zwischenspeicher (ein Sechzehntel des Heaps, Schlüssel
+  Pack, Name, Größe), damit das Durchblättern der Auswahl die App-Symbole nicht verdrängt; Laden, Teilen und Abbrechen
+  laufen über denselben Weg wie bei den Apps (`loadShared`), `reload` leert beide.
+- **Symbol-Auswahl** (`ui.IconPicker`, Ebene über App-Menü und Einstellungen, `LauncherViewModel.openIconPicker`): zwei
+  Quellen als Reiter, „Whicons“ und „Apps“; ohne Pack (oder mit leerer Liste) nur die Apps, ohne Reiter. Die Zeichnungen
+  liest `IconPack.drawableNames` beim Öffnen im Hintergrund: die Liste, die das Pack selbst anbietet
+  (`res/xml/drawable.xml`, sonst `assets/drawable.xml`, je `<item drawable="…"/>`, über `IconChoice.Builder`: nur gültige
+  Namen, ohne Doppel, höchstens 20 000), sonst die festen Ziele aus `appfilter.xml` (`IconPackFilter.drawables`, durch
+  dieselbe Prüfung). Das Lesen hört nach 20 000 Namen auf (`Builder.isFull`) und ebenso, wenn die Auswahl schließt
+  (Abbruch der Coroutine, geprüft bei jedem Element). Jeder Fehler aus der fremden Datei, auch ein `Error` wie
+  `OutOfMemoryError`, ergibt eine leere Liste statt eines Absturzes (`AppIcons.drawables`, wie beim Zeichnen). Die Liste
+  aus `drawable.xml` liegt nur im Speicher, solange die Auswahl offen ist; die Ziele aus `appfilter.xml` gehören zum
+  geladenen Pack und bleiben mit ihm im Speicher. Die Apps sind die nicht versteckten wie in „App wählen …“.
+  Suche: ein Feld für beide Reiter; Zeichnungen nach ihrem Namen (`IconChoice.Index.filter`: Anfang, Wortanfang,
+  enthalten, in der Vergleichsform der App-Suche, `_` als Leerzeichen; die Vergleichsformen bildet `IconChoice.Index`
+  einmal nach dem Lesen, im Hintergrund, die Suche vergleicht dann nur noch), Apps wie die App-Suche. Raster mit Zellen ab 72 dp: Symbol
+  40 dp über dem Namen (Zeichnungen mit `_` als Leerzeichen, `IconChoice.label`); das aktuelle Symbol ist hell
+  hinterlegt. Tippen speichert den Verweis (`Areas.setIcon`) und schließt die Auswahl; Zurück, Home-Taste und Ziehen am
+  Rasteranfang schließen ohne Änderung. Ist das aktuelle Symbol eine App, beginnt die Auswahl bei „Apps“.
 - **Paket-Sichtbarkeit:** `<queries>` im Manifest enthält zusätzlich die beiden Pack-Aktionen; keine neue
-  Berechtigung.
+  Berechtigung. Darüber liest Atrium auch `drawable.xml` des Packs (`getResourcesForApplication`).
 - **Annahmen:** Das Pack liegt im Hauptprofil; Symbole im Pack sind Ressourcen vom Typ `drawable`.
 
 ## Suche
@@ -460,10 +758,69 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
 
 ## Berechtigungen
 
-- `READ_CALENDAR` (Schritt 06): nur lesen, für die Kalender-Listen (Abschnitt „Kalender“). Abgefragt erst auf Tippen
-  auf „Kalender freigeben“, nie beim Start.
+- `READ_CALENDAR` (Schritt 06): nur lesen, für die Kalender-Listen (Abschnitt „Kalender“) und die Auswahl der Kalender
+  in den Einstellungen (Schritt 08, Abschnitt „Einstellungen“). Abgefragt erst auf Tippen auf „Kalender freigeben“
+  (Startseite oder Einstellungen), nie beim Start.
 - Benachrichtigungs-Zugriff (Schritt 07): keine `uses-permission`, sondern ein Dienst, den nur das System binden darf
   (`BIND_NOTIFICATION_LISTENER_SERVICE` am `NotificationService`, nicht exportiert). Den Zugriff erteilt der Nutzer in den
   Einstellungen über „Benachrichtigungen freigeben“ im Startmenü, nie beim Start; derselbe Zugriff gibt die
   Mediensitzungen der Musik-Karte frei (Abschnitt „Benachrichtigungen und Musik“).
-- Internet ist nicht vorgesehen (keine `INTERNET`-Berechtigung).
+- `INTERNET`, `REQUEST_INSTALL_PACKAGES` und `UPDATE_PACKAGES_WITHOUT_USER_ACTION` (Schritt 11): nur für das Auto-Update
+  (Abschnitt „Auto-Update“). Atrium spricht ausschließlich `api.github.com/repos/axelcypher/atrium-launcher` und die
+  Downloads der Releases dieses Repos auf `github.com` an; GitHub leitet die Downloads per HTTPS auf seinen
+  Download-Speicher (eigener Host von GitHub) um, dem `HttpURLConnection` folgt. Kalender, Benachrichtigungen, Apps oder
+  Einstellungen werden nie verschickt.
+  Die Freigabe „Unbekannte Apps installieren“ erteilt der Nutzer in den Einstellungen, nie beim Start.
+- `SET_ALARM` (Schritt 12): nur, damit Tippen auf die Uhr die Wecker der Uhr-App zeigen darf
+  (`ACTION_SHOW_ALARMS`); die Uhr-App von Android nimmt diese Aktion nur von Apps mit dieser Berechtigung an. Normale
+  Berechtigung, ohne Nachfrage erteilt; Atrium stellt keine Wecker. Als Annahme geführt (docs/plan.md,
+  „Annahmen“), bis der Auftraggeber anders entscheidet.
+
+## Auto-Update
+
+Atrium aktualisiert sich selbst aus den Releases des öffentlichen Repos (Schritt 11, Muster: `update` in pons-cast).
+
+- **Quelle** (`core.UpdateClient`): `GET https://api.github.com/repos/axelcypher/atrium-launcher/releases/latest` ohne
+  Token, User-Agent `atrium-updater`. 404 heißt „noch kein Release“. `releases/latest` liefert nie Entwürfe oder
+  Vorabversionen; der Selektor verwirft sie zusätzlich. Testbuilds aus `dev` sind keine Releases und werden nie angeboten.
+- **Auswahl** (`core.UpdateSelector`): nur Assets namens `atrium-<X.Y.Z>-<versionCode>-release.apk`
+  (`core.UpdateAssetName`, so benennt `app/build.gradle.kts` die Ausgabe über `base.archivesName`), Versionscode größer
+  als der installierte, Größe 1 Byte bis 200 MB. Die Adresse muss genau
+  `https://github.com/axelcypher/atrium-launcher/releases/download/<tag>/<Name des Assets>` sein (zerlegt mit `URI`: kein
+  anderer Host, kein Port, keine Anmeldedaten, keine Abfrage, keine Kodierungen oder Punktsegmente). Von mehreren gewinnt
+  der höchste Code; den SHA-256 nimmt der Selektor aus dem Feld `digest` des Assets.
+- **Wann** (`core.UpdateSchedule`): beim `onStart` des Startbildschirms, höchstens alle 6 Stunden nach einer Prüfung
+  und frühestens 30 Minuten nach dem letzten Versuch; der Startbildschirm startet oft, GitHub erlaubt ohne Token 60
+  Anfragen je Stunde. Eine zurückgestellte Uhr blockiert nicht. Gespeichert (SharedPreferences `update`, nur Zahlen)
+  werden der letzte Versuch und die letzte Prüfung ohne neues Update. Findet eine Prüfung ein Update, gilt der Abstand nur
+  im laufenden Prozess: Endet er, bevor das Update installiert ist, prüft der nächste Start sofort wieder (eine fertige APK
+  im Ordner nimmt er ohne neuen Download), und nach einem Update räumt die erste Prüfung des neuen Prozesses die alte APK
+  weg. Auch während ein Update auf Tippen wartet, wird geprüft; ein neueres Release ersetzt es. Debug-Builds prüfen nie
+  (anderer Schlüssel).
+- **Laden und Prüfen** (`update.AtriumUpdates`, `core.UpdateClient.download`, `update.ApkVerifier`): nach
+  `cacheDir/updates/` (andere Dateien dort werden gelöscht, ebenso alles, wenn kein Update da ist), erst als `.part`;
+  Größe und SHA-256 müssen stimmen, sonst bleibt keine Datei. Danach: Paketname gleich, Versionscode gleich dem
+  angekündigten und größer als der installierte, Signatur wie bei Android (mehrere Signierer: dieselbe Menge, ein
+  Signierer: ein gemeinsames Zertifikat in der Historie). Scheitert eine dieser Prüfungen, ist das dauerhaft
+  (`UpdateException.permanent`): Atrium sperrt den Versionscode, zeigt nichts und lädt erst ein Release mit höherem Code.
+  Netzfehler und abgerissene Downloads bleiben als „erneut versuchen“ stehen.
+- **Installieren** (`update.ApkInstaller`, Ergebnis über `update.InstallResultReceiver`, nicht exportiert): eine
+  `PackageInstaller`-Sitzung mit `USER_ACTION_NOT_REQUIRED`; eigene ältere Sitzungen (etwa eine, die auf Bestätigung
+  wartet, auch aus einem früheren Prozess) verwirft Atrium vorher, weil jede eine Kopie der APK hält. Von selbst erst,
+  wenn der Startbildschirm nicht zu sehen ist (`onStop`, nicht beim Neuaufbau der Activity), weil das Update den Prozess
+  beendet; auf Tippen sofort, auch wenn der Download erst neu laufen muss. Mit der Freigabe „Unbekannte Apps
+  installieren“ lässt Android eine App sich ohne Bestätigung selbst aktualisieren; verlangt es trotzdem eine
+  (`STATUS_PENDING_USER_ACTION`), öffnet Atrium den Dialog nur auf Tippen und nur, solange es vorn ist; beim Verlassen
+  wartet er auf das nächste Tippen. Nach verlangter Bestätigung, Abbruch oder einem Fehler installiert Atrium diese
+  Version nicht mehr still, auch nicht in einem neuen Prozess (Versionscode in `update`), sonst gäbe es bei jedem
+  Verlassen eine neue Sitzung. Ob das erste Update nach einer Installation per Browser oder ADB ohne Bestätigung läuft,
+  wird mit dem ersten Release nach 0.1.0 am Gerät geprüft.
+- **Anzeige** (`core.UpdateStatus`, `actionableVersion`): Ist ein Update bereit, braucht es die Freigabe oder eine
+  Bestätigung oder ist es gescheitert, steht im Startmenü als erster Eintrag „Update auf X.Y.Z installieren“ bzw.
+  „… erneut versuchen“. Tippen öffnet ohne Freigabe die Einstellung „Unbekannte Apps installieren“ für Atrium (mit dem
+  Hinweis, danach noch einmal zu tippen), sonst den Bestätigungsdialog oder startet die Installation. Während Prüfung,
+  Download und Installation zeigt Atrium nichts; eine gescheiterte Prüfung und ein gesperrtes Release bleiben still.
+- **Grenzen:** Nur signierte Release-APKs lassen sich aktualisieren; ein Debug-Build muss vorher deinstalliert werden. Mit
+  einem anderen Signierschlüssel scheitert jedes Update. Der Ablauf in `AtriumUpdates` ist nur am Code geprüft, ohne
+  Tests (wie die übrige App-Schicht). 0.1.0 hat noch kein Auto-Update: Das erste Update kommt mit dem ersten Release
+  danach, die Version 0.1.0 installiert man von Hand.

@@ -49,7 +49,8 @@ class AreaGroupingTest {
         assertEquals(listOf("Chat", "Karten", "Mail", "Musik", "Schach"), labels(sections[0]))
         assertEquals(listOf(ProfileKind.CLONE), sections[0].apps.filter { it.label == "Chat" }.map { it.profile })
         assertEquals(listOf("Chat", "Mail"), labels(sections[1]))
-        assertEquals(null, sections[1].area)
+        assertEquals(Areas.WORK_ID, sections[1].area.id)
+        assertTrue(sections[1].isWork)
     }
 
     @Test

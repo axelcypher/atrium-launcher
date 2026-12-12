@@ -33,23 +33,23 @@ class AreasTest {
     @Test
     fun `leer gibt es nur den Standardbereich`() {
         val areas = Areas.EMPTY
-        assertEquals(listOf(Area(Areas.DEFAULT_ID, Areas.DEFAULT_NAME)), areas.list)
+        assertEquals(listOf(Area(Areas.DEFAULT_ID, Areas.DEFAULT_NAME), Area(Areas.WORK_ID, Areas.WORK_NAME)), areas.list)
         assertEquals(areas.default, areas.areaOf(mail))
         assertTrue(areas.assignments.isEmpty())
         assertTrue(areas.hidden.isEmpty())
     }
 
     @Test
-    fun `anlegen haengt hinten an, bereinigt den Namen und vergibt eine neue Kennung`() {
+    fun `anlegen haengt hinten vor Geschaeftlich an, bereinigt den Namen und vergibt eine neue Kennung`() {
         val first = Areas.EMPTY.create("  Medien \n  und\tMusik ")
         val created = created(first)
         assertEquals("Medien und Musik", created.name)
-        assertEquals(listOf(Areas.DEFAULT_ID, created.id), first.areas.list.map { it.id })
+        assertEquals(listOf(Areas.DEFAULT_ID, created.id, Areas.WORK_ID), first.areas.list.map { it.id })
         val second = first.areas.create("Spiele")
         assertNotEquals(created.id, second.created?.id)
-        assertEquals(listOf("Apps", "Medien und Musik", "Spiele"), second.areas.list.map { it.name })
+        assertEquals(listOf("Apps", "Medien und Musik", "Spiele", "Geschäftlich"), second.areas.list.map { it.name })
         // Der Ausgangszustand bleibt unverändert.
-        assertEquals(1, Areas.EMPTY.list.size)
+        assertEquals(2, Areas.EMPTY.list.size)
     }
 
     @Test
@@ -142,9 +142,12 @@ class AreasTest {
         val (areas, medien) = a.with("Medien")
         val front = areas.move(medien, 0)
         assertNull(front.error)
-        assertEquals(listOf("Medien", "Apps", "Spiele"), front.areas.list.map { it.name })
-        assertEquals(listOf("Apps", "Medien", "Spiele"), areas.move(spiele, 2).areas.list.map { it.name })
-        assertEquals(listOf("Spiele", "Medien", "Apps"), areas.move(Areas.DEFAULT_ID, 2).areas.list.map { it.name })
+        assertEquals(listOf("Medien", "Apps", "Spiele", "Geschäftlich"), front.areas.list.map { it.name })
+        assertEquals(listOf("Apps", "Medien", "Spiele", "Geschäftlich"), areas.move(spiele, 2).areas.list.map { it.name })
+        assertEquals(
+            listOf("Spiele", "Medien", "Apps", "Geschäftlich"),
+            areas.move(Areas.DEFAULT_ID, 2).areas.list.map { it.name },
+        )
         assertEquals(areas, areas.move(spiele, 1).areas)
     }
 
@@ -153,7 +156,7 @@ class AreasTest {
         val (areas, id) = Areas.EMPTY.with("Spiele")
         assertRejected(areas, areas.move("gibt-es-nicht", 0), AreaError.UNKNOWN_AREA)
         assertRejected(areas, areas.move(id, -1), AreaError.INVALID_POSITION)
-        assertRejected(areas, areas.move(id, 2), AreaError.INVALID_POSITION)
+        assertRejected(areas, areas.move(id, 3), AreaError.INVALID_POSITION)
     }
 
     @Test
@@ -219,7 +222,10 @@ class AreasTest {
             assignments = mapOf(game to "b1", mail to "b2", AppKey("org.example.x", "X", 0) to Areas.DEFAULT_ID),
             hidden = setOf(mail),
         )
-        assertEquals(listOf(Area("apps", "Apps"), Area("b1", "Spiele"), Area("b8", "Medien")), areas.list)
+        assertEquals(
+            listOf(Area("apps", "Apps"), Area("b1", "Spiele"), Area("b8", "Medien"), Area("work", "Geschäftlich")),
+            areas.list,
+        )
         assertEquals(mapOf(game to "b1"), areas.assignments)
         assertEquals(setOf(mail), areas.hidden)
     }
@@ -231,8 +237,11 @@ class AreasTest {
             emptyMap(),
             emptySet(),
         )
-        assertEquals(listOf("Spiele", "Alles"), kept.list.map { it.name })
+        assertEquals(listOf("Spiele", "Alles", "Geschäftlich"), kept.list.map { it.name })
         val fallback = Areas.of(listOf(Area("b1", "Spiele"), Area(Areas.DEFAULT_ID, "")), emptyMap(), emptySet())
-        assertEquals(listOf(Area("b1", "Spiele"), Area(Areas.DEFAULT_ID, "Apps")), fallback.list)
+        assertEquals(
+            listOf(Area("b1", "Spiele"), Area(Areas.DEFAULT_ID, "Apps"), Area(Areas.WORK_ID, Areas.WORK_NAME)),
+            fallback.list,
+        )
     }
 }

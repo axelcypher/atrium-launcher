@@ -46,7 +46,7 @@ fun AppPicker(
     Column(
         modifier
             .fillMaxSize()
-            .background(AtriumColors.MenuScrim)
+            .background(LocalMenuScrim.current)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         TextInput(

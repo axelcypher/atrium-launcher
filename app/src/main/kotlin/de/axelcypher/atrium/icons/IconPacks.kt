@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable
 import android.util.Log
 import android.util.Xml
 import androidx.core.content.res.ResourcesCompat
+import de.axelcypher.atrium.core.IconChoice
 import de.axelcypher.atrium.core.IconPackFilter
 import org.xmlpull.v1.XmlPullParser
 import java.io.IOException
@@ -29,6 +30,70 @@ class IconPack(
         val id = resources.getIdentifier(name, "drawable", packageName)
         if (id == 0) return null
         return ResourcesCompat.getDrawableForDensity(resources, id, density, null)
+    }
+
+    /**
+     * Zeichnungen, die das Pack zur Auswahl anbietet (Schritt 14, Symbol eines Bereichs): `res/xml/drawable.xml`, sonst
+     * `assets/drawable.xml` (`<item drawable="…"/>`, Reihenfolge der Datei); ohne eigene Liste oder mit leerer die festen
+     * Ziele aus `appfilter.xml` ([IconPackFilter.drawables]). Nur im Hintergrund. Das Lesen hört auf, sobald
+     * [IconChoice.MAX_DRAWABLES] Namen beisammen sind oder [keepGoing] `false` liefert (Auswahl geschlossen; dann zählt das
+     * Ergebnis nicht). Eine kaputte Datei kostet nur die Einträge ab der kaputten Stelle; `Error`s (z. B. Speicher) fängt
+     * der Aufrufer. Ob es eine Zeichnung wirklich gibt, zeigt erst das Laden.
+     */
+    fun drawableNames(keepGoing: () -> Boolean): List<String> {
+        val builder = IconChoice.Builder()
+        try {
+            readPackXml(resources, packageName, "drawable") { parser ->
+                parser.forEachStartTag {
+                    if (it.name == "item") builder.item(it.getAttributeValue(null, "drawable"))
+                    !builder.isFull && keepGoing()
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "drawable.xml nur teilweise lesbar", e)
+        }
+        val listed = builder.build()
+        if (listed.isNotEmpty() || !keepGoing()) return listed
+        // Ohne eigene Liste die Ziele aus appfilter.xml, durch dieselbe Prüfung (Länge, Höchstzahl).
+        filter.drawables.forEach(builder::item)
+        return builder.build()
+    }
+
+    private companion object {
+        const val TAG = "Atrium"
+    }
+}
+
+/**
+ * Öffnet die XML-Datei [name] des Packs: erst `res/xml/<name>.xml`, sonst `assets/<name>.xml`; fehlt beides, ruft es
+ * [read] nicht auf.
+ */
+// Die Ressource des fremden Packs lässt sich nur über ihren festen Namen finden.
+@SuppressLint("DiscouragedApi")
+private fun readPackXml(resources: Resources, packageName: String, name: String, read: (XmlPullParser) -> Unit) {
+    val id = resources.getIdentifier(name, "xml", packageName)
+    if (id != 0) {
+        resources.getXml(id).use(read)
+        return
+    }
+    val stream = try {
+        resources.assets.open("$name.xml")
+    } catch (_: IOException) {
+        return
+    }
+    stream.use { input ->
+        val parser = Xml.newPullParser()
+        parser.setInput(input, null)
+        read(parser)
+    }
+}
+
+/** Ruft [block] für jedes öffnende Element auf, bis zum Ende des Dokuments oder bis [block] `false` liefert. */
+private inline fun XmlPullParser.forEachStartTag(block: (XmlPullParser) -> Boolean) {
+    var event = eventType
+    while (event != XmlPullParser.END_DOCUMENT) {
+        if (event == XmlPullParser.START_TAG && !block(this)) return
+        event = next()
     }
 }
 
@@ -77,36 +142,15 @@ class IconPacks(context: Context) {
      * Einträge selbst verwirft. Erst `res/xml/appfilter.xml`, sonst `assets/appfilter.xml`; fehlt beides, gibt es keine
      * Einträge. Andere Elemente (`iconback`, `iconmask`, `scale` …) nutzt Atrium nicht.
      */
-    // Die Ressource des fremden Packs lässt sich nur über ihren festen Namen finden.
-    @SuppressLint("DiscouragedApi")
     private fun readAppFilter(resources: Resources, packageName: String, builder: IconPackFilter.Builder) {
-        val id = resources.getIdentifier("appfilter", "xml", packageName)
-        if (id != 0) {
-            resources.getXml(id).use { readEntries(it, builder) }
-            return
-        }
-        val stream = try {
-            resources.assets.open("appfilter.xml")
-        } catch (_: IOException) {
-            return
-        }
-        stream.use { input ->
-            val parser = Xml.newPullParser()
-            parser.setInput(input, null)
-            readEntries(parser, builder)
-        }
-    }
-
-    private fun readEntries(parser: XmlPullParser, builder: IconPackFilter.Builder) {
-        var event = parser.eventType
-        while (event != XmlPullParser.END_DOCUMENT) {
-            if (event == XmlPullParser.START_TAG) {
-                when (parser.name) {
-                    "item" -> builder.item(parser.getAttributeValue(null, "component"), parser.getAttributeValue(null, "drawable"))
-                    "calendar" -> builder.calendar(parser.getAttributeValue(null, "component"), parser.getAttributeValue(null, "prefix"))
+        readPackXml(resources, packageName, "appfilter") { parser ->
+            parser.forEachStartTag {
+                when (it.name) {
+                    "item" -> builder.item(it.getAttributeValue(null, "component"), it.getAttributeValue(null, "drawable"))
+                    "calendar" -> builder.calendar(it.getAttributeValue(null, "component"), it.getAttributeValue(null, "prefix"))
                 }
+                true
             }
-            event = parser.next()
         }
     }
 

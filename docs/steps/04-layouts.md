@@ -56,7 +56,8 @@ Schritt 07; hier kein Platzhalter.
   - Daneben der gewählte Bereich: Überschrift mit Namen (22 sp, halbfett) und „N Apps“ (13 sp,
     gedämpft; bei „Geschäftlich“ „Arbeitsprofil“), darunter seine Apps als Zeilen 44 hoch (kleines
     Symbol, Name 15 sp).
-  - „rechts“ spiegelt das Layout: Leiste rechts, Zeilen mit Symbol rechts und Namen rechtsbündig.
+  - „rechts“ stellt nur die Leiste nach rechts; Überschrift und Zeilen bleiben wie links (Symbol links,
+    linksbündig). Geändert am 12.12.2026 auf Wunsch des Auftraggebers; bis 0.1.0 war das ganze Layout gespiegelt.
   - Gewählt ist zuerst der erste Bereich; die Wahl merkt sich das ViewModel, solange der Prozess
     läuft. Verschwindet der gewählte Bereich, ist wieder der erste gewählt.
 

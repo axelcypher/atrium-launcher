@@ -5,5 +5,12 @@
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
+        <!--
+          Schritt 15: Window.setBackgroundBlurRadius verwischt das Hintergrundbild unter dem Fenster nur, wenn das Fenster
+          als durchscheinend gilt (das System prüft dieses Attribut). Weil das Fenster zugleich das Hintergrundbild zeigt,
+          zählt es für die Sichtbarkeit anderer Apps weiter als deckend. Begründung und Prüfpunkte am Gerät:
+          docs/architecture.md, „Hintergrund des App-Menüs“.
+        -->
+        <item name="android:windowIsTranslucent">true</item>
     </style>
 </resources>

@@ -55,38 +55,44 @@ public data class AgendaLists<out T>(val allDay: List<T>, val timed: List<T>) {
 }
 
 /**
- * Inhalt der Kalender-Listen (Entwurf A, docs/plan.md, „Annahmen“). Der Zeitraum ist heute und die folgenden
- * [DAYS] − 1 Tage, nach dem Datum, nicht [DAYS] × 24 Stunden.
+ * Inhalt der Kalender-Listen (Entwurf A, docs/plan.md, „Annahmen“; Zeitraum und Höchstzahlen aus [AgendaOptions]). Der
+ * Zeitraum ist heute und die folgenden [AgendaOptions.days] − 1 Tage, nach dem Datum, nicht [AgendaOptions.days] × 24
+ * Stunden.
  *
  * - **Ganztägig:** zählt, wenn der Termin heute noch läuft oder im Zeitraum beginnt; ein mehrtägiger Termin, der vor
- *   heute begann, steht also mit seinem Anfangsdatum da. Höchstens [MAX_ALL_DAY].
+ *   heute begann, steht also mit seinem Anfangsdatum da. Höchstens [AgendaOptions.maxAllDay].
  * - **Mit Uhrzeit:** zählt, solange er nicht zu Ende ist ([AgendaEntry.Timed.end] nach `now`, als Zeitpunkt) und vor
  *   dem Ende des Zeitraums (Ortszeit) beginnt; ein laufender Termin bleibt bis zu seinem Ende stehen, auch wenn er vor
- *   heute begann. Höchstens [MAX_TIMED].
+ *   heute begann. Höchstens [AgendaOptions.maxTimed].
  *
  * Beide Listen sind nach Anfang sortiert (mit Uhrzeit nach dem Zeitpunkt, so bleibt die doppelte Stunde beim Wechsel auf
  * Winterzeit in der richtigen Reihenfolge), dann nach Titel (ohne Unterschied von Groß- und Kleinschreibung, bei
  * Gleichheit genau).
  */
 public object Agenda {
-    /** Länge des Zeitraums in Tagen, heute mitgezählt. */
-    public const val DAYS: Int = 7
+    /** Standard-Länge des Zeitraums in Tagen, heute mitgezählt ([AgendaOptions.DEFAULT_DAYS]). */
+    public const val DAYS: Int = AgendaOptions.DEFAULT_DAYS
 
-    /** Höchstzahl der ganztägigen Termine. */
-    public const val MAX_ALL_DAY: Int = 3
+    /** Standard-Höchstzahl der ganztägigen Termine ([AgendaOptions.DEFAULT_MAX_ALL_DAY]). */
+    public const val MAX_ALL_DAY: Int = AgendaOptions.DEFAULT_MAX_ALL_DAY
 
-    /** Höchstzahl der Termine mit Uhrzeit. */
-    public const val MAX_TIMED: Int = 5
+    /** Standard-Höchstzahl der Termine mit Uhrzeit ([AgendaOptions.DEFAULT_MAX_TIMED]). */
+    public const val MAX_TIMED: Int = AgendaOptions.DEFAULT_MAX_TIMED
 
     private val TITLE: Comparator<String> = String.CASE_INSENSITIVE_ORDER.then(naturalOrder())
 
     /**
-     * Die beiden Listen aus [items] zur Zeit [now] (Zeit des Geräts mit Zone, auf die Minute). [entry] liefert zu jedem
-     * Element seinen Termin; die Listen enthalten die Elemente selbst.
+     * Die beiden Listen aus [items] zur Zeit [now] (Zeit des Geräts mit Zone, auf die Minute), mit Zeitraum und
+     * Höchstzahlen aus [options]. [entry] liefert zu jedem Element seinen Termin; die Listen enthalten die Elemente selbst.
      */
-    public fun <T> of(items: List<T>, now: ZonedDateTime, entry: (T) -> AgendaEntry): AgendaLists<T> {
+    public fun <T> of(
+        items: List<T>,
+        now: ZonedDateTime,
+        options: AgendaOptions = AgendaOptions.DEFAULT,
+        entry: (T) -> AgendaEntry,
+    ): AgendaLists<T> {
         val today = now.toLocalDate()
-        val endDay = today.plusDays(DAYS.toLong())
+        val endDay = today.plusDays(options.days.toLong())
         val endTime: LocalDateTime = endDay.atStartOfDay()
         val instant = now.toInstant()
         val allDay = ArrayList<Pair<T, AgendaEntry.AllDay>>()
@@ -100,11 +106,11 @@ public object Agenda {
         return AgendaLists(
             allDay = allDay
                 .sortedWith(compareBy<Pair<T, AgendaEntry.AllDay>> { it.second.start }.thenBy(TITLE) { it.second.title })
-                .take(MAX_ALL_DAY)
+                .take(options.maxAllDay)
                 .map { it.first },
             timed = timed
                 .sortedWith(compareBy<Pair<T, AgendaEntry.Timed>> { it.second.start.toInstant() }.thenBy(TITLE) { it.second.title })
-                .take(MAX_TIMED)
+                .take(options.maxTimed)
                 .map { it.first },
         )
     }

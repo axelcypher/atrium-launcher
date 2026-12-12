@@ -11,10 +11,11 @@ class MenuLayoutTest {
     private val apps = Area(Areas.DEFAULT_ID, Areas.DEFAULT_NAME)
     private val media = Area("medien", "Medien")
     private val games = Area("spiele", "Spiele")
+    private val work = Area(Areas.WORK_ID, Areas.WORK_NAME)
 
-    private fun section(area: Area?) = AreaSection(area, listOf("x"))
+    private fun section(area: Area) = AreaSection(area, listOf("x"))
 
-    private val all = listOf(section(apps), section(media), section(games), section(null))
+    private val all = listOf(section(apps), section(media), section(games), section(work))
 
     @Test
     fun `Kennungen sind fest und eindeutig`() {
