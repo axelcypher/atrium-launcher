@@ -20,7 +20,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarSource
@@ -36,6 +39,9 @@ import de.axelcypher.atrium.ui.AtriumTheme
 import de.axelcypher.atrium.ui.LauncherActions
 import de.axelcypher.atrium.ui.LauncherScreen
 import de.axelcypher.atrium.ui.LauncherState
+import de.axelcypher.atrium.update.AtriumUpdates
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /** Einzige Activity: der Startbildschirm (Kategorie HOME). Oberfläche in [LauncherScreen]. */
 class MainActivity : ComponentActivity() {
@@ -145,6 +151,14 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        /**
+         * „Update auf … installieren“ (Schritt 11): fehlt die Freigabe „Unbekannte Apps installieren“, deren Einstellung
+         * mit kurzem Hinweis; verlangt Android eine Bestätigung, deren Dialog; sonst startet die Installation.
+         */
+        override fun installUpdate() {
+            AtriumUpdates.onUserInstall(this@MainActivity)?.let(::openUpdateIntent)
+        }
+
         override fun openEvent(event: CalendarEvent) {
             // Eigene Aufgabe für die Kalender-App, nicht in der des Startbildschirms.
             val intent = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
@@ -153,6 +167,12 @@ class MainActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startSafely(intent, getString(R.string.event_open_failed))
         }
+    }
+
+    /** Öffnet die Einstellung „Unbekannte Apps installieren“ (mit Hinweis, danach noch einmal zu tippen) oder den Dialog. */
+    private fun openUpdateIntent(intent: Intent) {
+        if (intent.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES) toast(getString(R.string.update_allow))
+        startSafely(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -166,6 +186,16 @@ class MainActivity : ComponentActivity() {
         // die BackHandler in LauncherScreen, die Vorrang haben.
         onBackPressedDispatcher.addCallback(this) { model.goHome() }
         val versionLabel = getString(R.string.version_label, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+        // Was nach einem Tippen auf „Update …“ später kommt (Bestätigungsdialog von Android, Einstellung nach einem neuen
+        // Download): AtriumUpdates stellt es nur bereit, solange Atrium vorn ist; geöffnet wird es nur im Zustand STARTED.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AtriumUpdates.launchRequest.filterNotNull().collect { intent ->
+                    AtriumUpdates.consumeLaunch(intent)
+                    openUpdateIntent(intent)
+                }
+            }
+        }
         setContent {
             val menu by model.menu.collectAsStateWithLifecycle()
             val areas by model.areas.collectAsStateWithLifecycle()
@@ -189,6 +219,7 @@ class MainActivity : ComponentActivity() {
             val notificationAccess by model.notificationAccess.collectAsStateWithLifecycle()
             val dots by model.dots.collectAsStateWithLifecycle()
             val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
+            val update by AtriumUpdates.status.collectAsStateWithLifecycle()
             AtriumTheme {
                 LauncherScreen(
                     LauncherState(
@@ -217,6 +248,7 @@ class MainActivity : ComponentActivity() {
                         notificationAccess = notificationAccess,
                         dots = dots,
                         nowPlaying = nowPlaying,
+                        update = update,
                     ),
                     actions,
                 )
@@ -247,9 +279,13 @@ class MainActivity : ComponentActivity() {
         // liest sie einmal, ohne Zugriff meldet sie „keine Karte“.
         model.refreshNotificationAccess()
         media.start()
+        // Auto-Update (Schritt 11): prüft, wenn fällig; eine bereite APK installiert es erst nach onStop.
+        AtriumUpdates.onStart(this)
     }
 
     override fun onStop() {
+        // Neuaufbau (etwa Sprache geändert) heißt nicht „nicht zu sehen“: dann nicht installieren.
+        if (!isChangingConfigurations) AtriumUpdates.onStop(this)
         media.stop()
         calendarChanges.stop()
         clock.stop()

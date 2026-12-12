@@ -58,6 +58,8 @@ import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.core.NotificationDots
 import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.RailSelection
+import de.axelcypher.atrium.core.UpdateStatus
+import de.axelcypher.atrium.core.actionableVersion
 import de.axelcypher.atrium.icons.IconSource
 import de.axelcypher.atrium.media.NowPlaying
 import java.time.LocalDateTime
@@ -110,6 +112,8 @@ data class LauncherState(
     val dots: NotificationDots,
     /** Musik-Karte des App-Menüs; `null` ohne Sitzung oder ohne Zugriff. */
     val nowPlaying: NowPlaying?,
+    /** Auto-Update (Schritt 11); ist etwas zu tippen, steht im Startmenü „Update auf … installieren“. */
+    val update: UpdateStatus,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -165,6 +169,8 @@ interface LauncherActions {
     fun togglePlayback(shown: NowPlaying)
     /** Tippen auf die Musik-Karte: öffnet die App der Sitzung, die [shown] zeigt; geht das nicht, eine kurze Meldung. */
     fun openNowPlaying(shown: NowPlaying)
+    /** „Update auf … installieren“: installiert, öffnet die Freigabe oder den Bestätigungsdialog von Android. */
+    fun installUpdate()
 }
 
 /**
@@ -246,12 +252,14 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 layout = state.layout,
                 choosingLayout = state.choosingLayout,
                 notificationAccess = state.notificationAccess,
+                update = state.update,
                 onChooseLayout = actions::chooseLayout,
                 onWallpaper = actions::changeWallpaper,
                 onHomeApp = actions::chooseHomeApp,
                 onHidden = actions::openHidden,
                 onLayout = actions::setLayout,
                 onAllowNotifications = actions::allowNotifications,
+                onUpdate = actions::installUpdate,
                 onClose = actions::closeHomeMenu,
             )
         }
@@ -320,7 +328,9 @@ private fun HomeSurface(
  * Startmenü: Hintergrund, Standard-Startbildschirm, versteckte Apps und „Layout des App-Menüs“. Dieser Eintrag zeigt an
  * derselben Stelle die vier Layouts, das aktive mit Haken; die Wahl gilt sofort und schließt das Menü. Die
  * Einstellungsseite (Schritt 08) übernimmt diese Auswahl. Ohne Benachrichtigungs-Zugriff ([notificationAccess]) folgt
- * „Benachrichtigungen freigeben“ (öffnet die Einstellung des Zugriffs); mit Zugriff fehlt der Eintrag.
+ * „Benachrichtigungen freigeben“ (öffnet die Einstellung des Zugriffs); mit Zugriff fehlt der Eintrag. Gibt es beim
+ * Auto-Update etwas zu tippen ([update], Schritt 11), steht „Update auf X.Y.Z installieren“ (nach einem Fehler „… erneut
+ * versuchen“) als erster Eintrag.
  */
 @Composable
 private fun HomeMenu(
@@ -328,12 +338,14 @@ private fun HomeMenu(
     layout: MenuLayout,
     choosingLayout: Boolean,
     notificationAccess: Boolean,
+    update: UpdateStatus,
     onChooseLayout: () -> Unit,
     onWallpaper: () -> Unit,
     onHomeApp: () -> Unit,
     onHidden: () -> Unit,
     onLayout: (MenuLayout) -> Unit,
     onAllowNotifications: () -> Unit,
+    onUpdate: () -> Unit,
     onClose: () -> Unit,
 ) {
     Box(
@@ -368,6 +380,13 @@ private fun HomeMenu(
                     }
                 }
             } else {
+                update.actionableVersion()?.let { version ->
+                    val label = if (update is UpdateStatus.Failed) R.string.update_retry else R.string.update_install
+                    MenuEntry(stringResource(label, version)) {
+                        onClose()
+                        onUpdate()
+                    }
+                }
                 MenuEntry(stringResource(R.string.home_menu_wallpaper)) {
                     onClose()
                     onWallpaper()

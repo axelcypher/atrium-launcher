@@ -9,6 +9,12 @@ val atriumVersionCode = rootProject.extra["atriumVersionCode"] as Int
 @Suppress("UNCHECKED_CAST")
 val atriumSigning = rootProject.extra["atriumSigning"] as Map<String, String>?
 
+// Name von APK und AAB: atrium-<X.Y.Z>-<versionCode>-release.apk. Der Updater liest den Versionscode aus dem Namen
+// des Release-Assets (UpdateAssetName in core, docs/releasing.md).
+base {
+    archivesName.set("atrium-$atriumVersionName-$atriumVersionCode")
+}
+
 android {
     namespace = "de.axelcypher.atrium"
     compileSdk = 37

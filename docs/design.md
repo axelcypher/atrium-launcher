@@ -78,7 +78,8 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   der Titel, steht „(Ohne Titel)“ da (wie bei den Kalender-Listen); fehlt der Interpret, nur die App. Die Karte erscheint
   und verschwindet ohne Animation; die Liste darunter rückt entsprechend.
 - **Startmenü:** Ohne Benachrichtigungs-Zugriff steht nach „Layout des App-Menüs“ der Eintrag „Benachrichtigungen
-  freigeben“; mit Zugriff fehlt er.
+  freigeben“; mit Zugriff fehlt er. Gibt es beim Auto-Update etwas zu tippen (Schritt 11), steht „Update auf X.Y.Z
+  installieren“ (nach einem Fehler „Update auf X.Y.Z erneut versuchen“) als erster Eintrag, gestaltet wie die anderen.
 - Schrift: Systemschrift. Für die Hiragana-Uhr (Schritt 05) die japanische Systemschrift.
 - Symbole: aus dem Icon-Pack Whicons, unverändert; ohne Whicons-Symbol weiß (einfarbige Ebene der App,
   sonst ihre Silhouette). Während ein Symbol lädt, bleibt die Fläche leer. Das Kürzel aus zwei Zeichen

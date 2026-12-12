@@ -43,6 +43,7 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
 | 05-startseite | 1 | 9.2 | bestanden | [05-startseite-attempt-1.md](05-startseite-attempt-1.md) |
 | 06-kalender | 1 | 8.85 | bestanden | [06-kalender-attempt-1.md](06-kalender-attempt-1.md) |
 | 07-punkte-und-musik | 1 | 9.15 | bestanden | [07-punkte-und-musik-attempt-1.md](07-punkte-und-musik-attempt-1.md) |
+| 11-auto-update | 1 | 9.0 | bestanden | [11-auto-update-attempt-1.md](11-auto-update-attempt-1.md) |
 
 ## Offene Punkte
 
@@ -74,3 +75,10 @@ Mängel, fehlende zugesagte Funktion), **Niedrig** (Kleinigkeiten).
   lesen), R3 (Grenze Arbeitsprofil für die Musik-Karte in `docs/architecture.md`), R4 (`NotificationDots.isCounted`)
   und R5 (Punktgröße der Schnellzugriffe in `docs/design.md`) sind behoben. Die Review-Tests stehen in
   `core/src/test` (`NotificationDotsEdgeCaseTest`, `MusicCardEdgeCaseTest`) und `app/src/test` (`NotificationHubTest`).
+- 11-auto-update: R6 offen (Ablauf in `AtriumUpdates`, Abbildung der Installer-Ergebnisse und Zertifikatsvergleich ohne
+  Tests, wie 01 R7). R7 teilweise offen: Doku und Kommentare sagen nur noch, dass Android eine Bestätigung verlangen
+  kann; ob das erste Update nach einer Installation per Browser ohne Dialog läuft, wird mit dem ersten Release nach
+  0.1.0 am Gerät geprüft. R1 (Zeitpunkt nur ohne neues Update, die erste Prüfung nach dem Update leert den Ordner), R2
+  (gesperrter Versionscode nach dauerhaftem Fehler), R3 (Bestätigung nur, solange Atrium vorn ist), R4 (Adresse mit `URI`
+  zerlegt) und R5 (Tippen nach gescheitertem Download installiert gleich) sind behoben; die Review-Tests stehen in
+  `core/src/test` (`UpdateEdgeCaseTest`).

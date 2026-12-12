@@ -5,6 +5,11 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+- Auto-Update: Atrium prüft beim Start höchstens alle 6 Stunden die Releases auf GitHub, lädt ein neueres, prüft
+  Größe, Prüfsumme, Paket, Version und Signatur und installiert es, sobald der Startbildschirm nicht zu sehen ist.
+  Braucht es die Freigabe „Unbekannte Apps installieren“ oder eine Bestätigung, steht im Startmenü „Update auf X.Y.Z
+  installieren“. Dafür hat Atrium jetzt die Internet-Berechtigung, genutzt nur für die Releases auf GitHub
+  (Schritt 11). Die APK im Release heißt `atrium-X.Y.Z-N-release.apk`.
 - App-Menü „Leiste rechts“: Nur die Leiste steht rechts; Überschrift und App-Zeilen sind wie bei „Leiste links“
   linksbündig mit dem Symbol links (bisher war das ganze Layout gespiegelt).
 
