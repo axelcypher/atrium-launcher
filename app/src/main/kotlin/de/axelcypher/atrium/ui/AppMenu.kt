@@ -2,6 +2,7 @@ package de.axelcypher.atrium.ui
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -26,15 +28,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onLongClick
@@ -101,12 +102,12 @@ import de.axelcypher.atrium.media.NowPlaying
 /** Ab dieser Zugstrecke nach unten am Listenanfang schließt das App-Menü. */
 private val PULL_TO_CLOSE = 96.dp
 
-/** Kantenlänge der Symbole im App-Menü (docs/design.md). */
-internal val ICON_SIZE = 40.dp
+/** Kantenlänge der Symbole im Raster des App-Menüs und der Ordner (docs/design.md). */
+internal val ICON_SIZE = AtriumSize.GridIcon
 
 /**
  * Kantenlänge, in der alle Symbole geladen werden (ein Zwischenspeicher für App-Menü und Startseite). Mindestens so groß
- * wie das größte gezeichnete Symbol (Dock 44 dp, `ui/HomeScreen.kt`): Symbole werden nur verkleinert, nie hochskaliert.
+ * wie das größte gezeichnete Symbol (Raster 44 dp): Symbole werden nur verkleinert, nie hochskaliert.
  */
 internal val ICON_BITMAP_SIZE = 48.dp
 
@@ -115,8 +116,11 @@ internal const val PAUSED_ICON_ALPHA = 0.4f
 
 private const val CONTENT_APP = "app"
 
-/** Kantenlänge der kleinen Symbole in den Zeilen von A–Z und der Leiste (docs/design.md). */
-internal val SMALL_ICON_SIZE = 28.dp
+/** Kantenlänge der kleinen Symbole in den Zeilen von A–Z, der Leiste und der Treffer (docs/design.md). */
+internal val SMALL_ICON_SIZE = AtriumSize.ListAppIcon
+
+/** Abstand zwischen Symbol und Name in allen Zeilen des App-Menüs. */
+internal val ROW_ICON_GAP = 14.dp
 
 /** Höchstbreite der gedämpften Angaben rechts in einer Zeile (Hinweis, Bereich in A–Z). */
 private val TRAILING_MAX_WIDTH = 120.dp
@@ -221,8 +225,9 @@ fun AppMenu(
                         Text(
                             stringResource(R.string.no_results),
                             color = AtriumColors.TextDim,
-                            fontSize = 15.sp,
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                            fontSize = AtriumType.Body,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp),
                         )
                     }
                     LazyColumn(listModifier, contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -314,7 +319,10 @@ internal fun rememberPullToClose(onClose: () -> Unit): NestedScrollConnection {
     }
 }
 
-/** Eingabefeld im Stil der Entwürfe (Suchfeld des App-Menüs, der Auswahl-Liste und der Symbol-Auswahl). */
+/**
+ * Suchfeld (App-Menü, Auswahl-Liste, Symbol-Auswahl): links das Liniensymbol [icon] (Lupe, 20 gedimmt), [hint] im leeren
+ * Feld.
+ */
 @Composable
 internal fun TextInput(
     value: String,
@@ -326,8 +334,15 @@ internal fun TextInput(
     clearable: Boolean = false,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     fieldModifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = R.drawable.lu_search,
 ) {
-    TextInputFrame(hint, empty = value.isEmpty(), modifier, onClear = if (clearable) ({ onValueChange("") }) else null) {
+    TextInputFrame(
+        hint,
+        empty = value.isEmpty(),
+        modifier,
+        onClear = if (clearable) ({ onValueChange("") }) else null,
+        icon = icon,
+    ) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -342,8 +357,8 @@ internal fun TextInput(
 }
 
 /**
- * Dasselbe Eingabefeld mit Auswahl und Cursor ([TextFieldValue]), z. B. für einen vorbelegten Namen mit dem Cursor am
- * Ende („Bereich umbenennen“); ohne Knopf zum Leeren.
+ * Eingabefeld eines Dialogs mit Auswahl und Cursor ([TextFieldValue]), z. B. für einen vorbelegten Namen mit dem Cursor am
+ * Ende („Bereich umbenennen“); [hint] steht klein über dem Text, ohne Knopf zum Leeren. [isError]: Rand rot (Feldfehler).
  */
 @Composable
 internal fun TextInput(
@@ -355,8 +370,9 @@ internal fun TextInput(
     modifier: Modifier = Modifier,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     fieldModifier: Modifier = Modifier,
+    isError: Boolean = false,
 ) {
-    TextInputFrame(hint, empty = value.text.isEmpty(), modifier, onClear = null) {
+    TextInputFrame(hint, empty = value.text.isEmpty(), modifier, onClear = null, label = true, isError = isError) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -370,11 +386,12 @@ internal fun TextInput(
     }
 }
 
-private fun inputTextStyle() = TextStyle(color = AtriumColors.Text, fontSize = 16.sp)
+private fun inputTextStyle() = TextStyle(color = AtriumColors.Text, fontSize = AtriumType.Body)
 
 /**
- * Rahmen der Eingabefelder: 48 dp hoch, Fläche und Rand wie die Entwürfe, [hint] im leeren Feld, mit [onClear] rechts ein
- * „✕“, solange das Feld nicht leer ist. [field] ist das eigentliche Textfeld.
+ * Rahmen der Eingabefelder: 48 hoch, Ecken 12, Fläche Weiß 8 % mit Rand Weiß 14 % (bei [isError] rot), Schrift 15. Mit
+ * [icon] links ein gedimmtes Liniensymbol 20. [hint] steht im leeren Feld oder mit [label] immer klein (12) über dem Text.
+ * Mit [onClear] rechts ein „✕“, solange das Feld nicht leer ist. [field] ist das eigentliche Textfeld.
  */
 @Composable
 private fun TextInputFrame(
@@ -382,28 +399,58 @@ private fun TextInputFrame(
     empty: Boolean,
     modifier: Modifier,
     onClear: (() -> Unit)?,
+    @DrawableRes icon: Int? = null,
+    label: Boolean = false,
+    isError: Boolean = false,
     field: @Composable () -> Unit,
 ) {
+    val shape = RoundedCornerShape(AtriumSize.CornerControl)
     Row(
         modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .background(AtriumColors.Field, RoundedCornerShape(14.dp))
-            .border(1.dp, AtriumColors.FieldBorder, RoundedCornerShape(14.dp))
-            .padding(start = 16.dp, end = 4.dp),
+            .height(AtriumSize.Field)
+            .background(AtriumColors.Field, shape)
+            .border(1.dp, if (isError) AtriumColors.Danger else AtriumColors.FieldBorder, shape)
+            .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (empty) Text(hint, color = AtriumColors.TextDim, fontSize = 16.sp)
-            field()
+        if (icon != null) LineIcon(icon, AtriumSize.IconMenu, AtriumColors.TextDim)
+        if (label) {
+            Column(Modifier.weight(1f)) {
+                Text(hint, color = AtriumColors.TextDim, fontSize = AtriumType.Small, maxLines = 1)
+                field()
+            }
+        } else {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (empty) Text(hint, color = AtriumColors.TextDim, fontSize = AtriumType.Body, maxLines = 1)
+                field()
+            }
         }
         if (onClear != null && !empty) {
             val clear = stringResource(R.string.search_clear)
-            TextButton(onClick = onClear, modifier = Modifier.semantics { contentDescription = clear }) {
-                Text("✕", color = AtriumColors.TextDim, fontSize = 16.sp)
+            Box(
+                Modifier
+                    .size(AtriumSize.IconButton)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onClear)
+                    .semantics { contentDescription = clear },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("✕", color = AtriumColors.TextDim, fontSize = AtriumType.Body)
             }
         }
     }
+}
+
+/** Platz eines Menüsymbols (20) vor Einträgen ohne Symbol, damit ihr Text mit den übrigen Einträgen fluchtet. */
+@Composable
+internal fun MenuIconSpace() = Spacer(Modifier.size(AtriumSize.IconMenu))
+
+/** Haken der gewählten Option eines Menüs ([MenuCheck]); für Bedienungshilfen [label] („aktuell“). */
+@Composable
+internal fun CurrentCheck(label: String) {
+    Box(Modifier.semantics { contentDescription = label }) { MenuCheck() }
 }
 
 /**
@@ -434,36 +481,42 @@ internal fun AppActions(
     if (choosingFolder && folder != null) {
         FolderChoiceItems(app, folder, slot, actions, dismiss)
     } else if (!choosingArea) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.app_menu_info)) },
+        AtriumMenuItem(
+            text = stringResource(R.string.app_menu_info),
+            icon = R.drawable.lu_info,
             onClick = {
                 dismiss()
                 actions.showDetails(app)
             },
         )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.app_menu_rename)) },
+        AtriumMenuItem(
+            text = stringResource(R.string.app_menu_rename),
+            icon = R.drawable.lu_pencil,
             onClick = {
                 dismiss()
                 actions.openAppRename(app)
             },
         )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.app_menu_icon)) },
+        AtriumMenuItem(
+            text = stringResource(R.string.app_menu_icon),
+            icon = R.drawable.lu_image,
             onClick = {
                 dismiss()
                 actions.openAppIconPicker(app)
             },
         )
         if (folder != null && folder.offered) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.folder_menu)) },
+            AtriumMenuItem(
+                text = stringResource(R.string.folder_menu),
+                icon = R.drawable.lu_folder,
+                trailing = { MenuChevron() },
                 onClick = { choosingFolder = true },
             )
         }
         folder?.openIn?.let { id ->
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.folder_remove_app)) },
+            AtriumMenuItem(
+                text = stringResource(R.string.folder_remove_app),
+                icon = R.drawable.lu_folder_output,
                 onClick = {
                     dismiss()
                     actions.removeFromFolder(id, app)
@@ -472,28 +525,33 @@ internal fun AppActions(
         }
         if (slot == null && folder?.home != true) {
             if (app.entry.profile != ProfileKind.WORK) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.app_menu_area)) },
+                AtriumMenuItem(
+                    text = stringResource(R.string.app_menu_area),
+                    icon = R.drawable.lu_layout_grid,
+                    trailing = { MenuChevron() },
                     onClick = { choosingArea = true },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.app_menu_hide)) },
+            AtriumMenuItem(
+                text = stringResource(R.string.app_menu_hide),
+                icon = R.drawable.lu_eye_off,
                 onClick = {
                     dismiss()
                     actions.hide(app)
                 },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.app_menu_home)) },
+            AtriumMenuItem(
+                text = stringResource(R.string.app_menu_home),
+                icon = R.drawable.lu_house,
                 onClick = {
                     dismiss()
                     actions.startPlacing(HomeTile.App(app))
                 },
             )
         } else if (slot != null) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.slot_clear)) },
+            AtriumMenuItem(
+                text = stringResource(R.string.slot_clear),
+                icon = R.drawable.lu_x,
                 onClick = {
                     dismiss()
                     actions.clearSlot(slot)
@@ -501,8 +559,10 @@ internal fun AppActions(
             )
         }
         if (app.removable) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.app_menu_uninstall)) },
+            AtriumMenuItem(
+                text = stringResource(R.string.app_menu_uninstall),
+                icon = R.drawable.lu_trash,
+                danger = true,
                 onClick = {
                     dismiss()
                     actions.uninstall(app)
@@ -513,11 +573,13 @@ internal fun AppActions(
         val currentId = areas.areaOf(app.entry.key).id
         val currentLabel = stringResource(R.string.area_current)
         // „Geschäftlich“ fehlt: Ihm lassen sich keine Apps zuordnen (es ist das Arbeitsprofil).
-        areas.assignable.forEach { area ->
-            DropdownMenuItem(
-                text = { Text(area.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                trailingIcon = if (area.id == currentId) {
-                    { Text("✓", modifier = Modifier.semantics { contentDescription = currentLabel }) }
+        val assignable = areas.assignable
+        assignable.forEach { area ->
+            AtriumMenuItem(
+                text = area.name,
+                leading = { MenuIconSpace() },
+                trailing = if (area.id == currentId) {
+                    { CurrentCheck(currentLabel) }
                 } else {
                     null
                 },
@@ -527,8 +589,10 @@ internal fun AppActions(
                 },
             )
         }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.area_new)) },
+        if (assignable.isNotEmpty()) MenuDivider()
+        AtriumMenuItem(
+            text = stringResource(R.string.area_new),
+            icon = R.drawable.lu_plus,
             onClick = {
                 dismiss()
                 onNewArea(app)
@@ -579,66 +643,78 @@ internal fun <E : Any> NameDialog(
         error = result
         if (result == null) onDismiss()
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = AtriumColors.Sheet,
-        titleContentColor = AtriumColors.Text,
-        textContentColor = AtriumColors.Text,
-        shape = RoundedCornerShape(24.dp),
-        title = { Text(title) },
-        text = {
-            val focus = remember { FocusRequester() }
-            Column {
-                TextInput(
-                    value = name,
-                    onValueChange = {
-                        // Nur geänderter Text nimmt den Hinweis weg, nicht Cursor, Auswahl oder das Ende einer Eingabe der Tastatur.
-                        if (it.text != name.text) error = null
-                        name = it
-                    },
-                    hint = stringResource(R.string.area_name),
-                    imeAction = ImeAction.Done,
-                    onImeAction = { submit(name.text) },
-                    capitalization = KeyboardCapitalization.Sentences,
-                    fieldModifier = Modifier.focusRequester(focus),
+    val focus = remember { FocusRequester() }
+    AtriumDialog(
+        title = title,
+        onDismiss = onDismiss,
+        buttons = {
+            val cancel = @Composable {
+                AtriumButton(stringResource(R.string.area_cancel), onClick = onDismiss, kind = ButtonKind.Ghost)
+            }
+            val ok = @Composable { AtriumButton(confirm, onClick = { submit(name.text) }, kind = ButtonKind.Primary) }
+            if (reset == null) {
+                cancel()
+                ok()
+            } else {
+                // „Zurücksetzen“ in eigener Zeile links, darunter Abbrechen und die Hauptaktion rechts (Mockup 05).
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AtriumButton(reset, onClick = { submit("") }, kind = ButtonKind.Ghost)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        cancel()
+                        ok()
+                    }
+                }
+            }
+        },
+    ) {
+        Column {
+            TextInput(
+                value = name,
+                onValueChange = {
+                    // Nur geänderter Text nimmt den Hinweis weg, nicht Cursor, Auswahl oder das Ende einer Eingabe der Tastatur.
+                    if (it.text != name.text) error = null
+                    name = it
+                },
+                hint = stringResource(R.string.area_name),
+                imeAction = ImeAction.Done,
+                onImeAction = { submit(name.text) },
+                capitalization = KeyboardCapitalization.Sentences,
+                fieldModifier = Modifier.focusRequester(focus),
+                isError = error != null,
+            )
+            note?.let {
+                Text(
+                    it,
+                    color = AtriumColors.TextDim,
+                    fontSize = AtriumType.Secondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp, start = 4.dp),
                 )
-                note?.let {
-                    Text(
-                        it,
-                        color = AtriumColors.TextDim,
-                        fontSize = 13.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 8.dp, start = 4.dp),
-                    )
-                }
-                error?.let {
-                    Text(
-                        errorText(it),
-                        color = AtriumColors.Text,
-                        fontSize = 13.sp,
-                        modifier = Modifier
-                            .padding(top = 8.dp, start = 4.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
             }
-            LaunchedEffect(Unit) {
-                // Tastatur gleich zeigen; ist das Feld noch nicht angehängt, tippt man eben selbst hinein.
-                try {
-                    focus.requestFocus()
-                } catch (_: IllegalStateException) {
-                }
+            error?.let {
+                Text(
+                    errorText(it),
+                    color = AtriumColors.Danger,
+                    fontSize = AtriumType.Secondary,
+                    modifier = Modifier
+                        .padding(top = 8.dp, start = 4.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
-        },
-        confirmButton = { TextButton(onClick = { submit(name.text) }) { Text(confirm) } },
-        dismissButton = {
-            Row {
-                reset?.let { TextButton(onClick = { submit("") }) { Text(it) } }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.area_cancel)) }
+        }
+        LaunchedEffect(Unit) {
+            // Tastatur gleich zeigen; ist das Feld noch nicht angehängt, tippt man eben selbst hinein.
+            try {
+                focus.requestFocus()
+            } catch (_: IllegalStateException) {
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -655,8 +731,8 @@ private fun areaErrorText(error: AreaError): String = when (error) {
 }
 
 /**
- * Eine App-Zeile (Suchtreffer, versteckte Apps, Auswahl-Liste der Startseite): Symbol, Name, Hinweis „Arbeit“ oder
- * „Klon“, 56 dp hoch. Tippen ruft [onLaunch], langes Drücken öffnet ein Menü mit [menu] bzw. mit [hold] das Popup der App
+ * Eine App-Zeile (Suchtreffer, versteckte Apps, Auswahl-Liste der Startseite): Symbol 28, Name 15, Hinweis „Arbeit“
+ * oder „Klon“, 48 dp hoch. Tippen ruft [onLaunch], langes Drücken öffnet ein Menü mit [menu] bzw. mit [hold] das Popup der App
  * (ohne beides nichts). [dot] zeigt den Benachrichtigungspunkt (nur bei den Suchtreffern des App-Menüs).
  */
 @Composable
@@ -671,9 +747,9 @@ internal fun AppRow(
     ListRow(
         app,
         icons,
-        height = 56.dp,
-        iconSize = ICON_SIZE,
-        nameSize = 16.sp,
+        height = AtriumSize.ListRow,
+        iconSize = SMALL_ICON_SIZE,
+        nameSize = AtriumType.Body,
         onLaunch = onLaunch,
         menu = menu,
         dot = dot,
@@ -682,7 +758,7 @@ internal fun AppRow(
 }
 
 /**
- * Eine App-Zeile in allen Größen (Suchtreffer und versteckte Apps 56 dp, A–Z 40 dp, Leiste 44 dp): Symbol, Name,
+ * Eine App-Zeile in allen Größen (Suchtreffer, versteckte Apps und Leiste 48 dp, A–Z 32 dp): Symbol, 14 Abstand, Name,
  * Hinweis „Arbeit“ oder „Klon“ (12 sp, gedämpft) und rechts außen [trailing] (der Bereich in A–Z, 11 sp, gedämpft).
  * [dot] zeigt den Benachrichtigungspunkt am Symbol; langes Drücken wie bei [LaunchTarget].
  */
@@ -696,7 +772,7 @@ internal fun ListRow(
     onLaunch: (InstalledApp, Rect?) -> Unit,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
     trailing: String? = null,
-    horizontalPadding: Dp = 20.dp,
+    horizontalPadding: Dp = AtriumSize.PageMargin,
     dot: Boolean = false,
     hold: AppHold? = null,
 ) {
@@ -710,7 +786,7 @@ internal fun ListRow(
         ) {
             val badge = badgeOf(app)?.let { stringResource(it) }
             val icon = @Composable { AppIcon(app, icons, iconSize, dot) }
-            val gap = @Composable { Spacer(Modifier.width(if (iconSize < ICON_SIZE) 12.dp else 14.dp)) }
+            val gap = @Composable { Spacer(Modifier.width(ROW_ICON_GAP)) }
             val hint = @Composable { text: String, size: TextUnit, start: Dp, end: Dp ->
                 Text(
                     text,
@@ -725,14 +801,14 @@ internal fun ListRow(
             icon()
             gap()
             AppName(app, nameSize, TextAlign.Start, Modifier.weight(1f))
-            badge?.let { hint(it, 12.sp, 8.dp, 0.dp) }
-            trailing?.let { hint(it, 11.sp, 8.dp, 0.dp) }
+            badge?.let { hint(it, AtriumType.Small, 8.dp, 0.dp) }
+            trailing?.let { hint(it, AtriumType.GridLabel, 8.dp, 0.dp) }
         }
     }
 }
 
 /**
- * Eine App als Kachel im Raster des Akkordeons: Symbol über dem Namen (10.5 sp, eine Zeile). Der Hinweis „Arbeit“
+ * Eine App als Kachel im Raster des Akkordeons: Symbol 44 über dem Namen (11 sp, eine Zeile). Der Hinweis „Arbeit“
  * oder „Klon“ steht hier nur für Bedienungshilfen, sichtbar ist kein Platz dafür. [dot] zeigt den
  * Benachrichtigungspunkt am Symbol.
  */
@@ -756,7 +832,7 @@ internal fun AppTile(
             Text(
                 app.entry.label,
                 color = if (app.paused) AtriumColors.TextDim else AtriumColors.GridLabel,
-                fontSize = 10.5.sp,
+                fontSize = AtriumType.GridLabel,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -842,7 +918,7 @@ private fun LaunchTarget(
             content()
         }
         if (menu != null) {
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            AtriumMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 menu { expanded = false }
             }
         }
@@ -948,13 +1024,13 @@ internal fun NotificationDot(iconSize: Dp, modifier: Modifier = Modifier) {
 /** Kürzel-Kachel wie in den Entwürfen; nur noch Rückfall, wenn sich gar kein Symbol zeichnen lässt. */
 @Composable
 internal fun MonogramTile(label: String, size: Dp) {
-    // Ecken und Schrift wachsen mit der Kachel (40 dp: Ecken 12 dp, 14 sp).
+    // Ecken und Schrift wachsen mit der Kachel (44 dp: Ecken 12 dp, 14 sp).
     val scale = size / ICON_SIZE
     Box(
         Modifier
             .size(size)
-            .background(AtriumColors.Tile, RoundedCornerShape(12.dp * scale))
-            .border(1.dp, AtriumColors.TileBorder, RoundedCornerShape(12.dp * scale)),
+            .background(AtriumColors.Tile, RoundedCornerShape(AtriumSize.CornerControl * scale))
+            .border(1.dp, AtriumColors.TileBorder, RoundedCornerShape(AtriumSize.CornerControl * scale)),
         contentAlignment = Alignment.Center,
     ) {
         Text(Monogram.of(label), color = AtriumColors.Text, fontSize = 14.sp * scale, fontWeight = FontWeight.SemiBold)

@@ -5,11 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -36,9 +32,9 @@ internal fun LazyListScope.backupSection(actions: LauncherActions) {
 }
 
 /**
- * Dialog der Sicherung (Schritt 13), gestaltet wie die Dialoge der Bereiche: die Rückfrage „Einrichtung
- * wiederherstellen?“ mit Übersicht ([BackupDialog.Confirm]) oder der Grund, warum Sichern bzw. Wiederherstellen nicht
- * ging ([BackupDialog.Failed]).
+ * Dialog der Sicherung (Schritt 13) als [AtriumDialog]: die Rückfrage „Einrichtung wiederherstellen?“ mit Übersicht
+ * ([BackupDialog.Confirm], „Abbrechen“ als Text-Knopf, „Wiederherstellen“ als Hauptknopf) oder der Grund, warum Sichern
+ * bzw. Wiederherstellen nicht ging ([BackupDialog.Failed], nur „OK“).
  */
 @Composable
 internal fun BackupPrompt(dialog: BackupDialog, actions: LauncherActions) {
@@ -74,22 +70,22 @@ private fun BackupAlert(
     dismiss: String?,
     actions: LauncherActions,
 ) {
-    AlertDialog(
-        onDismissRequest = actions::closeBackupDialog,
-        containerColor = AtriumColors.Sheet,
-        titleContentColor = AtriumColors.Text,
-        textContentColor = AtriumColors.Text,
-        shape = RoundedCornerShape(24.dp),
-        title = { Text(title) },
-        text = {
-            // Die Übersicht kann bei großer Schrift lang werden: dann scrollt sie, die Knöpfe bleiben sichtbar.
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                lines.forEach { Text(it) }
-            }
+    AtriumDialog(
+        title = title,
+        onDismiss = actions::closeBackupDialog,
+        buttons = {
+            if (dismiss != null) AtriumButton(dismiss, actions::closeBackupDialog, kind = ButtonKind.Ghost)
+            AtriumButton(confirm, onConfirm, kind = ButtonKind.Primary)
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
-        dismissButton = dismiss?.let { { TextButton(onClick = actions::closeBackupDialog) { Text(it) } } },
-    )
+    ) {
+        // Die Übersicht kann bei großer Schrift lang werden: dann scrollt sie, die Knöpfe bleiben sichtbar.
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            lines.forEach { DialogText(it) }
+        }
+    }
 }
 
 /**

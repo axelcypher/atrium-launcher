@@ -39,18 +39,21 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.time.format.TextStyle as JavaTextStyle
 
-/** Maße der Kalender-Listen (docs/design.md, „Startseite“). */
-private val ROW_HEIGHT = 19.dp
-private val LIST_GAP = 12.dp
-private val COLUMN_GAP = 8.dp
-private val TEXT_SIZE = 13.5.sp
+/**
+ * Maße der Kalender-Listen (Schritt 24, kompakt, docs/design.md, „Startseite“): Zeile 17 hoch, 10 zwischen den Listen,
+ * 6 zwischen den Spalten, Schrift 12.
+ */
+private val ROW_HEIGHT = 17.dp
+private val LIST_GAP = 10.dp
+private val COLUMN_GAP = 6.dp
+private val TEXT_SIZE = 12.sp
 
 /**
- * Breite der Spalten Wochentag (30 dp) und Datum/Uhrzeit (44 dp) im Entwurf, als Vielfaches der Schriftgröße: So wachsen
+ * Breite der Spalten Wochentag (26 dp) und Datum/Uhrzeit (40 dp) im Entwurf, als Vielfaches der Schriftgröße: So wachsen
  * sie mit der Schrift des Systems und schneiden bei großer Schrift nichts ab.
  */
-private const val WEEKDAY_EM = 30f / 13.5f
-private const val STAMP_EM = 44f / 13.5f
+private const val WEEKDAY_EM = 26f / 12f
+private const val STAMP_EM = 40f / 12f
 
 /** Datum ganztägiger Termine und Uhrzeit der übrigen, fest wie im Entwurf. */
 private val DATE = DateTimeFormatter.ofPattern("dd/MM")
@@ -97,7 +100,7 @@ fun HomeAgenda(
 /** Breite der Spalten Wochentag und Datum/Uhrzeit, aus der Schriftgröße gerechnet. */
 private class ColumnWidths(val weekday: Dp, val stamp: Dp)
 
-/** Schriften der Listen: 13.5 sp mit dem Textschatten der Startseite. */
+/** Schriften der Listen: 12 sp mit dem Textschatten der Startseite. */
 private class AgendaStyles(shadow: Shadow) {
     /** Wochentag. */
     val weekday = TextStyle(color = AtriumColors.AgendaMeta, fontSize = TEXT_SIZE, shadow = shadow)

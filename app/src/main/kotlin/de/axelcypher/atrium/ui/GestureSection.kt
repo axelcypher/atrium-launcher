@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,8 +17,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.core.GestureSettings
 import de.axelcypher.atrium.core.HomeGesture
@@ -37,8 +35,8 @@ data class Gestures(
 
 /**
  * Abschnitt „Gesten“ der Einstellungsseite (Schritt 19): die Schalter „Nach unten wischen: Benachrichtigungen“ und
- * „Doppeltippen: Bildschirm sperren“ (Haken wie bei den Kalendern, für Bedienungshilfen Schalter), darunter
- * „Bedienungshilfe“ mit dem Zustand des Dienstes („an“/„aus“); Tippen öffnet die Bedienungshilfen des Systems.
+ * „Doppeltippen: Bildschirm sperren“ ([AtriumSwitch], für Bedienungshilfen Schalter), darunter „Bedienungshilfe“ mit dem
+ * Zustand des Dienstes („an“/„aus“); Tippen öffnet die Bedienungshilfen des Systems.
  */
 internal fun LazyListScope.gestureSection(gestures: Gestures, actions: LauncherActions) {
     val settings = gestures.settings
@@ -56,14 +54,35 @@ internal fun LazyListScope.gestureSection(gestures: Gestures, actions: LauncherA
     item(key = "gesture_service") { ServiceRow(gestures.serviceOn, actions::openGestureService) }
 }
 
-/** Schalter einer Geste: Haken wie bei den Kalendern, für Bedienungshilfen ein Schalter; lange Namen umbrechen. */
+/**
+ * Schalter einer Geste: Name (15, lange Namen umbrechen nach zwei Zeilen) und rechts [AtriumSwitch]; die ganze Zeile ist
+ * für Bedienungshilfen ein Schalter, das Bild des Schalters selbst trägt keine eigene Bedienung.
+ */
 @Composable
-private fun SwitchRow(text: String, on: Boolean, onChange: (Boolean) -> Unit) =
-    CheckRow(text, detail = null, checked = on, role = Role.Switch, maxLines = 2, onChange = onChange)
+private fun SwitchRow(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = AtriumSize.ListRow)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = AtriumSize.PageMargin, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            color = AtriumColors.Text,
+            fontSize = AtriumType.Body,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        AtriumSwitch(checked = on, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
+    }
+}
 
 /**
- * „Bedienungshilfe“ mit Erklärung darunter und dem Zustand rechts („an“/„aus“); die ganze Zeile ist ein Knopf zur
- * Einstellung des Systems. Bedienungshilfen lesen den Zustand als Zustand des Knopfs.
+ * „Bedienungshilfe“ mit Erklärung darunter (zweizeilig, 60 hoch) und dem Zustand rechts („an“/„aus“); die ganze Zeile ist
+ * ein Knopf zur Einstellung des Systems. Bedienungshilfen lesen den Zustand als Zustand des Knopfs.
  */
 @Composable
 private fun ServiceRow(on: Boolean, onClick: () -> Unit) {
@@ -71,20 +90,25 @@ private fun ServiceRow(on: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = AtriumSize.ListRowTwoLine)
             .clickable(onClickLabel = stringResource(R.string.gesture_service_open), role = Role.Button, onClick = onClick)
             .semantics { stateDescription = state }
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = AtriumSize.PageMargin, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.gesture_service), color = AtriumColors.Text, fontSize = 16.sp)
-            Text(stringResource(R.string.gesture_service_detail), color = AtriumColors.TextDim, fontSize = 13.sp)
+            Text(stringResource(R.string.gesture_service), color = AtriumColors.Text, fontSize = AtriumType.Body)
+            Text(
+                stringResource(R.string.gesture_service_detail),
+                color = AtriumColors.TextDim,
+                fontSize = AtriumType.Secondary,
+                lineHeight = AtriumType.SecondaryLine,
+            )
         }
         Text(
             state,
             color = AtriumColors.Text,
-            fontSize = 16.sp,
+            fontSize = AtriumType.Body,
             modifier = Modifier.padding(start = 12.dp).clearAndSetSemantics {},
         )
     }
@@ -92,8 +116,8 @@ private fun ServiceRow(on: Boolean, onClick: () -> Unit) {
 
 /**
  * Hinweis „Bedienungshilfe für Gesten einschalten“ (Schritt 19), wenn eine Geste [gesture] nur mit der Bedienungshilfe
- * wirkt und sie aus ist: erklärt kurz, warum, und dass sie nichts liest; „Zur Einstellung“ öffnet die Bedienungshilfen
- * des Systems, „Abbrechen“ schließt. Gestaltet wie die Dialoge der Bereiche.
+ * wirkt und sie aus ist: erklärt kurz, warum, und dass sie nichts liest; „Zur Einstellung“ (Hauptknopf) öffnet die
+ * Bedienungshilfen des Systems, „Abbrechen“ schließt ([AtriumDialog]).
  */
 @Composable
 internal fun GestureHintDialog(gesture: HomeGesture, actions: LauncherActions) {
@@ -101,22 +125,21 @@ internal fun GestureHintDialog(gesture: HomeGesture, actions: LauncherActions) {
         HomeGesture.SWIPE_DOWN -> R.string.gesture_hint_notifications
         HomeGesture.DOUBLE_TAP -> R.string.gesture_hint_lock
     }
-    AlertDialog(
-        onDismissRequest = actions::closeGestureHint,
-        containerColor = AtriumColors.Sheet,
-        titleContentColor = AtriumColors.Text,
-        textContentColor = AtriumColors.Text,
-        shape = RoundedCornerShape(24.dp),
-        title = { Text(stringResource(R.string.gesture_hint_title)) },
-        text = { Text(stringResource(text)) },
-        confirmButton = {
-            TextButton(
+    AtriumDialog(
+        title = stringResource(R.string.gesture_hint_title),
+        onDismiss = actions::closeGestureHint,
+        buttons = {
+            AtriumButton(stringResource(R.string.area_cancel), actions::closeGestureHint, kind = ButtonKind.Ghost)
+            AtriumButton(
+                stringResource(R.string.gesture_hint_open),
                 onClick = {
                     actions.closeGestureHint()
                     actions.openGestureService()
                 },
-            ) { Text(stringResource(R.string.gesture_hint_open)) }
+                kind = ButtonKind.Primary,
+            )
         },
-        dismissButton = { TextButton(onClick = actions::closeGestureHint) { Text(stringResource(R.string.area_cancel)) } },
-    )
+    ) {
+        DialogText(stringResource(text))
+    }
 }

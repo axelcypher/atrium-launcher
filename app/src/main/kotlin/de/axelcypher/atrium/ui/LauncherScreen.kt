@@ -4,8 +4,10 @@ import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,10 +27,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +54,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.IconChoices
 import de.axelcypher.atrium.IconPickerTarget
 import de.axelcypher.atrium.R
@@ -400,6 +401,13 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         backdrop = state.menuBackdrop,
     )
     WindowBlur(menuBlur)
+    // Die Symbol-Auswahl ist eine Seite mit durchscheinendem Schleier (pageVeil): App-Menü, Einstellungsseite und offener
+    // Ordner darunter blenden aus, während sie einblendet, damit nur das verwischte Hintergrundbild durchscheint.
+    val underPicker by animateFloatAsState(
+        targetValue = if (state.iconPicker != null) 0f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "underPicker",
+    )
     val homeBlur = remember(menuBlur) { Modifier.menuBlur(menuBlur) }
     // App, für die gerade ein Bereich angelegt wird („Neuer Bereich …“ im Popup); der Dialog überlebt das Popup.
     var newAreaFor by remember { mutableStateOf<InstalledApp?>(null) }
@@ -453,7 +461,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 // Unter der offenen Symbol-Auswahl und dem Popup einer App für TalkBack verborgen, ebenso ausgeblendet beim
                 // Ziehen; dann nimmt es außer dem ziehenden Finger auch keine Berührung an.
                 modifier = Modifier
-                    .graphicsLayer { alpha = menuAlpha }
+                    .graphicsLayer { alpha = menuAlpha * underPicker }
                     .blockTouchesBelow()
                     .blockWhileHidden(slotDrag)
                     .hiddenUnder(
@@ -488,7 +496,10 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 gestures = state.gestures,
                 actions = actions,
                 // Unter der offenen Symbol-Auswahl für TalkBack verborgen.
-                modifier = Modifier.blockTouchesBelow().hiddenUnder(state.iconPicker != null),
+                modifier = Modifier
+                    .graphicsLayer { alpha = underPicker }
+                    .blockTouchesBelow()
+                    .hiddenUnder(state.iconPicker != null),
             )
         }
 
@@ -523,7 +534,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 actions = homeActions,
                 hold = hold,
                 modifier = Modifier
-                    .graphicsLayer { alpha = if (draggedOut) 0f else 1f }
+                    .graphicsLayer { alpha = if (draggedOut) 0f else underPicker }
                     .blockTouchesBelow()
                     .hiddenUnder(state.iconPicker != null || state.appPopup != null || draggedOut),
             )
@@ -657,24 +668,15 @@ private data class ShownPopup(
  */
 @Composable
 private fun ShortcutSlotActions(slot: HomeSlot, actions: LauncherActions) {
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.slot_clear)) },
-        onClick = { actions.clearSlot(slot) },
-    )
+    AtriumMenuItem(stringResource(R.string.slot_clear), onClick = { actions.clearSlot(slot) }, icon = R.drawable.lu_x)
 }
 
 /** Popup eines Platzes ohne App (leer oder App fehlt): „App wählen …“ und, wenn er belegt ist, „Vom Platz entfernen“. */
 @Composable
 private fun EmptySlotActions(slot: HomeSlot, assigned: Boolean, actions: LauncherActions) {
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.slot_choose)) },
-        onClick = { actions.openPicker(slot) },
-    )
+    AtriumMenuItem(stringResource(R.string.slot_choose), onClick = { actions.openPicker(slot) }, icon = R.drawable.lu_app_window)
     if (assigned) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.slot_clear)) },
-            onClick = { actions.clearSlot(slot) },
-        )
+        AtriumMenuItem(stringResource(R.string.slot_clear), onClick = { actions.clearSlot(slot) }, icon = R.drawable.lu_x)
     }
 }
 
@@ -772,7 +774,7 @@ private fun HomeSurface(
  * dort auch das Layout des App-Menüs). Ohne Benachrichtigungs-Zugriff ([notificationAccess]) folgt „Benachrichtigungen
  * freigeben“ (öffnet die Einstellung des Zugriffs); mit Zugriff fehlt der Eintrag. Gibt es beim Auto-Update etwas zu
  * tippen ([update], Schritt 11), steht „Update auf X.Y.Z installieren“ (nach einem Fehler „… erneut versuchen“) als
- * erster Eintrag.
+ * erster Eintrag. Blatt unten mit Ecken 20, Einträge 48 hoch mit Schrift 15, darunter die Version 12 gedimmt.
  */
 @Composable
 private fun HomeMenu(
@@ -797,7 +799,7 @@ private fun HomeMenu(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(AtriumColors.Sheet, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(AtriumColors.Sheet, RoundedCornerShape(topStart = AtriumSize.CornerSheet, topEnd = AtriumSize.CornerSheet))
                 // Klicks auf das Blatt selbst sollen es nicht schließen.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .navigationBarsPadding()
@@ -831,22 +833,27 @@ private fun HomeMenu(
             Text(
                 versionLabel,
                 color = AtriumColors.TextDim,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                fontSize = AtriumType.Small,
+                modifier = Modifier.padding(horizontal = MENU_ENTRY_PADDING, vertical = 8.dp),
             )
         }
     }
 }
 
+/** Rand links und rechts der Einträge des Startmenüs (Mockup: 24). */
+private val MENU_ENTRY_PADDING = 24.dp
+
+/** Eintrag des Startmenüs: mindestens 48 hoch (zweizeilig bei großer Schrift höher), Schrift 15. */
 @Composable
 private fun MenuEntry(text: String, onClick: () -> Unit) {
-    Text(
-        text,
-        color = AtriumColors.Text,
-        fontSize = 16.sp,
-        modifier = Modifier
+    Box(
+        Modifier
             .fillMaxWidth()
+            .heightIn(min = AtriumSize.ListRow)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-    )
+            .padding(horizontal = MENU_ENTRY_PADDING, vertical = 4.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(text, color = AtriumColors.Text, fontSize = AtriumType.Body)
+    }
 }

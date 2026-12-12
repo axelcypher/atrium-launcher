@@ -199,6 +199,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 21 | [Unschärfe ohne System-Blur, Kontrast der Einstellungen](steps/21-unschaerfe-ohne-system.md) | Rückmeldung vom 12.12.2026: Atrium verwischt das Hintergrundbild selbst, wo das System es nicht erlaubt; Einstellungsseite fast deckend | 15 | bestanden (8.8) |
 | 22 | [Lucide-Symbole](steps/22-lucide-symbole.md) | Wunsch vom 12.12.2026: rund 1.500 allgemeine Strich-Symbole (ISC) fest in Atrium, als Reiter der Symbol-Auswahl für Bereiche und Apps | 14, 20 | bestanden (9.1) |
 | 23 | [Termin mit URL öffnet die URL](steps/23-termin-url.md) | Wunsch vom 12.12.2026: Tippen auf einen Termin öffnet sein URL-Feld (ICSx5), sonst den Termin; nie Links aus der Beschreibung | 06, 08 | bestanden (9.05) |
+| 24 | [Design „Latinum Glas“](steps/24-design-latinum-glas.md) | Freigabe vom 12.12.2026: einheitliches Designsystem aller Latinum-Apps, kompakte Größen, Startseite ~75 %, App-Symbol A1 | 13, 16–23 | in Arbeit |
 
 04 und 05 konnten parallel laufen; jeder ändert nur seine eigenen Dateien. Ebenso liefen 08 und 12 parallel (12:
 `ui/HomeScreen.kt`, `AgendaPlacement`, `HomeSlots`; 08: `Agenda`, `CalendarReader`, Einstellungsseite, Startmenü) und

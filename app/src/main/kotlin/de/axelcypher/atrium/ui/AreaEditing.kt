@@ -4,11 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -21,7 +16,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.core.Area
 import de.axelcypher.atrium.core.AreaIcon
@@ -116,56 +110,38 @@ internal fun ColumnScope.AreaMenuItems(
     shown: List<String>?,
     dismiss: () -> Unit,
 ) {
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.area_rename)) },
-        onClick = {
-            dismiss()
-            editor.renaming = area
-        },
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.area_icon)) },
-        onClick = {
-            dismiss()
-            actions.openIconPicker(area.id)
-        },
-    )
+    AtriumMenuItem(stringResource(R.string.area_rename), icon = R.drawable.lu_pencil, onClick = {
+        dismiss()
+        editor.renaming = area
+    })
+    AtriumMenuItem(stringResource(R.string.area_icon), icon = R.drawable.lu_image, onClick = {
+        dismiss()
+        actions.openIconPicker(area.id)
+    })
     if (area.icon != null) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.area_icon_clear)) },
-            onClick = {
-                dismiss()
-                actions.clearAreaIcon(area.id)
-            },
-        )
+        AtriumMenuItem(stringResource(R.string.area_icon_clear), icon = R.drawable.lu_x, onClick = {
+            dismiss()
+            actions.clearAreaIcon(area.id)
+        })
     }
     val position = shown?.indexOf(area.id) ?: -1
     if (shown != null && position > 0) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.area_move_forward)) },
-            onClick = {
-                dismiss()
-                actions.moveArea(area.id, shown, -1)
-            },
-        )
+        AtriumMenuItem(stringResource(R.string.area_move_forward), icon = R.drawable.lu_arrow_up, onClick = {
+            dismiss()
+            actions.moveArea(area.id, shown, -1)
+        })
     }
     if (shown != null && position >= 0 && position < shown.lastIndex) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.area_move_back)) },
-            onClick = {
-                dismiss()
-                actions.moveArea(area.id, shown, 1)
-            },
-        )
+        AtriumMenuItem(stringResource(R.string.area_move_back), icon = R.drawable.lu_arrow_down, onClick = {
+            dismiss()
+            actions.moveArea(area.id, shown, 1)
+        })
     }
     if (areas.canDelete(area.id)) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.area_delete)) },
-            onClick = {
-                dismiss()
-                editor.deleting = area
-            },
-        )
+        AtriumMenuItem(stringResource(R.string.area_delete), icon = R.drawable.lu_trash, danger = true, onClick = {
+            dismiss()
+            editor.deleting = area
+        })
     }
 }
 
@@ -195,23 +171,23 @@ internal fun AreaDialogs(editor: AreaEditor, areas: Areas, actions: LauncherActi
     }
     editor.deleting?.let { area ->
         val close = { editor.deleting = null }
-        AlertDialog(
-            onDismissRequest = close,
-            containerColor = AtriumColors.Sheet,
-            titleContentColor = AtriumColors.Text,
-            textContentColor = AtriumColors.Text,
-            shape = RoundedCornerShape(24.dp),
-            title = { Text(stringResource(R.string.area_delete_title, area.name)) },
-            text = { Text(stringResource(R.string.area_delete_text, areas.default.name)) },
-            confirmButton = {
-                TextButton(
+        // Rückfrage: „Abbrechen“ als Text-Knopf, „Löschen“ rot (Rot nur für Löschen, Deinstallieren und Feldfehler).
+        AtriumDialog(
+            title = stringResource(R.string.area_delete_title, area.name),
+            onDismiss = close,
+            buttons = {
+                AtriumButton(stringResource(R.string.area_cancel), onClick = close, kind = ButtonKind.Ghost)
+                AtriumButton(
+                    stringResource(R.string.area_delete),
                     onClick = {
                         close()
                         actions.deleteArea(area.id)
                     },
-                ) { Text(stringResource(R.string.area_delete)) }
+                    kind = ButtonKind.Danger,
+                )
             },
-            dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.area_cancel)) } },
-        )
+        ) {
+            DialogText(stringResource(R.string.area_delete_text, areas.default.name))
+        }
     }
 }

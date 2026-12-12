@@ -1,7 +1,6 @@
 package de.axelcypher.atrium.ui
 
 import android.graphics.Rect
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,9 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -78,7 +75,7 @@ import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconSource
 import kotlinx.coroutines.launch
 
-/** Mindesthöhe je Buchstabe der Leiste in A–Z (10.5 sp Text); darunter fällt die Leiste weg. */
+/** Mindesthöhe je Buchstabe der Leiste in A–Z (11 sp Text); darunter fällt die Leiste weg. */
 private val LETTER_MIN_HEIGHT = 14.dp
 
 /** Spalten im Raster des Akkordeons (docs/design.md). */
@@ -88,6 +85,17 @@ private const val CONTENT_HEADER = "header"
 private const val CONTENT_GRID_ROW = "grid-row"
 private const val CONTENT_LETTER = "letter"
 private const val CONTENT_ROW = "row"
+
+/** Zeile einer App oder eines Ordners in A–Z (Mockup 03: 32 hoch, Schrift 13). */
+private val ALPHABET_ROW = 32.dp
+
+/** Kachel eines Bereichs (32, Ecken 10) und Pfeil der Kopfzeile im Akkordeon (12). */
+private val AREA_TILE = 32.dp
+private val AREA_TILE_CORNER = 10.dp
+private val CHEVRON_SIZE = 12.dp
+
+/** Kürzel eines Bereichs ohne Symbol im Knopf der Leiste (16, Zeilenhöhe wie das Symbol). */
+private val RAIL_MONOGRAM = 16.sp
 
 /**
  * 1b Akkordeon (docs/architecture.md, „App-Menü“): je Bereich eine Kopfzeile, Tippen klappt auf und zu; aufgeklappt
@@ -161,7 +169,7 @@ internal fun AccordionLayout(
 }
 
 /**
- * Kopfzeile eines Bereichs im Akkordeon, 52 dp hoch: Kachel mit dem Symbol ([glyph], 20 dp) oder dem Kürzel, Name, Zahl
+ * Kopfzeile eines Bereichs im Akkordeon, 48 dp hoch: Kachel mit dem Symbol ([glyph], 20 dp) oder dem Kürzel, Name 15, Zahl
  * der Apps (bei „Geschäftlich“ „Arbeitsprofil“) und ein Pfeil. Langes Drücken öffnet das Menü des Bereichs ([menu]). Für
  * Bedienungshilfen eine Überschrift mit dem Zustand „aufgeklappt“ oder „zugeklappt“ und der Aktion „Bereich bearbeiten“.
  */
@@ -191,7 +199,7 @@ private fun AccordionHeader(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(AtriumSize.ListRow)
                     .combinedClickable(
                         onClickLabel = clickLabel,
                         role = Role.Button,
@@ -211,7 +219,7 @@ private fun AccordionHeader(
                 Text(
                     section.title,
                     color = AtriumColors.Text,
-                    fontSize = 15.5.sp,
+                    fontSize = AtriumType.Body,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -220,14 +228,14 @@ private fun AccordionHeader(
                 Text(
                     countText,
                     color = AtriumColors.TextDim,
-                    fontSize = 12.sp,
+                    fontSize = AtriumType.Small,
                     maxLines = 1,
                     modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = countDescription },
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(12.dp))
                 Chevron(up = expanded, color = if (expanded) AtriumColors.ChevronOpen else AtriumColors.ChevronClosed)
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            AtriumMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 menu(section.area) { menuOpen = false }
             }
         }
@@ -235,7 +243,7 @@ private fun AccordionHeader(
 }
 
 /**
- * Kachel eines Bereichs, 34 × 34 (Ecken 10, Weiß 8 %): das Symbol ([glyph], 20 dp, weiß) oder das Kürzel des Namens
+ * Kachel eines Bereichs, 32 × 32 (Ecken 10, Weiß 8 %): das Symbol ([glyph], 20 dp, weiß) oder das Kürzel des Namens
  * (13 sp, halbfett). Kopfzeile im Akkordeon und Zeilen der Einstellungen; für Bedienungshilfen stumm (der Name steht
  * daneben).
  */
@@ -243,30 +251,25 @@ private fun AccordionHeader(
 internal fun AreaTile(title: String, glyph: AreaIconTarget?, icons: IconSource) {
     Box(
         Modifier
-            .size(34.dp)
-            .background(AtriumColors.AreaTile, RoundedCornerShape(10.dp))
+            .size(AREA_TILE)
+            .background(AtriumColors.AreaTile, RoundedCornerShape(AREA_TILE_CORNER))
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         AreaGlyph(glyph, icons, AREA_TILE_GLYPH) {
-            Text(Monogram.of(title), color = AtriumColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(Monogram.of(title), color = AtriumColors.Text, fontSize = AtriumType.Small13, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
-/** Größe eines Bereichssymbols in der Kachel (34 dp) und im Knopf der Leiste (docs/design.md). */
-private val AREA_TILE_GLYPH = 20.dp
-private val AREA_RAIL_GLYPH = 24.dp
+/** Größe eines Bereichssymbols in der Kachel (32 dp) und im Knopf der Leiste (docs/design.md). */
+private val AREA_TILE_GLYPH = AtriumSize.IconMenu
+private val AREA_RAIL_GLYPH = AtriumSize.IconBar
 
-/** Pfeil der Kopfzeile: offen nach oben, zu nach unten. */
+/** Pfeil der Kopfzeile (Lucide): offen nach oben, zu nach unten. */
 @Composable
 private fun Chevron(up: Boolean, color: Color) {
-    Canvas(Modifier.size(12.dp)) {
-        val stroke = 1.6.dp.toPx()
-        val (outer, tip) = if (up) size.height * 0.7f to size.height * 0.3f else size.height * 0.3f to size.height * 0.7f
-        drawLine(color, Offset(size.width * 0.1f, outer), Offset(size.width * 0.5f, tip), stroke, StrokeCap.Round)
-        drawLine(color, Offset(size.width * 0.5f, tip), Offset(size.width * 0.9f, outer), stroke, StrokeCap.Round)
-    }
+    LineIcon(if (up) R.drawable.lu_chevron_up else R.drawable.lu_chevron_down, CHEVRON_SIZE, color)
 }
 
 /**
@@ -307,14 +310,13 @@ internal fun AlphabetLayout(
                         is MenuItem.App -> ListRow(
                             item.app,
                             icons,
-                            height = 40.dp,
+                            height = ALPHABET_ROW,
                             iconSize = SMALL_ICON_SIZE,
-                            nameSize = 15.sp,
+                            nameSize = AtriumType.Small13,
                             onLaunch = onLaunch,
                             menu = null,
                             hold = hold,
                             trailing = areas.titleOf(item.app.entry),
-                            horizontalPadding = 16.dp,
                             dot = dots.hasDot(item.app.entry.key),
                         )
                         is MenuItem.Folder -> FolderRow(
@@ -322,8 +324,8 @@ internal fun AlphabetLayout(
                             icons,
                             dots,
                             actions,
-                            height = 40.dp,
-                            nameSize = 15.sp,
+                            height = ALPHABET_ROW,
+                            nameSize = AtriumType.Small13,
                             trailing = Folders.areaOf(item.folder, areas)?.let(areas::find)?.name,
                         )
                     }
@@ -338,14 +340,14 @@ internal fun AlphabetLayout(
     }
 }
 
-/** Feste Überschrift eines Abschnitts in A–Z (13 sp, fett, weiß); oben festsitzend mit Fläche. */
+/** Feste Überschrift eines Abschnitts in A–Z (13 sp, fett, weiß, Rand 16/6); oben festsitzend mit Fläche. */
 @Composable
 private fun LetterHeading(letter: Char, pinned: Boolean) {
     val other = stringResource(R.string.alphabet_other)
     Text(
         letter.toString(),
         color = AtriumColors.Text,
-        fontSize = 13.sp,
+        fontSize = AtriumType.Small13,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
             .fillMaxWidth()
@@ -423,7 +425,7 @@ private fun LetterColumn(letters: Set<Char>, onJump: (Char) -> Unit) {
                 Text(
                     letter.toString(),
                     color = if (enabled) AtriumColors.Text else AtriumColors.LetterOff,
-                    fontSize = 10.5.sp,
+                    fontSize = AtriumType.GridLabel,
                     maxLines = 1,
                 )
             }
@@ -517,8 +519,8 @@ internal fun RailLayout(
 }
 
 /**
- * Knopf eines Bereichs in der Leiste, 72 dp breit: Symbol ([glyph], 24 dp, weiß) oder Kürzel über dem Namen; gewählt
- * mit heller Fläche, weiß und fett. Langes Drücken öffnet das Menü des Bereichs ([menu]). Für Bedienungshilfen ein
+ * Knopf eines Bereichs in der Leiste, 72 × 48 dp (Ecken 12): Symbol ([glyph], 22 dp, weiß) oder Kürzel (16, weiß) über
+ * dem Namen (11, gedimmt); gewählt mit Fläche Weiß 16 %, Name weiß und halbfett. Langes Drücken öffnet das Menü des Bereichs ([menu]). Für Bedienungshilfen ein
  * Reiter mit dem Namen des Bereichs und der Aktion „Bereich bearbeiten“.
  */
 @Composable
@@ -531,14 +533,15 @@ private fun RailButton(
     onClick: () -> Unit,
 ) {
     val color = if (selected) AtriumColors.Text else AtriumColors.TextDim
-    val weight = if (selected) FontWeight.Bold else FontWeight.Normal
+    val weight = if (selected) FontWeight.SemiBold else FontWeight.Normal
     val editLabel = stringResource(R.string.area_edit)
     var menuOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
             Modifier
                 .width(72.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .heightIn(min = AtriumSize.ListRow)
+                .clip(RoundedCornerShape(AtriumSize.CornerControl))
                 .background(if (selected) AtriumColors.RailSelected else Color.Transparent)
                 .combinedClickable(
                     role = Role.Tab,
@@ -547,18 +550,25 @@ private fun RailButton(
                     onClick = onClick,
                 )
                 .semantics { this.selected = selected }
-                .padding(horizontal = 4.dp, vertical = 10.dp),
+                .padding(horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
                 AreaGlyph(glyph, icons, AREA_RAIL_GLYPH) {
-                    Text(Monogram.of(section.title), color = color, fontSize = 20.sp, fontWeight = weight, maxLines = 1)
+                    Text(
+                        Monogram.of(section.title),
+                        color = AtriumColors.Text,
+                        fontSize = RAIL_MONOGRAM,
+                        lineHeight = AREA_RAIL_GLYPH.value.sp,
+                        maxLines = 1,
+                    )
                 }
             }
             Text(
                 section.title,
                 color = color,
-                fontSize = 10.5.sp,
+                fontSize = AtriumType.GridLabel,
                 fontWeight = weight,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -566,7 +576,7 @@ private fun RailButton(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        AtriumMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             menu(section.area) { menuOpen = false }
         }
     }
@@ -574,7 +584,7 @@ private fun RailButton(
 
 /**
  * Der gewählte Bereich neben der Leiste: Überschrift mit Namen und „N Apps“ (bei „Geschäftlich“ „Arbeitsprofil“),
- * darunter seine Apps als Zeilen 44 dp hoch. Jeder Bereich beginnt oben. Mit [music] steht die Musik-Karte über dem
+ * darunter seine Apps als Zeilen 48 dp hoch (Symbol 28, Name 15). Jeder Bereich beginnt oben. Mit [music] steht die Musik-Karte über dem
  * Namen (8 oben, 16 seitlich).
  */
 @Composable
@@ -595,7 +605,7 @@ private fun SelectedArea(
             Text(
                 section.title,
                 color = AtriumColors.Text,
-                fontSize = 22.sp,
+                fontSize = AtriumType.PageTitle,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -604,7 +614,7 @@ private fun SelectedArea(
             Text(
                 if (section.isWork) stringResource(R.string.work_profile) else pluralStringResource(R.plurals.app_count, count, count),
                 color = AtriumColors.TextDim,
-                fontSize = 13.sp,
+                fontSize = AtriumType.Secondary,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -620,16 +630,16 @@ private fun SelectedArea(
                         is MenuItem.App -> ListRow(
                             item.app,
                             icons,
-                            height = 44.dp,
+                            height = AtriumSize.ListRow,
                             iconSize = SMALL_ICON_SIZE,
-                            nameSize = 15.sp,
+                            nameSize = AtriumType.Body,
                             onLaunch = onLaunch,
                             menu = null,
                             hold = hold,
-                            horizontalPadding = 16.dp,
                             dot = dots.hasDot(item.app.entry.key),
                         )
-                        is MenuItem.Folder -> FolderRow(item, icons, dots, actions, height = 44.dp, nameSize = 15.sp)
+                        is MenuItem.Folder ->
+                            FolderRow(item, icons, dots, actions, height = AtriumSize.ListRow, nameSize = AtriumType.Body)
                     }
                 }
             }
