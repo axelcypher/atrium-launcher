@@ -17,6 +17,7 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Suchfeld unten (4c) | 12 dp seitlich, 12 dp darüber, 24 dp über dem unteren Rand |
 | App eines pausierten Profils | Name gedämpft, Symbol 40 % deckend |
 | Dialog „Neuer Bereich“ | Fläche wie das Blatt (`#0C0C0C`, 95 %), Ecken 24 dp; Feld wie das Suchfeld; Fehler 13 sp darunter |
+| Dialog „App umbenennen“ | wie „Neuer Bereich“; unter dem Feld „Originalname: …“ 13 sp gedämpft (8 oben, 4 eingerückt, höchstens zwei Zeilen), darunter der Fehler; Knöpfe „Zurücksetzen“ (nur mit eigenem Namen), „Abbrechen“, „Umbenennen“ |
 | Versteckte Apps | wie das App-Menü (Abdunklung, Zeilen), Titel 20 sp statt Suchfeld |
 | Einstellungen | wie „Versteckte Apps“ (Abdunklung, Titel 20 sp); Überschrift eines Abschnitts 13 sp mittel, gedämpft, 20 Einzug, 16 oben, 4 unten; Zeilen mindestens 56 hoch, 20 Einzug, Text 16 sp; Haken „✓“ 16 sp rechts in einer 24 breiten Spalte, 12 Abstand zum Text |
 | Kalender in den Einstellungen | Name 16 sp, darunter Konto 13 sp gedämpft, je eine Zeile mit „…“; 8 oben und unten; ohne Anzeigenamen „(Ohne Namen)“ |
@@ -24,7 +25,7 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Zahl in den Einstellungen | Name 16 sp links; rechts „−“ und „+“ (20 sp) in runden Knöpfen 48 × 48, dazwischen der Wert (16 sp, Ziffern gleich breit, 32 breit, mittig), 8 zum Rand; Knopf an der Grenze `#6F6F6F` |
 | Bereich in den Einstellungen | Zeile fest 56 hoch, 20 Einzug; Kachel wie in der Kopfzeile von 1b (34 × 34, Symbol 20 oder Kürzel), 12 Abstand, Name 16 sp (bei „Geschäftlich“ darunter „Arbeitsprofil“ 13 sp gedämpft); rechts der Griff: drei Linien 18 × 12 (1.6 dick, gedämpft) in einer Fläche 48 × 48, 8 zum Rand |
 | Gezogener Bereich | liegt über den anderen, folgt dem Finger; Fläche Weiß 16 %, Ecken 14, 8 seitlich (wie der gewählte Knopf der Leiste) |
-| Symbol-Auswahl | wie die Einstellungen (Abdunklung, Titel 20 sp „Symbol für „Name““); Reiter „Whicons“ und „Apps“ je halbe Breite, 40 hoch, 16 seitlich, 8 Abstand, Ecken 14, gewählt Weiß 16 % mit Text weiß und fett (14 sp), sonst gedämpft; Suchfeld wie im App-Menü (16 seitlich, 12 oben und unten); Raster mit Zellen ab 72 breit, 12 seitlich, 4 zwischen den Zeilen: Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile), 8 innen oben und unten; das aktuelle Symbol Weiß 16 %, Ecken 14 |
+| Symbol-Auswahl | wie die Einstellungen (Abdunklung, Titel 20 sp „Symbol für „Name““, für Bereich oder App); Reiter „Whicons“ und „Apps“ je halbe Breite, 40 hoch, 16 seitlich, 8 Abstand, Ecken 14, gewählt Weiß 16 % mit Text weiß und fett (14 sp), sonst gedämpft; Suchfeld wie im App-Menü (16 seitlich, 12 oben und unten); Raster mit Zellen ab 72 breit, 12 seitlich, 4 zwischen den Zeilen: Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile), 8 innen oben und unten; das aktuelle Symbol Weiß 16 %, Ecken 14 |
 | Hinweis unter „Unschärfe“ | „Für das Hintergrundbild am Gerät gerade nicht verfügbar“ direkt unter der Zeile: 13 sp gedämpft, 20 seitlich, 8 unten; nur solange das Gerät keine Unschärfe zwischen Fenstern zeigt (ausgeschaltet oder nicht unterstützt; die Startseite wird dann weiter verwischt) |
 | „Standard“ (Unschärfe und Abdunklung) | Zeile wie „Kalender freigeben“ (16 sp, mindestens 56 hoch); beim Standard ohne Wirkung und `#6F6F6F` |
 | Gesten in den Einstellungen | Schalter wie „Wie in der Kalender-App“ (16 sp, Haken „✓“, mindestens 56 hoch), lange Namen bis zwei Zeilen; „Bedienungshilfe“ 16 sp, darunter „Zum Sperren nötig, liest keine Inhalte“ 13 sp gedämpft, rechts „an“ bzw. „aus“ 16 sp (12 Abstand), 8 oben und unten |
@@ -128,8 +129,8 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   des Akkordeons ist kein Platz für den Hinweis „Arbeit“ oder „Klon“; er steht dort nur für Bedienungshilfen. Die
   Auswahl auf der Einstellungsseite nennt die Layouts „Akkordeon“, „A–Z“, „Leiste links“ und „Leiste rechts“.
 - **Langes Drücken** auf eine App (Schritt 16, wie in Nova bzw. Pixel Launcher) öffnet das Popup der App, mit
-  Haptik wie beim Ziehen: oben bis zu vier Verknüpfungen der App, eine Linie, dann „App-Info“, „Bereich …“ (an
-  derselben Stelle die Bereiche, der aktuelle mit Haken, und „Neuer Bereich …“), „Verstecken“, „Auf die Startseite“
+  Haptik wie beim Ziehen: oben bis zu vier Verknüpfungen der App, eine Linie, dann „App-Info“, „Umbenennen …“, „Symbol ändern …“
+  (Schritt 20), „Bereich …“ (an derselben Stelle die Bereiche, der aktuelle mit Haken, und „Neuer Bereich …“), „Verstecken“, „Auf die Startseite“
   und „Deinstallieren“; für Apps aus „Geschäftlich“ ohne „Bereich …“, für System-Apps ohne Update ohne
   „Deinstallieren“. Ohne Verknüpfungen (oder wenn Atrium nicht Standard-Startbildschirm ist) fehlen Block und Linie.
   Zieht der Finger danach weiter, schließt das Popup, das App-Menü blendet aus und die App hängt in Dock-Größe am
@@ -143,6 +144,18 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   mit „…“ in der Schrift der Einträge darunter (`labelLarge`). Die Linie ist 1 hoch in Weiß 8 % mit 4 Abstand oben und
   unten. Die Einträge darunter sind die Menüzeilen von Material 3 (48 hoch). Es blendet ein und aus (ohne Abdunklung
   dahinter); Tippen daneben schließt es, ebenso Drehen oder eine Änderung der Tastatur, solange es offen ist.
+- **Eigener Name und eigenes Symbol** (Schritt 20, wie in Nova): gelten überall, wo die App erscheint (alle Layouts,
+  Suchtreffer, Startseite, „Versteckte Apps“, „App wählen …“, Bedienungshilfen); A–Z und Buchstabenleiste ordnen nach dem
+  eigenen Namen, die Suche findet auch den Namen aus dem System. Der Dialog „App umbenennen“ ist mit dem angezeigten
+  Namen vorbelegt, der Cursor am Ende; darunter steht der Name aus dem System als „Originalname: …“, damit klar bleibt,
+  welche App es ist. „Umbenennen“ mit leerem Feld oder dem Originalnamen setzt zurück, „Zurücksetzen“ ebenso ohne Tippen.
+  Ein zu langer Name (über 50 Zeichen) lässt den Dialog offen mit „Höchstens 50 Zeichen“ darunter, wie bei den
+  Bereichen. „Symbol ändern …“ öffnet die Symbol-Auswahl der Bereiche mit „Originalsymbol“ als erster Zelle. Was die
+  Vorgabe offenlässt: „Zurücksetzen“ steht nur da, wenn es etwas zurückzusetzen gibt; „Originalsymbol“ steht in beiden
+  Reitern, beim Suchen nicht (es hat keinen Namen, nach dem man sucht); die Symbole im Reiter „Apps“ zeigen das normale
+  Symbol jeder App, weil die Wahl darauf zeigt (ein eigenes Symbol einer anderen App wird nicht weitergereicht). Die
+  Musik-Karte nennt die App weiter mit dem Namen aus dem System: Sie kennt nur das Paket, nicht die Activity, und ein
+  Paket kann mehrere Apps mit verschiedenen eigenen Namen haben.
 - **Dialog „Neuer Bereich“:** Titel, Namensfeld, „Abbrechen“ und „Anlegen“. Ein ungültiger Name lässt den
   Dialog offen und nennt den Grund unter dem Feld („Der Name fehlt“, „Höchstens 40 Zeichen“, „Diesen Namen
   gibt es schon“, für einen eigenen Bereich namens „Geschäftlich“ „Der Name ist dem Arbeitsprofil vorbehalten“); Tippen
@@ -161,8 +174,8 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   das Menü. Ein neuer Bereich kommt hinten an, aber vor „Geschäftlich“, solange das zuletzt
   steht. „Geschäftlich“ steht nur mit Arbeitsprofil in den Einstellungen; umbenannt trägt die Zeile darunter
   „Arbeitsprofil“, damit klar bleibt, was er ist.
-- **Symbol-Auswahl** (Schritt 14): Reiter statt einer gemeinsamen Liste, weil das Pack einige tausend Zeichnungen hat;
-  ohne Pack nur „Apps“ ohne Reiter. Die Namen der Zeichnungen stehen lesbar unter dem Symbol („google maps“), damit die
+- **Symbol-Auswahl** (Schritt 14, seit Schritt 20 auch für Apps): Reiter statt einer gemeinsamen Liste, weil das Pack
+  einige tausend Zeichnungen hat; ohne Pack nur „Apps“ ohne Reiter. Die Namen der Zeichnungen stehen lesbar unter dem Symbol („google maps“), damit die
   Suche nachvollziehbar ist. Eine Zeichnung, die sich nicht zeichnen lässt, bleibt im Raster leer (ohne Kürzel). Ein
   Suchfeld für beide Reiter; kein Treffer: „Kein Symbol gefunden“.
 - **Startseite** (Schritt 05): Zwischen Uhrzeit und Dock stehen links die Kalender-Listen (Schritt 06). Kein

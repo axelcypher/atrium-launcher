@@ -126,7 +126,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 17 | Angeheftete Verknüpfungen | Verknüpfungen, die andere Apps anheften (`ACTION_CONFIRM_PIN_SHORTCUT`), auf Plätze der Startseite | 16 | offen |
 | 18 | Ordner | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 14, 16 | offen |
 | 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | bestanden (8.9) |
-| 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | in Arbeit |
+| 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | Review |
 
 04 und 05 konnten parallel laufen; jeder ändert nur seine eigenen Dateien. Ebenso liefen 08 und 12 parallel (12:
 `ui/HomeScreen.kt`, `AgendaPlacement`, `HomeSlots`; 08: `Agenda`, `CalendarReader`, Einstellungsseite, Startmenü) und

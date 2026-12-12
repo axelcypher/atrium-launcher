@@ -41,6 +41,13 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   einer App; es steht statt des Kürzels in Kopfzeile und Leiste. Fehlt es (Pack oder App weg), steht wieder das
   Kürzel. „Geschäftlich“ wird jetzt mit gespeichert (Standard weiter zuletzt); alte Bereichsdateien lesen sich
   unverändert. Den Namen „Geschäftlich“ trägt kein eigener Bereich, auch wenn der des Arbeitsprofils umbenannt ist. Bedienungshilfen: „Nach oben verschieben“ und „Nach unten verschieben“ statt des Ziehens.
+- Eigener Name und eigenes Symbol je App (Schritt 20, wie in Nova): Das Menü nach langem Drücken auf eine App hat
+  „Umbenennen …“ (Dialog mit dem Originalnamen als Hinweis und „Zurücksetzen“; höchstens 50 Zeichen, leer setzt zurück)
+  und „Symbol ändern …“ (die Symbol-Auswahl der Bereiche mit „Originalsymbol“ als erster Wahl, dazu Zeichnungen aus
+  Whicons oder das Symbol einer anderen App). Beides gilt sofort in allen Layouts, in der Suche und auf der Startseite
+  und bleibt über Neustarts erhalten; A–Z und Buchstabenleiste ordnen nach dem eigenen Namen, die Suche findet auch den
+  Originalnamen. Fehlt das gewählte Symbol (Pack oder App weg), zeigt die App ihr normales Symbol. Einträge
+  deinstallierter Apps fallen von selbst weg, nicht aber bei einem kurz fehlenden Profil oder während eines Updates.
 - Einstellungen: „Einstellungen“ im Startmenü öffnet eine eigene Seite an der Stelle von „Layout des App-Menüs“. Dort
   stehen die vier Layouts des App-Menüs und die Kalender-Optionen: welche Kalender die Listen zeigen (Standard wie in
   der Kalender-App), wie viele Tage voraus (1–31, Standard 7) und wie viele Termine je Liste (0–10, Standard 3 und 5;

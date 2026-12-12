@@ -123,7 +123,14 @@ class MainActivity : ComponentActivity() {
         override fun setIconQuery(value: String) {
             model.iconQuery = value
         }
-        override fun chooseAreaIcon(icon: AreaIcon) = model.chooseAreaIcon(icon)
+        override fun chooseIcon(icon: AreaIcon?) {
+            if (model.chooseIcon(icon) != null) toast(getString(R.string.app_overrides_full))
+        }
+
+        override fun openAppRename(app: InstalledApp) = model.openAppRename(app)
+        override fun closeAppRename() = model.closeAppRename()
+        override fun renameApp(app: InstalledApp, name: String) = model.renameApp(app, name)
+        override fun openAppIconPicker(app: InstalledApp) = model.openAppIconPicker(app)
         override fun openSlotMenu(slot: HomeSlot) = model.openSlotMenu(slot)
         override fun closeSlotMenu() = model.closeSlotMenu()
         override fun openPicker(slot: HomeSlot) = model.openPicker(slot)
@@ -314,6 +321,7 @@ class MainActivity : ComponentActivity() {
             val gestureSettings by model.gestureSettings.collectAsStateWithLifecycle()
             val gestureService by GestureBridge.connected.collectAsStateWithLifecycle()
             val gestureHint by model.gestureHint.collectAsStateWithLifecycle()
+            val appRename by model.appRename.collectAsStateWithLifecycle()
             AtriumTheme(menuBackdrop) {
                 LauncherScreen(
                     LauncherState(
@@ -357,6 +365,7 @@ class MainActivity : ComponentActivity() {
                         popupShortcuts = popupShortcuts,
                         placing = placing,
                         gestures = Gestures(gestureSettings, gestureService, gestureHint),
+                        appRename = appRename,
                     ),
                     actions,
                 )

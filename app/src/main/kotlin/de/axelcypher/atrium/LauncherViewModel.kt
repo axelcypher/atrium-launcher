@@ -2,6 +2,7 @@ package de.axelcypher.atrium
 
 import android.app.Application
 import android.graphics.Rect
+import android.os.SystemClock
 import android.text.format.DateFormat
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -11,18 +12,24 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Rect as RootRect
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import de.axelcypher.atrium.apps.AppOverrideStore
 import de.axelcypher.atrium.apps.AppPopup
 import de.axelcypher.atrium.apps.AppShortcut
 import de.axelcypher.atrium.apps.AppShortcuts
 import de.axelcypher.atrium.apps.InstalledApp
 import de.axelcypher.atrium.apps.InstalledApps
 import de.axelcypher.atrium.apps.PopupShortcuts
+import de.axelcypher.atrium.apps.applyOverrides
 import de.axelcypher.atrium.areas.AreaStore
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.calendar.CalendarReader
 import de.axelcypher.atrium.core.Agenda
 import de.axelcypher.atrium.core.AgendaLists
 import de.axelcypher.atrium.core.AgendaOptions
+import de.axelcypher.atrium.core.AppKey
+import de.axelcypher.atrium.core.AppOverrideEdit
+import de.axelcypher.atrium.core.AppOverrideError
+import de.axelcypher.atrium.core.AppOverrides
 import de.axelcypher.atrium.core.AppSearch
 import de.axelcypher.atrium.core.AreaEdit
 import de.axelcypher.atrium.core.AreaError
@@ -72,6 +79,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -101,8 +109,9 @@ import kotlinx.coroutines.withContext
  * Flow, damit das Textfeld beim Tippen synchron bleibt (keine verlorenen Zeichen, kein springender Cursor).
  *
  * Bereiche, Zuordnungen und versteckte Apps ([areas]) kommen beim Start aus dem [AreaStore] und werden nach
- * jeder Änderung dort gespeichert (docs/architecture.md, „Bereiche“). Ebenso das Layout des App-Menüs ([layout],
- * [MenuLayoutStore]); welche Bereiche im Akkordeon offen sind und welcher in der Leiste gewählt ist, gilt nur, solange
+ * jeder Änderung dort gespeichert (docs/architecture.md, „Bereiche“). Ebenso eigene Namen und Symbole der Apps
+ * ([AppOverrideStore], Schritt 20); sie gelten in der App-Liste selbst, also überall (docs/architecture.md, „Apps“).
+ * Ebenso das Layout des App-Menüs ([layout], [MenuLayoutStore]); welche Bereiche im Akkordeon offen sind und welcher in der Leiste gewählt ist, gilt nur, solange
  * das ViewModel lebt (docs/architecture.md, „App-Menü“). Unschärfe und Abdunklung der Ebenen über der Startseite
  * ([menuBackdrop], [MenuBackdropStore]) kommen ebenso beim Start aus dem Speicher (docs/architecture.md, „Hintergrund des
  * App-Menüs“), ebenso die Schalter der Gesten ([gestureSettings], [GestureStore], docs/architecture.md, „Gesten“).
@@ -129,6 +138,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val calendarStore = CalendarSettingsStore(application)
     private val backdropStore = MenuBackdropStore(application)
     private val gestureStore = GestureStore(application)
+    private val overrideStore = AppOverrideStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val calendar = CalendarReader(application)
     private val appShortcuts = AppShortcuts(application)
@@ -139,7 +149,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Mit diesen Apps und dieser Sprache wurde zuletzt erfolgreich geladen; [search] passt zur Sprache. */
     private class Loaded(val apps: List<InstalledApp>, val locale: Locale?, val search: AppSearch)
 
-    private val loaded = MutableStateFlow(Loaded(emptyList(), null, AppSearch(Locale.getDefault())))
+    // Zuletzt geladene Apps mit den Namen aus dem System; gezeigt wird [loaded].
+    private val installedApps = MutableStateFlow(Loaded(emptyList(), null, AppSearch(Locale.getDefault())))
+
+    // null, bis die eigenen Namen und Symbole gelesen sind (Schritt 20); ändern nur über editOverrides und sweepOverrides.
+    private val overrides = MutableStateFlow<AppOverrides?>(null)
+
+    /**
+     * Apps wie gezeigt: mit eigenen Namen und Symbolen, nach dem angezeigten Namen sortiert (Schritt 20). Erst wenn auch die
+     * eigenen Namen gelesen sind; vorher keine App, damit nach einem Kaltstart nicht kurz die Namen aus dem System stehen.
+     */
+    private val loaded: StateFlow<Loaded> =
+        combine(installedApps, overrides.filterNotNull()) { state, overrides ->
+            Loaded(applyOverrides(state.apps, overrides, state.search), state.locale, state.search)
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, Loaded(emptyList(), null, AppSearch(Locale.getDefault())))
 
     private val _menuOpen = MutableStateFlow(false)
     /** App-Menü offen. */
@@ -160,7 +185,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _areas = MutableStateFlow(Areas.EMPTY)
     /**
      * Bereiche, Zuordnungen und versteckte Apps; ändern nur über [assignArea], [createArea], [hide], [unhide] und die
-     * Verwaltung der Bereiche ([addArea], [renameArea], [deleteArea], [moveArea], [clearAreaIcon], [chooseAreaIcon]).
+     * Verwaltung der Bereiche ([addArea], [renameArea], [deleteArea], [moveArea], [clearAreaIcon], [chooseIcon]).
      */
     val areas: StateFlow<Areas> = _areas.asStateFlow()
 
@@ -380,9 +405,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    private val _iconPicker = MutableStateFlow<String?>(null)
-    /** Kennung des Bereichs, für den die Symbol-Auswahl offen ist; `null`, wenn sie zu ist. */
-    val iconPicker: StateFlow<String?> = _iconPicker.asStateFlow()
+    private val _iconPicker = MutableStateFlow<IconTarget?>(null)
+    /**
+     * Wofür die Symbol-Auswahl offen ist, ein Bereich oder (Schritt 20) eine App, mit Name und gewähltem Symbol; `null`, wenn
+     * sie zu ist oder Bereich bzw. App verschwunden sind.
+     */
+    val iconPicker: StateFlow<IconPickerTarget?> =
+        combine(_iconPicker, _areas, loaded, overrides) { target, areas, state, overrides ->
+            when (target) {
+                null -> null
+                is IconTarget.Area -> areas.find(target.id)?.let { IconPickerTarget("area:${it.id}", it.name, it.icon, original = null) }
+                is IconTarget.App -> state.apps.firstOrNull { it.entry.key == target.key }?.let { app ->
+                    IconPickerTarget("app:${app.entry.key}", app.entry.label, overrides?.get(app.entry.key)?.icon, app.withOwnIcon())
+                }
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Wofür die Symbol-Auswahl offen ist: Kennung eines Bereichs oder Schlüssel einer App. */
+    private sealed interface IconTarget {
+        data class Area(val id: String) : IconTarget
+
+        data class App(val key: AppKey) : IconTarget
+    }
 
     // Zeichnungen des Packs für die offene Auswahl, nur im Speicher und nur solange sie offen ist.
     private val packDrawables = MutableStateFlow<PackDrawables?>(null)
@@ -392,8 +436,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     var iconQuery: String by mutableStateOf("")
 
     /**
-     * Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps (ohne versteckte), beide nach [iconQuery] gefiltert
-     * ([IconChoice.Index.filter], [MenuContent.results]); [IconChoices.CLOSED], solange sie zu ist.
+     * Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps (ohne versteckte, mit ihrem normalen Symbol, denn darauf
+     * zeigt die Wahl), beide nach [iconQuery] gefiltert ([IconChoice.Index.filter], [MenuContent.results]);
+     * [IconChoices.CLOSED], solange sie zu ist.
      */
     val iconChoices: StateFlow<IconChoices> =
         combine(packDrawables, loaded, _areas, snapshotFlow { iconQuery }) { source, state, areas, query ->
@@ -404,7 +449,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     pack = source.pack,
                     packOffered = source.pack != null && source.index?.names?.isEmpty() != true,
                     drawables = source.index?.filter(query),
-                    apps = MenuContent.results(state.apps, areas, state.search, query) { it.entry },
+                    apps = MenuContent.results(state.apps, areas, state.search, query) { it.entry }.map(InstalledApp::withOwnIcon),
                 )
             }
         }
@@ -452,6 +497,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { _calendarSettings.value = calendarStore.read() }
         viewModelScope.launch { _menuBackdrop.value = backdropStore.read() }
         viewModelScope.launch { _gestureSettings.value = gestureStore.read() }
+        viewModelScope.launch { overrides.value = overrideStore.read() }
         // CONFLATED wie bei der App-Liste: Viele Meldungen kurz hintereinander ergeben höchstens ein weiteres Lesen.
         viewModelScope.launch { calendarReads.receiveAsFlow().collect { readCalendar() } }
         viewModelScope.launch { calendarListReads.receiveAsFlow().collect { readCalendarList() } }
@@ -476,7 +522,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 search.sorted(apps.map { it.entry }).mapNotNull { byKey[it.key] } to iconReload.await()
             }
             _iconSource.update { it.copy(generation = iconGeneration) }
-            loaded.value = Loaded(sorted, locale, search)
+            installedApps.value = Loaded(sorted, locale, search)
+            sweepOverrides(sorted)
         } catch (e: CancellationException) {
             throw e
         } catch (e: RuntimeException) {
@@ -588,7 +635,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Lädt neu, falls die Gerätesprache nicht die der geladenen Liste ist. */
     fun refreshIfLocaleChanged() {
-        val locale = loaded.value.locale
+        val locale = installedApps.value.locale
         if (locale != null && locale != Locale.getDefault()) reloads.trySend(Unit)
     }
 
@@ -618,6 +665,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
         closeIconPicker()
+        _appRename.value = null
         closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
@@ -668,6 +716,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _homeMenuOpen.value = false
         _hiddenOpen.value = false
         closeIconPicker()
+        _appRename.value = null
         closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
@@ -926,8 +975,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     fun openIconPicker(id: String) {
         if (!_areasReady.value || _areas.value.find(id) == null) return
+        startIconPicker(IconTarget.Area(id))
+    }
+
+    /** Öffnet die Symbol-Auswahl für [target] und liest die Zeichnungen des Packs (siehe [openIconPicker]). */
+    private fun startIconPicker(target: IconTarget) {
         iconQuery = ""
-        _iconPicker.value = id
+        _iconPicker.value = target
         val pack = icons.packName()
         packDrawables.value = PackDrawables(pack, if (pack == null) IconChoice.Index.EMPTY else null)
         packDrawablesRead?.cancel()
@@ -947,11 +1001,94 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         packDrawables.value = null
     }
 
-    /** Setzt [icon] als Symbol des Bereichs der offenen Auswahl (nur ein Verweis) und schließt sie. */
-    fun chooseAreaIcon(icon: AreaIcon) {
-        val id = _iconPicker.value ?: return
-        editAreas { it.setIcon(id, icon) }
+    /**
+     * Setzt [icon] als Symbol des Bereichs oder der App der offenen Auswahl (nur ein Verweis; `null` bei einer App:
+     * „Originalsymbol“) und schließt sie. Bei einem Fehler (zu viele eigene Namen und Symbole) der Grund, dann ändert sich
+     * nichts.
+     */
+    fun chooseIcon(icon: AreaIcon?): AppOverrideError? {
+        val target = _iconPicker.value ?: return null
         closeIconPicker()
+        return when (target) {
+            is IconTarget.Area -> {
+                editAreas { it.setIcon(target.id, icon) }
+                null
+            }
+            // Inzwischen verschwunden: nichts für eine App speichern, die es nicht gibt.
+            is IconTarget.App -> if (loaded.value.apps.none { it.entry.key == target.key }) null else editOverrides { it.setIcon(target.key, icon) }
+        }
+    }
+
+    // Schritt 20: eigener Name und eigenes Symbol je App (docs/architecture.md, „Apps“ und „Symbole“).
+
+    private val _appRename = MutableStateFlow<AppKey?>(null)
+    /** App, deren Dialog „App umbenennen“ offen ist, wie gezeigt; `null`, wenn er zu ist oder die App verschwunden ist. */
+    val appRename: StateFlow<InstalledApp?> =
+        combine(_appRename, loaded) { key, state -> key?.let { k -> state.apps.firstOrNull { it.entry.key == k } } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    // Seit wann Apps mit eigenem Namen oder Symbol in der Liste fehlen; nur im Speicher und nur auf dem Main-Thread.
+    private var overridesMissing: Map<AppKey, Long> = emptyMap()
+    private var overridesRecheck: Job? = null
+
+    /** „Umbenennen …“ im Menü einer App: öffnet den Dialog „App umbenennen“. */
+    fun openAppRename(app: InstalledApp) {
+        if (overrides.value == null) return
+        _appRename.value = app.entry.key
+    }
+
+    fun closeAppRename() {
+        _appRename.value = null
+    }
+
+    /**
+     * Gibt [app] den Namen [name] ([AppOverrides.rename]); leer oder der Name aus dem System setzt zurück. Gilt sofort überall
+     * und wird gespeichert. Bei einem Fehler (zu lang, zu viele Einträge) der Grund, dann ändert sich nichts.
+     */
+    fun renameApp(app: InstalledApp, name: String): AppOverrideError? = editOverrides { it.rename(app.entry, name) }
+
+    /** „Symbol ändern …“ im Menü einer App: öffnet die Symbol-Auswahl für [app], „Originalsymbol“ als erste Wahl. */
+    fun openAppIconPicker(app: InstalledApp) {
+        if (overrides.value == null) return
+        startIconPicker(IconTarget.App(app.entry.key))
+    }
+
+    /**
+     * Ändert die eigenen Namen und Symbole und schreibt sie, erst nachdem sie gelesen sind (vorher zeigt das Menü keine App,
+     * also kommt keine Änderung); Rückgabe: der Grund, wenn [change] abgewiesen hat.
+     */
+    private fun editOverrides(change: (AppOverrides) -> AppOverrideEdit): AppOverrideError? {
+        val current = overrides.value ?: return null
+        val edit = change(current)
+        if (edit.overrides != current) {
+            overrides.value = edit.overrides
+            overrideStore.write(edit.overrides)
+        }
+        return edit.error
+    }
+
+    /**
+     * Nach jedem vollständigen Laden von [apps]: Einträge verschwundener Apps fallen weg ([AppOverrides.sweep], nur aus
+     * gelesenen Profilen und nach einer Frist). Fehlt eine App noch nicht lange genug, lädt es nach der Frist noch einmal,
+     * damit ihr Eintrag nicht bis zur nächsten Änderung an den Apps liegen bleibt.
+     */
+    private suspend fun sweepOverrides(apps: List<InstalledApp>) {
+        val current = overrides.filterNotNull().first()
+        val sweep = current.sweep(apps.map { it.entry.key }, overridesMissing, SystemClock.elapsedRealtime())
+        overridesMissing = sweep.missingSince
+        if (sweep.overrides != current) {
+            overrides.value = sweep.overrides
+            overrideStore.write(sweep.overrides)
+        }
+        overridesRecheck?.cancel()
+        overridesRecheck = if (sweep.missingSince.isEmpty()) {
+            null
+        } else {
+            viewModelScope.launch {
+                delay(AppOverrides.MISSING_GRACE_MILLIS)
+                reloads.trySend(Unit)
+            }
+        }
     }
 
     /**
@@ -1010,3 +1147,13 @@ data class IconChoices(
         val CLOSED = IconChoices(pack = null, packOffered = false, drawables = emptyList(), apps = emptyList())
     }
 }
+
+/**
+ * Wofür die Symbol-Auswahl offen ist: ein Bereich (Schritt 14) oder eine App (Schritt 20).
+ *
+ * @property key eindeutig je Bereich bzw. App; für ein anderes Ziel beginnt die Auswahl wieder vorn
+ * @property name Name im Titel: der des Bereichs bzw. der angezeigte Name der App
+ * @property current gewähltes Symbol (hell hinterlegt); `null` ohne eigenes
+ * @property original nur bei Apps: die App mit ihrem normalen Symbol für die erste Wahl „Originalsymbol“
+ */
+data class IconPickerTarget(val key: String, val name: String, val current: AreaIcon?, val original: InstalledApp?)

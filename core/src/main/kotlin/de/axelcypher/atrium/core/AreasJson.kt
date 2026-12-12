@@ -79,29 +79,36 @@ public object AreasJson {
     private fun encodeArea(area: Area): JsonObject = buildJsonObject {
         put("id", area.id)
         put("name", area.name)
-        when (val icon = area.icon) {
-            is AreaIcon.Pack -> put(
-                "icon",
-                buildJsonObject {
-                    put(PACK, icon.pack)
-                    put(DRAWABLE, icon.drawable)
-                },
-            )
-            is AreaIcon.App -> put("icon", buildJsonObject { put(APP, icon.app.toString()) })
-            null -> Unit
+        area.icon?.let { put("icon", encodeIcon(it)) }
+    }
+
+    /**
+     * Textform eines Symbols: `{"pack":"paket","drawable":"name"}` oder `{"app":"paket/klasse#0"}`; auch für eigene
+     * Symbole von Apps ([AppOverridesJson]).
+     */
+    internal fun encodeIcon(icon: AreaIcon): JsonObject = when (icon) {
+        is AreaIcon.Pack -> buildJsonObject {
+            put(PACK, icon.pack)
+            put(DRAWABLE, icon.drawable)
         }
+        is AreaIcon.App -> buildJsonObject { put(APP, icon.app.toString()) }
     }
 
     private fun decodeArea(element: JsonElement): Area? = try {
-        json.decodeFromJsonElement(AreaForm.serializer(), element).let { Area(it.id, it.name, decodeIcon(element)) }
+        json.decodeFromJsonElement(AreaForm.serializer(), element).let {
+            Area(it.id, it.name, decodeIcon((element as? JsonObject)?.get("icon")))
+        }
     } catch (_: IllegalArgumentException) {
         // SerializationException ist eine IllegalArgumentException: falscher Typ, fehlendes Feld, null.
         null
     }
 
-    /** Symbol eines Bereichs; `null`, wenn es fehlt oder nicht passt (dann zeigt der Bereich sein Kürzel). */
-    private fun decodeIcon(area: JsonElement): AreaIcon? {
-        val icon = (area as? JsonObject)?.get("icon") as? JsonObject ?: return null
+    /**
+     * Symbol aus seiner Textform ([encodeIcon]); `null`, wenn es fehlt oder nicht passt (dann zeigt der Bereich sein
+     * Kürzel, die App ihr normales Symbol).
+     */
+    internal fun decodeIcon(element: JsonElement?): AreaIcon? {
+        val icon = element as? JsonObject ?: return null
         val app = icon[APP]?.let(::string)
         if (app != null) return AppKey.parse(app)?.let(AreaIcon::App)
         val pack = icon[PACK]?.let(::string) ?: return null

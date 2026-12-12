@@ -391,6 +391,48 @@ verschickt nichts davon.
   letzten Laden geändert hat. Das Laden läuft im Hintergrund; viele Meldungen kurz hintereinander
   ergeben höchstens einen weiteren Ladevorgang (Kanal mit `CONFLATED`).
 - Paket-Sichtbarkeit: `<queries>` mit `MAIN`/`LAUNCHER` im Manifest, keine `QUERY_ALL_PACKAGES`.
+- **Eigener Name und eigenes Symbol** (Schritt 20, wie in Nova): Im Menü einer App „Umbenennen …“ (Dialog
+  `ui.AppNameDialog`) und „Symbol ändern …“ (Symbol-Auswahl, Abschnitt „Symbole“). Modell `AppOverrides` in `core`: je
+  `AppKey` ein `AppOverride` mit Name und/oder Symbol (`AreaIcon` wie bei Bereichen, nur ein Verweis). Namen bereinigt wie
+  die der Bereiche (`Areas.cleanName`), 1–50 Zeichen (Codepunkte, `NAME_TOO_LONG`); leer (auch nur unsichtbare Zeichen)
+  oder gleich dem Namen aus dem System setzt zurück, ebenso „Zurücksetzen“ im Dialog. Das Symbol der App selbst gilt als
+  „Originalsymbol“ (kein Eintrag). Höchstens 1000 Einträge (`TOO_MANY`, Meldung „Zu viele eigene Namen und Symbole“);
+  ein Eintrag ohne Name und Symbol fällt weg.
+  - **Wirkung:** `LauncherViewModel` hält die geladene Liste mit den Namen aus dem System (`installedApps`) und rechnet
+    daraus im Hintergrund die gezeigte (`loaded`, `apps.applyOverrides`): `AppEntry.label` ist der eigene Name,
+    `AppEntry.systemLabel` bleibt der aus dem System; `InstalledApp.customIcon` ist das aufgelöste Symbol
+    (`icons.AreaIconTarget.of`). Danach wird nach dem angezeigten Namen sortiert. Alles, was Apps zeigt, liest diese
+    Liste: alle Layouts samt A–Z und Buchstabenleiste (`AlphabetIndex` nach `label`), Suchtreffer, Startseite, versteckte
+    Apps, „App wählen …“, Bedienungshilfen (Name im Inhalt) und Meldungen. Eine Änderung gilt also sofort überall. Bis
+    die eigenen Namen gelesen sind, zeigt das Menü keine App (kein kurzes Aufblitzen der Namen aus dem System).
+  - **Speicher:** `apps.AppOverrideStore`, SharedPreferences `apps`, Wert `overrides` als JSON (`AppOverridesJson`, ohne
+    Einträge fehlt der Wert); gelesen beim Start auf `Dispatchers.IO`, geschrieben bei jeder Änderung auf dem Main-Thread
+    mit `apply`. Beispiel (erfundene Pakete):
+
+    ```json
+    {
+      "version": 1,
+      "apps": {
+        "org.example.mail/org.example.mail.MainActivity#0": { "name": "Post" },
+        "org.example.music/org.example.music.Player#0": {
+          "icon": { "pack": "org.example.icons", "drawable": "music_note" } },
+        "org.example.notes/org.example.notes.Main#10": {
+          "name": "Notizen", "icon": { "app": "org.example.notes/org.example.notes.Main#0" } }
+      }
+    }
+    ```
+
+    Lesen wirft nie: Ein kaputter Eintrag (kein Objekt, kaputter Schlüssel) kostet nur sich, ein kaputter Name (kein Text,
+    leer, zu lang) oder ein kaputtes Symbol nur sich selbst; über 1000 Einträge zählen die ersten. Kein JSON-Objekt oder
+    eine andere `version` ergibt `null`; der Speicher hebt den Wert dann unter `overrides_unreadable` auf (nur den
+    letzten) und geht leer weiter, damit die nächste Änderung ihn nicht unbesehen ersetzt. Von der System-Sicherung
+    ausgenommen wie die übrigen Einstellungen; Sichern als Datei kommt mit Schritt 13.
+  - **Verschwundene Apps:** Einträge zu Apps, die es nicht mehr gibt, fallen erst nach einem vollständigen Laden weg
+    (`AppOverrides.sweep` in `LauncherViewModel.reload`): Als gelesen gilt ein Profil nur, wenn aus ihm mindestens eine
+    App in der Liste steht, damit ein kurz fehlendes, gesperrtes oder leeres Profil (Arbeitsprofil pausiert, gerade
+    entfernt) nichts löscht. Eine App aus einem gelesenen Profil muss außerdem mindestens eine Minute fehlen (Zeit seit dem
+    Einschalten, nur im Speicher): Während eines Updates ist sie kurz nicht in der Liste. Fehlt noch eine, lädt das
+    ViewModel nach dieser Minute einmal neu, damit ihr Eintrag nicht bis zur nächsten Änderung liegen bleibt.
 
 ## Bereiche
 
@@ -430,7 +472,8 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   dazwischen liegen. Ziehen über mehrere Zeilen ist ein Aufruf mit mehreren Schritten.
 - **Symbol** (`AreaIcon`, Schritt 14): nur ein Verweis, nie eine Bitmap: `AreaIcon.Pack(pack, drawable)` (Paket des
   Icon-Packs und Name der Zeichnung; nur Buchstaben, Ziffern und `_`, höchstens 255 Zeichen, sonst wirft der
-  Konstruktor) oder `AreaIcon.App(appKey)`. Gezeichnet wird es wie die anderen Symbole (Abschnitt „Symbole“); fehlt das
+  Konstruktor) oder `AreaIcon.App(appKey)` (das normale Symbol der App, ohne ein eigenes aus Schritt 20; auch eigene
+  Symbole von Apps nutzen diesen Typ). Gezeichnet wird es wie die anderen Symbole (Abschnitt „Symbole“); fehlt das
   Ziel, zeigt der Bereich wieder sein Kürzel, und der Verweis bleibt (kommt die App oder das Pack zurück, ist das Symbol
   wieder da).
 - **Versteckte Apps** behalten ihren Bereich (beim Wiederzeigen stehen sie wieder dort), fehlen im Menü
@@ -496,7 +539,7 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   Schreiben läuft beim Schließen zu Ende (`NonCancellable`); eine Änderung, die der Sammler nicht mehr
   abgeholt hat, schreibt `onCleared` über `AreaStore.writeDetached` nach. Die Abschnitte
   rechnen im Hintergrund (`Dispatchers.Default`), wie die Suche. Die Verwaltung (`addArea`, `renameArea`, `deleteArea`,
-  `moveArea`, `clearAreaIcon`, `chooseAreaIcon`) ändert erst, nachdem die Datei gelesen ist (`editAreas`); vorher
+  `moveArea`, `clearAreaIcon`, `chooseIcon`) ändert erst, nachdem die Datei gelesen ist (`editAreas`); vorher
   weist sie ab, sonst überschriebe das Lesen die Änderung. Damit das nie mit einer falschen Meldung oder einer still
   verworfenen Wahl endet, bietet die Oberfläche die Verwaltung erst an, wenn `areasReady` gilt: Die Einstellungen zeigen
   bis dahin nur die Überschrift „Bereiche“, `openIconPicker` öffnet nicht, und das App-Menü hat vorher keine Apps und damit
@@ -516,7 +559,8 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
 | 4c Leiste rechts (`RAIL_RIGHT`, `rail-right`) | unten | wie links, nur die Leiste steht rechts; Überschrift und Zeilen bleiben linksbündig |
 
 - **Gemeinsam:** Mit Suchtext zeigt jedes Layout dieselbe Trefferliste (`Results`, ohne Überschriften, Enter startet
-  den besten Treffer). Starten, langes Drücken (Popup, Punkt „Popup einer App“), Pull-to-close, versteckte Apps,
+  den besten Treffer). Starten, langes Drücken (Popup, Punkt „Popup einer App“; „Umbenennen …“ und „Symbol ändern …“
+  aus Schritt 20), Pull-to-close, versteckte Apps,
   Hinweise „Arbeit“ und „Klon“, gedämpfte Apps eines pausierten Profils und Benachrichtigungspunkte gelten in jedem
   Layout; die Bereiche (auch „Geschäftlich“, ohne Eingriff zuletzt) stehen überall in ihrer Reihenfolge, eine Änderung
   gilt sofort in allen Layouts. Die Musik-Karte steht je nach Layout unter dem Suchfeld oder über dem
@@ -802,7 +846,10 @@ wird die App weiß dargestellt (Vorgabe, docs/plan.md). `icons.AppIcons` zeichne
 der verlangten Pixelgröße, in Stufen; jeder Fehler (Pack entfernt, Ressource kaputt) und jedes leere
 Ergebnis führt zur nächsten Stufe, nie zum Absturz:
 
-1. **Pack:** `IconPackFilter.find(paket, klasse)` nennt ein Drawable, das im Pack existiert. Es wird
+1. **Eigenes Symbol oder Pack:** Hat die App ein eigenes Symbol (Schritt 20, `InstalledApp.customIcon`), gilt es: eine
+   Zeichnung aus dem geladenen Pack (unverändert wie unten) oder das normale Symbol einer anderen App (deren Stufen 1–3
+   ohne ihr eigenes Symbol, so gibt es keine Ketten). Fehlt die Zeichnung, das Pack oder die App, gilt die normale
+   Reihenfolge. Sonst nennt `IconPackFilter.find(paket, klasse)` ein Drawable, das im Pack existiert. Es wird
    unverändert gezeichnet (mittig, unverzerrt); Whicons-Symbole sind schon weiß.
 2. **Einfarbige Ebene:** `AdaptiveIconDrawable.monochrome` der App, weiß.
 3. **Silhouette:** bei adaptiven Symbolen der Vordergrund, sonst das ganze Symbol, weiß (Alpha bleibt). Die
@@ -835,8 +882,9 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
   dem Einschalten des Bildschirms nach vorn) und bei jeder Meldung der Uhr (Minute, Uhrzeit, Zeitzone, Datum;
   Abschnitt „Startseite“). So wechselt er auch, wenn die Startseite über Mitternacht sichtbar bleibt. Tag und Uhrzeit
   kommen aus demselben Lesen; die Oberfläche lädt nur, wenn sich der Tag geändert hat.
-- **Zwischenspeicher:** `LruCache` im Speicher (höchstens ein Achtel des Heaps), Schlüssel aus `AppKey`, Pixelgröße und,
-  nur bei Kalendersymbolen, dem Tag. Geladen wird immer in 48 dp (`ICON_BITMAP_SIZE`, Schritt 12; vorher 40 dp): so groß
+- **Zwischenspeicher:** `LruCache` im Speicher (höchstens ein Achtel des Heaps), Schlüssel aus `AppKey`, Pixelgröße,
+  dem Verweis des eigenen Symbols (Schritt 20: ändert er sich, lädt die App neu, die anderen nicht) und, nur bei
+  Kalendersymbolen (der App oder der App ihres eigenen Symbols), dem Tag. Geladen wird immer in 48 dp (`ICON_BITMAP_SIZE`, Schritt 12; vorher 40 dp): so groß
   wie das größte Symbol (Dock 44 dp) und darüber, alle Symbole werden nur verkleinert gezeichnet. Bei 256 MB Heap fasst
   der Speicher rund 520 Symbole bei 420 dpi und 220 bei 640 dpi. Bei jedem Laden der App-Liste
   (`LauncherViewModel.reload`: Start, Apps oder Profile geändert, auch ein Update des Packs selbst, Sprachwechsel) wird
@@ -853,18 +901,21 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
 - **Kaputtes Pack:** Wirft das Lesen des Packs (z. B. mitten im Update), geht es vorerst ohne Pack
   weiter (alles weiß); die App-Liste lädt trotzdem. Das Update meldet sich als App-Änderung und lädt neu.
 - **Oberfläche:** `LauncherState.icons` ist eine `IconSource` (Lader, Tag, Ladestand). Jede Zeile und jeder Platz der
-  Startseite lädt sein Symbol über `iconLook` (`produceState` mit den Schlüsseln `AppKey`, Größe und `IconSource`). Was schon im Speicher
+  Startseite lädt sein Symbol über `iconLook` (`produceState` mit den Schlüsseln `AppKey`, Verweis des eigenen Symbols,
+  Größe und `IconSource`). Was schon im Speicher
   liegt, steht sofort da; sonst bleibt die Fläche leer, bis das Symbol fertig ist. Eine neue `IconSource`
   (neuer Ladestand oder Tag) lädt neu, das alte Symbol bleibt bis dahin stehen.
 - **Symbole der Bereiche** (Schritt 14): `LauncherViewModel.areaIcons` löst die Verweise der Bereiche gegen die App-Liste
-  auf (`icons.AreaIconTarget`: Zeichnung des Packs oder installierte App; eine fehlende App fehlt in der Tabelle).
+  auf (`icons.AreaIconTarget`: Zeichnung des Packs oder installierte App mit ihrem normalen Symbol; eine fehlende App
+  fehlt in der Tabelle).
   App-Symbole laden wie jedes andere über `iconLook` (dieselbe Stufenfolge, also Whicons oder weiß). Zeichnungen lädt
   `AppIcons.loadDrawable` aus dem geladenen Pack, unverändert wie Stufe 1 (Whicons-Zeichnungen sind weiß); gehört der
   Verweis zu einem anderen Paket als dem geladenen Pack, ist das Pack weg oder fehlt die Zeichnung, ergibt das `null`
   und die Oberfläche zeigt das Kürzel. Sie haben einen eigenen Zwischenspeicher (ein Sechzehntel des Heaps, Schlüssel
   Pack, Name, Größe), damit das Durchblättern der Auswahl die App-Symbole nicht verdrängt; Laden, Teilen und Abbrechen
   laufen über denselben Weg wie bei den Apps (`loadShared`), `reload` leert beide.
-- **Symbol-Auswahl** (`ui.IconPicker`, Ebene über App-Menü und Einstellungen, `LauncherViewModel.openIconPicker`): zwei
+- **Symbol-Auswahl** (`ui.IconPicker`, Ebene über App-Menü und Einstellungen, `LauncherViewModel.openIconPicker` für einen
+  Bereich, `openAppIconPicker` für eine App, Schritt 20; Ziel, Titel und gewähltes Symbol in `IconPickerTarget`): zwei
   Quellen als Reiter, „Whicons“ und „Apps“; ohne Pack (oder mit leerer Liste) nur die Apps, ohne Reiter. Die Zeichnungen
   liest `IconPack.drawableNames` beim Öffnen im Hintergrund: die Liste, die das Pack selbst anbietet
   (`res/xml/drawable.xml`, sonst `assets/drawable.xml`, je `<item drawable="…"/>`, über `IconChoice.Builder`: nur gültige
@@ -873,12 +924,15 @@ dieselben Stufen 2–3 (ohne Pack, ohne Zwischenspeicher); scheitern beide, blei
   (Abbruch der Coroutine, geprüft bei jedem Element). Jeder Fehler aus der fremden Datei, auch ein `Error` wie
   `OutOfMemoryError`, ergibt eine leere Liste statt eines Absturzes (`AppIcons.drawables`, wie beim Zeichnen). Die Liste
   aus `drawable.xml` liegt nur im Speicher, solange die Auswahl offen ist; die Ziele aus `appfilter.xml` gehören zum
-  geladenen Pack und bleiben mit ihm im Speicher. Die Apps sind die nicht versteckten wie in „App wählen …“.
+  geladenen Pack und bleiben mit ihm im Speicher. Die Apps sind die nicht versteckten wie in „App wählen …“, mit ihrem
+  normalen Symbol (darauf zeigt die Wahl).
   Suche: ein Feld für beide Reiter; Zeichnungen nach ihrem Namen (`IconChoice.Index.filter`: Anfang, Wortanfang,
   enthalten, in der Vergleichsform der App-Suche, `_` als Leerzeichen; die Vergleichsformen bildet `IconChoice.Index`
   einmal nach dem Lesen, im Hintergrund, die Suche vergleicht dann nur noch), Apps wie die App-Suche. Raster mit Zellen ab 72 dp: Symbol
   40 dp über dem Namen (Zeichnungen mit `_` als Leerzeichen, `IconChoice.label`); das aktuelle Symbol ist hell
-  hinterlegt. Tippen speichert den Verweis (`Areas.setIcon`) und schließt die Auswahl; Zurück, Home-Taste und Ziehen am
+  hinterlegt. Für eine App steht ohne Suche in beiden Reitern zuerst „Originalsymbol“ (ihr normales Symbol, gewählt,
+  solange sie kein eigenes hat). Tippen speichert den Verweis (`Areas.setIcon` bzw. `AppOverrides.setIcon`, beides
+  `LauncherViewModel.chooseIcon`) und schließt die Auswahl; Zurück, Home-Taste und Ziehen am
   Rasteranfang schließen ohne Änderung. Ist das aktuelle Symbol eine App, beginnt die Auswahl bei „Apps“.
 - **Paket-Sichtbarkeit:** `<queries>` im Manifest enthält zusätzlich die beiden Pack-Aktionen; keine neue
   Berechtigung. Darüber liest Atrium auch `drawable.xml` des Packs (`getResourcesForApplication`).
@@ -895,6 +949,9 @@ alphabetisch:
 2. Ein Wort im Namen beginnt mit der Suche („han“ → „Google Hangouts“).
 3. Die Anfangsbuchstaben der Wörter beginnen mit der Suche („ha“ → „Home Assistant“).
 4. Die Suche steckt im Namen, Leerzeichen nicht mitgezählt („homeass“).
+
+Hat eine App einen eigenen Namen (Schritt 20), zählen er und der Name aus dem System (`AppEntry.systemLabel`); es gilt
+die bessere Stufe. Angezeigt und alphabetisch eingeordnet wird die App unter ihrem eigenen Namen.
 
 Sortiert wird mit `java.text.Collator` in der Gerätesprache (Stärke SECONDARY: „Ärzte“ steht
 neben „Amazon“); bei gleichem Namen nach Profil: Haupt, Klon, Arbeit. Versteckte Apps erscheinen nicht

@@ -19,6 +19,7 @@ import de.axelcypher.atrium.core.AppKey
 import de.axelcypher.atrium.core.AppRemoval
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.ProfileTypes
+import de.axelcypher.atrium.icons.AreaIconTarget
 
 /**
  * Eine startbare Activity mit allem, was zum Starten nötig ist.
@@ -26,6 +27,8 @@ import de.axelcypher.atrium.core.ProfileTypes
  * @property paused das Profil der App ist pausiert (Arbeitsprofil ausgeschaltet); die App wird gedämpft gezeigt
  * @property removable die App lässt sich deinstallieren ([AppRemoval]: keine System-App ohne Update); bestimmt bei jedem
  *   Laden
+ * @property customIcon eigenes Symbol (Schritt 20), aufgelöst gegen die App-Liste; `null`: das normale Symbol. Der eigene
+ *   Name steht in [entry] ([AppEntry.label]).
  */
 data class InstalledApp(
     val entry: AppEntry,
@@ -33,7 +36,11 @@ data class InstalledApp(
     val user: UserHandle,
     val paused: Boolean = false,
     val removable: Boolean = false,
-)
+    val customIcon: AreaIconTarget? = null,
+) {
+    /** Dieselbe App mit ihrem normalen Symbol statt eines eigenen (Ziel eines App-Symbols, „Originalsymbol“). */
+    fun withOwnIcon(): InstalledApp = if (customIcon == null) this else copy(customIcon = null)
+}
 
 /**
  * Zugriff auf die startbaren Apps aller Profile über [LauncherApps] (docs/architecture.md, „Apps“).

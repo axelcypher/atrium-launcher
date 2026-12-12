@@ -52,22 +52,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.IconChoices
+import de.axelcypher.atrium.IconPickerTarget
 import de.axelcypher.atrium.R
-import de.axelcypher.atrium.core.Area
 import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.IconChoice
 import de.axelcypher.atrium.icons.IconSource
 
 /**
- * Symbol-Auswahl eines Bereichs (Schritt 14, docs/architecture.md, „Symbole“), im Stil der Einstellungsseite: Titel
- * „Symbol für „Name““, darüber zwei Reiter „Whicons“ (die Zeichnungen, die das Pack anbietet) und „Apps“ (die Symbole der
- * Apps, ohne versteckte); ohne Pack nur die Apps ohne Reiter. Darunter das Suchfeld (Name der Zeichnung bzw. der App) und
- * das Raster. Tippen wählt das Symbol und schließt die Auswahl; gespeichert wird nur ein Verweis. Das gewählte ist hell
- * hinterlegt. Schließen ohne Änderung: Zurück, Home-Taste oder am Rasteranfang nach unten ziehen.
+ * Symbol-Auswahl eines Bereichs (Schritt 14) oder einer App (Schritt 20, [target], docs/architecture.md, „Symbole“), im
+ * Stil der Einstellungsseite: Titel „Symbol für „Name““, darüber zwei Reiter „Whicons“ (die Zeichnungen, die das Pack
+ * anbietet) und „Apps“ (die Symbole der Apps, ohne versteckte); ohne Pack nur die Apps ohne Reiter. Darunter das Suchfeld
+ * (Name der Zeichnung bzw. der App) und das Raster; für eine App steht ohne Suche in beiden Reitern zuerst
+ * „Originalsymbol“. Tippen wählt das Symbol und schließt die Auswahl; gespeichert wird nur ein Verweis. Das gewählte ist
+ * hell hinterlegt. Schließen ohne Änderung: Zurück, Home-Taste oder am Rasteranfang nach unten ziehen.
  */
 @Composable
 fun IconPicker(
-    area: Area?,
+    target: IconPickerTarget?,
     choices: IconChoices,
     query: String,
     icons: IconSource,
@@ -82,7 +83,7 @@ fun IconPicker(
     BackHandler(enabled = open) { actions.closeIconPicker() }
     val pullToClose = rememberPullToClose(actions::closeIconPicker)
     // Ein App-Symbol als Wahl beginnt bei den Apps, sonst beim Pack (wenn es eins gibt).
-    var showApps by remember(area?.id) { mutableStateOf(area?.icon is AreaIcon.App) }
+    var showApps by remember(target?.key) { mutableStateOf(target?.current is AreaIcon.App) }
     val appsOnly = !choices.packOffered
     Column(
         modifier
@@ -92,7 +93,7 @@ fun IconPicker(
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         Text(
-            stringResource(R.string.icon_picker_title, area?.name.orEmpty()),
+            stringResource(R.string.icon_picker_title, target?.name.orEmpty()),
             color = AtriumColors.Text,
             fontSize = 20.sp,
             fontWeight = FontWeight.Medium,
@@ -146,10 +147,19 @@ fun IconPicker(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            // Nur bei einer App: ihr normales Symbol als erste Wahl, ohne Suche in beiden Reitern.
+            val original = target?.original
+            if (original != null && query.isBlank()) {
+                item(key = "original") {
+                    IconCell(stringResource(R.string.icon_original), selected = target.current == null, onClick = { actions.chooseIcon(null) }) {
+                        CellImage(iconLook(original, icons))
+                    }
+                }
+            }
             if (showApps || appsOnly) {
                 items(choices.apps, key = { "app:${it.entry.key}" }) { app ->
                     val icon = AreaIcon.App(app.entry.key)
-                    IconCell(app.entry.label, selected = area?.icon == icon, onClick = { actions.chooseAreaIcon(icon) }) {
+                    IconCell(app.entry.label, selected = target?.current == icon, onClick = { actions.chooseIcon(icon) }) {
                         val look = iconLook(app, icons)
                         CellImage(look)
                     }
@@ -158,7 +168,7 @@ fun IconPicker(
                 items(drawables, key = { "drawable:$it" }) { name ->
                     // Namen sind schon geprüft (IconChoice.Builder); passt einer doch nicht, bleibt die Zelle leer.
                     val icon = remember(pack, name) { AreaIcon.Pack.of(pack, name) } ?: return@items
-                    IconCell(IconChoice.label(name), selected = area?.icon == icon, onClick = { actions.chooseAreaIcon(icon) }) {
+                    IconCell(IconChoice.label(name), selected = target?.current == icon, onClick = { actions.chooseIcon(icon) }) {
                         CellImage(drawableLook(icon, icons))
                     }
                 }

@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.IconChoices
+import de.axelcypher.atrium.IconPickerTarget
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.apps.AppPopup
 import de.axelcypher.atrium.apps.AppShortcut
@@ -60,6 +61,7 @@ import de.axelcypher.atrium.apps.PopupShortcuts
 import de.axelcypher.atrium.calendar.CalendarEvent
 import de.axelcypher.atrium.core.AgendaLists
 import de.axelcypher.atrium.core.AgendaOptions
+import de.axelcypher.atrium.core.AppOverrideError
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
@@ -146,8 +148,8 @@ data class LauncherState(
     val workProfile: Boolean,
     /** Die Bereiche sind gelesen; vorher zeigen die Einstellungen sie nicht (nichts zu verwalten, was noch kommt). */
     val areasReady: Boolean,
-    /** Kennung des Bereichs, für den die Symbol-Auswahl offen ist. */
-    val iconPicker: String?,
+    /** Bereich oder App (Schritt 20), für den die Symbol-Auswahl offen ist. */
+    val iconPicker: IconPickerTarget?,
     /** Inhalt der Symbol-Auswahl: Zeichnungen des Packs und Apps, nach [iconQuery] gefiltert. */
     val iconChoices: IconChoices,
     val iconQuery: String,
@@ -161,6 +163,8 @@ data class LauncherState(
     val placing: InstalledApp?,
     /** Gesten der Startseite (Schritt 19): Schalter, Zustand der Bedienungshilfe, offener Hinweis. */
     val gestures: Gestures,
+    /** App, deren Dialog „App umbenennen“ offen ist (Schritt 20). */
+    val appRename: InstalledApp?,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -243,8 +247,6 @@ interface LauncherActions {
     /** Schließt die Symbol-Auswahl ohne Änderung. */
     fun closeIconPicker()
     fun setIconQuery(value: String)
-    /** Wählt [icon] für den Bereich der offenen Symbol-Auswahl und schließt sie. */
-    fun chooseAreaIcon(icon: AreaIcon)
     /** Langes Drücken auf [app] im App-Menü (Schritt 16): öffnet ihr Popup an [anchor] (Lage der App in der Wurzel). */
     fun openAppPopup(app: InstalledApp, anchor: RootRect)
     fun closeAppPopup()
@@ -264,6 +266,15 @@ interface LauncherActions {
     fun openGestureService()
     /** Schließt den Hinweis „Bedienungshilfe für Gesten einschalten“. */
     fun closeGestureHint()
+    /** Wählt [icon] für den Bereich oder die App der offenen Symbol-Auswahl und schließt sie; `null`: „Originalsymbol“. */
+    fun chooseIcon(icon: AreaIcon?)
+    /** „Umbenennen …“ im Menü einer App: öffnet den Dialog „App umbenennen“ (Schritt 20). */
+    fun openAppRename(app: InstalledApp)
+    fun closeAppRename()
+    /** Gibt [app] den Namen [name]; leer setzt zurück. Bei einem Fehler der Grund, dann ändert sich nichts. */
+    fun renameApp(app: InstalledApp, name: String): AppOverrideError?
+    /** „Symbol ändern …“ im Menü einer App: öffnet die Symbol-Auswahl für [app]. */
+    fun openAppIconPicker(app: InstalledApp)
 }
 
 /**
@@ -416,17 +427,16 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             )
         }
 
-        // Symbol-Auswahl eines Bereichs (Schritt 14), über App-Menü und Einstellungsseite.
+        // Symbol-Auswahl eines Bereichs (Schritt 14) oder einer App (Schritt 20), über App-Menü und Einstellungsseite.
         AnimatedVisibility(
             visible = state.iconPicker != null,
             enter = fadeIn() + slideInVertically { it / 8 },
             exit = fadeOut() + slideOutVertically { it / 8 },
         ) {
-            // Beim Ausblenden bleiben Bereich und Raster stehen, statt mitten in der Animation zu verschwinden.
+            // Beim Ausblenden bleiben Ziel und Raster stehen, statt mitten in der Animation zu verschwinden.
             val open = state.iconPicker != null
-            val areaId = keptWhileClosing(state.iconPicker, open)
             IconPicker(
-                area = areaId?.let(state.areas::find),
+                target = keptWhileClosing(state.iconPicker, open),
                 choices = keptWhileClosing(state.iconChoices, open),
                 query = state.iconQuery,
                 icons = state.icons,
@@ -481,6 +491,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
 
         // Die App, die aus dem App-Menü gezogen wird, über allem.
         IncomingIcon(slotDrag, state.icons, state.dots)
+        // Dialog „App umbenennen“ (Schritt 20), aus dem Menü einer App, auch auf der Startseite.
+        state.appRename?.let { app -> AppNameDialog(app, actions) }
 
         AnimatedVisibility(visible = state.homeMenuOpen, enter = fadeIn(), exit = fadeOut()) {
             HomeMenu(

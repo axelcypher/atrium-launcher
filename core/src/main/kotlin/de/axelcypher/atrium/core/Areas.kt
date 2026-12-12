@@ -343,8 +343,8 @@ public class Areas private constructor(
         }
 
         // Sichtbar ist alles außer Formatzeichen (ZWJ, Tag-Zeichen), Zeichen, die sich nur an andere hängen
-        // (Variantenselektoren, Akzente), Steuerzeichen und Leerraum.
-        private fun isVisible(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
+        // (Variantenselektoren, Akzente), Steuerzeichen und Leerraum. Auch für eigene Namen von Apps ([AppOverrides]).
+        internal fun isVisible(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
             Character.FORMAT, Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.CONTROL,
             Character.SPACE_SEPARATOR, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR, Character.UNASSIGNED,
             -> false

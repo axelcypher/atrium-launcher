@@ -1,6 +1,6 @@
 # 20 – Eigener Name und eigenes Symbol je App
 
-Status: offen
+Status: Review
 Abhängig von: 14 (Symbol-Auswahl)
 Komplexität: komplex
 

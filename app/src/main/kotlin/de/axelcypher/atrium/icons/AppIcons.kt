@@ -66,7 +66,8 @@ data class PackDrawables(val pack: String?, val index: IconChoice.Index?)
 /**
  * Lädt App-Symbole und Zeichnungen des Icon-Packs (Symbole der Bereiche, Schritt 14) als Bitmap (docs/architecture.md,
  * Abschnitt „Symbole“). App-Symbole in dieser Reihenfolge:
- * 1. das Symbol aus dem Icon-Pack, falls dessen Filter eins nennt und das Drawable existiert;
+ * 1. das eigene Symbol der App (Schritt 20, [InstalledApp.customIcon]), sonst das Symbol aus dem Icon-Pack, falls dessen
+ *    Filter eins nennt und das Drawable existiert;
  * 2. sonst die einfarbige Ebene des App-Symbols in Weiß;
  * 3. sonst eine weiße Silhouette: bei adaptiven Symbolen die des Vordergrunds, sonst die des ganzen Symbols.
  * Jeder Fehler (Pack entfernt, Ressource kaputt) führt zur nächsten Stufe; `null` erst, wenn alle scheitern.
@@ -103,8 +104,11 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         var started = false
     }
 
-    /** Schlüssel im Zwischenspeicher; [day] nur bei Kalendersymbolen, sonst 0. */
-    private data class IconKey(val app: AppKey, val sizePx: Int, val day: Int)
+    /**
+     * Schlüssel im Zwischenspeicher; [day] nur bei Kalendersymbolen, sonst 0. [custom] ist der Verweis des eigenen Symbols:
+     * Ändert er sich, lädt die App ihr Symbol neu.
+     */
+    private data class IconKey(val app: AppKey, val sizePx: Int, val day: Int, val custom: AreaIcon?)
 
     /** Schlüssel einer Zeichnung des Packs im eigenen Zwischenspeicher. */
     private data class DrawableKey(val pack: String, val drawable: String, val sizePx: Int)
@@ -215,10 +219,16 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         }
     }
 
-    /** Nur unter [lock]: Ob ein Symbol vom Tag abhängt, sagt der Filter des aktuellen Packs. */
+    /**
+     * Nur unter [lock]: Ob ein Symbol vom Tag abhängt, sagt der Filter des aktuellen Packs, für die App selbst und für die
+     * App ihres eigenen Symbols (beide können gezeichnet werden).
+     */
     private fun keyOf(app: InstalledApp, sizePx: Int, day: Int): IconKey {
-        val symbol = pack?.filter?.find(app.component.packageName, app.component.className)
-        return IconKey(app.entry.key, sizePx, if (symbol is IconPackSymbol.Calendar) day else 0)
+        val custom = app.customIcon
+        val calendar = listOfNotNull(app, (custom as? AreaIconTarget.App)?.app).any {
+            pack?.filter?.find(it.component.packageName, it.component.className) is IconPackSymbol.Calendar
+        }
+        return IconKey(app.entry.key, sizePx, if (calendar) day else 0, custom?.reference)
     }
 
     /**
@@ -266,7 +276,22 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         return entry
     }
 
+    /**
+     * Zuerst das eigene Symbol (Schritt 20): eine Zeichnung aus dem geladenen Pack oder das normale Symbol einer anderen App;
+     * fehlt sie oder lässt sie sich nicht zeichnen, das normale Symbol der App ([renderOwn]).
+     */
     private fun render(app: InstalledApp, pack: IconPack?, sizePx: Int, day: Int): Bitmap? {
+        when (val custom = app.customIcon) {
+            is AreaIconTarget.Drawable -> pack?.takeIf { it.packageName == custom.icon.pack }
+                ?.let { attempt(app) { drawableIcon(it, custom.icon.drawable, sizePx) } }
+            is AreaIconTarget.App -> renderOwn(custom.app, pack, sizePx, day)
+            null -> null
+        }?.let { return it }
+        return renderOwn(app, pack, sizePx, day)
+    }
+
+    /** Das normale Symbol von [app] in den Stufen 1–3, ohne ihr eigenes. */
+    private fun renderOwn(app: InstalledApp, pack: IconPack?, sizePx: Int, day: Int): Bitmap? {
         if (pack != null) attempt(app) { packIcon(app, pack, sizePx, day) }?.let { return it }
         val icon = attempt(app) { appIcon(app) } ?: return null
         return whiteStages(icon, sizePx) { stage -> attempt(app, stage) }

@@ -19,6 +19,12 @@
     <string name="app_menu_info">App-Info</string>
     <string name="app_menu_area">Bereich …</string>
     <string name="app_menu_hide">Verstecken</string>
+    <string name="app_menu_rename">Umbenennen …</string>
+    <string name="app_menu_icon">Symbol ändern …</string>
+    <string name="app_rename_title">App umbenennen</string>
+    <string name="app_rename_original">Originalname: %1$s</string>
+    <string name="app_rename_reset">Zurücksetzen</string>
+    <string name="app_overrides_full">Zu viele eigene Namen und Symbole</string>
     <string name="app_menu_unhide">Wieder zeigen</string>
     <string name="app_menu_home">Auf die Startseite</string>
     <string name="app_menu_uninstall">Deinstallieren</string>
@@ -137,6 +143,7 @@
     <string name="gesture_service_label">Atrium-Gesten</string>
     <string name="gesture_service_summary">Benachrichtigungen öffnen und Bildschirm sperren</string>
     <string name="gesture_service_description">Atrium nutzt diese Bedienungshilfe nur für zwei Gesten auf seiner Startseite: Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen auf eine freie Stelle sperrt den Bildschirm. Sie liest keine Inhalte von Bildschirm, Apps oder Eingaben und reagiert auf nichts anderes. Beide Gesten lassen sich in den Einstellungen von Atrium ausschalten.</string>
+    <string name="icon_original">Originalsymbol</string>
     <plurals name="app_count">
         <item quantity="one">%1$d App</item>
         <item quantity="other">%1$d Apps</item>

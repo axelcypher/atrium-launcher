@@ -404,10 +404,11 @@ private fun TextInputFrame(
 
 /**
  * Aktionen einer App im Popup nach langem Drücken (Schritt 16), unter ihren Verknüpfungen; dieselbe Liste im App-Menü
- * und auf der Startseite. Im App-Menü „App-Info“, „Bereich …“, „Verstecken“, „Auf die Startseite“ und „Deinstallieren“;
- * auf dem Platz [slot] der Startseite „App-Info“, „Vom Platz entfernen“ und „Deinstallieren“. „Bereich …“ zeigt an
- * derselben Stelle die Bereiche (der aktuelle mit Haken) und „Neuer Bereich …“; für Apps aus dem Arbeitsprofil entfällt
- * es, sie stehen immer in „Geschäftlich“. „Deinstallieren“ fehlt bei System-Apps ohne Update ([InstalledApp.removable]).
+ * und auf der Startseite. Immer „App-Info“, „Umbenennen …“ und „Symbol ändern …“ (Schritt 20); im App-Menü dazu
+ * „Bereich …“, „Verstecken“, „Auf die Startseite“ und „Deinstallieren“, auf dem Platz [slot] der Startseite „Vom Platz
+ * entfernen“ und „Deinstallieren“. „Bereich …“ zeigt an derselben Stelle die Bereiche (der aktuelle mit Haken) und
+ * „Neuer Bereich …“; für Apps aus dem Arbeitsprofil entfällt es, sie stehen immer in „Geschäftlich“. „Deinstallieren“
+ * fehlt bei System-Apps ohne Update ([InstalledApp.removable]).
  */
 @Composable
 internal fun AppActions(
@@ -426,6 +427,20 @@ internal fun AppActions(
             onClick = {
                 dismiss()
                 actions.showDetails(app)
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.app_menu_rename)) },
+            onClick = {
+                dismiss()
+                actions.openAppRename(app)
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.app_menu_icon)) },
+            onClick = {
+                dismiss()
+                actions.openAppIconPicker(app)
             },
         )
         if (slot == null) {
@@ -805,15 +820,17 @@ internal sealed interface IconLook {
  * Ladezustand des Symbols von [app] (docs/architecture.md, „Symbole“). Geladen wird im Hintergrund über [IconSource],
  * immer in der Größe [ICON_BITMAP_SIZE] (ein Zwischenspeicher für alle Layouts und die Startseite, alle Symbole werden
  * verkleinert gezeichnet); was schon im Zwischenspeicher liegt, steht sofort da (kein Flackern beim Zurückscrollen).
- * Eine neue [IconSource] lädt neu, das bisherige Symbol bleibt bis dahin stehen.
+ * Eine neue [IconSource] oder ein anderes eigenes Symbol ([InstalledApp.customIcon], Schritt 20) lädt neu, das bisherige
+ * Symbol bleibt bis dahin stehen.
  */
 @Composable
 internal fun iconLook(app: InstalledApp, icons: IconSource): IconLook {
     val sizePx = with(LocalDensity.current) { ICON_BITMAP_SIZE.roundToPx() }
-    val initial = remember(app.entry.key, sizePx, icons) {
+    val custom = app.customIcon?.reference
+    val initial = remember(app.entry.key, custom, sizePx, icons) {
         icons.cached(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Loading
     }
-    val look by produceState(initial, app.entry.key, sizePx, icons) {
+    val look by produceState(initial, app.entry.key, custom, sizePx, icons) {
         value = icons.load(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Missing
     }
     return look
