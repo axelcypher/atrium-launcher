@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -456,7 +458,13 @@ private fun SlotButton(
     }
     val app = home[slot]
     val position = remember { RowPosition() }
-    val label = app?.let { tileLabel(it) } ?: stringResource(R.string.slot_empty)
+    // Für das Ziehen (Schritt 18): die Belegung, wie sie gerade ist, nicht wie beim Anlegen der Berührung.
+    val currentHome by rememberUpdatedState(home)
+    val label = when (app) {
+        null -> stringResource(R.string.slot_empty)
+        is HomeTile.Folder -> folderDescription(app.folder.name, app.apps.size)
+        else -> tileLabel(app)
+    }
     val dot = app != null && hasDot(app, dots)
     val state = appState(paused = app?.paused == true, dot = dot)
     val chooseLabel = stringResource(R.string.slot_choose)
@@ -476,6 +484,9 @@ private fun SlotButton(
     }
     val lifted = slotDrag.lifted == slot
     val highlighted = slotDrag.target == slot || placing != null
+    // Schritt 18: Über diesem Platz lange genug gehalten, legt Loslassen einen Ordner an.
+    val armed = slotDrag.armed == slot
+    val openFolderLabel = stringResource(R.string.folder_open)
     val haptics = LocalHapticFeedback.current
     Box(
         Modifier
@@ -484,7 +495,13 @@ private fun SlotButton(
                 position.coordinates = it
                 slotDrag.place(slot, it)
             }
-            .then(if (highlighted) Modifier.background(AtriumColors.RailSelected, SLOT_HIGHLIGHT) else Modifier)
+            .then(
+                when {
+                    armed -> Modifier.background(AtriumColors.SlotArmed, SLOT_HIGHLIGHT)
+                    highlighted -> Modifier.background(AtriumColors.RailSelected, SLOT_HIGHLIGHT)
+                    else -> Modifier
+                },
+            )
             .then(
                 if (placing != null) {
                     // „Auf die Startseite“: jeder Platz ist ein Ziel, ein belegter wird ersetzt.
@@ -493,8 +510,11 @@ private fun SlotButton(
                     // Tippen über clickable; langes Drücken und Ziehen über slotDrag, das dahinter steht und die
                     // Berührung deshalb zuerst bekommt.
                     Modifier
-                        .clickable(onClick = { start(app, position.screenBounds(), actions) })
-                        .slotDrag(slot, slotDrag, position, haptics, actions)
+                        .clickable(
+                            onClickLabel = openFolderLabel.takeIf { app is HomeTile.Folder },
+                            onClick = { start(app, position.screenBounds(), actions) },
+                        )
+                        .slotDrag(slot, slotDrag, position, haptics, actions) { currentHome.slots }
                         .semantics {
                             onLongClick(label = editLabel) {
                                 actions.openSlotMenu(slot)
@@ -609,14 +629,25 @@ internal fun IncomingIcon(slotDrag: SlotDragState<HomeTile>, icons: IconSource, 
     }
 }
 
-/** Startet den Inhalt eines Platzes: die App oder (Schritt 17) die Verknüpfung, mit [bounds] für die Animation. */
+/**
+ * Startet den Inhalt eines Platzes: die App oder (Schritt 17) die Verknüpfung, mit [bounds] für die Animation; ein Ordner
+ * (Schritt 18) öffnet sich.
+ */
 private fun start(tile: HomeTile, bounds: android.graphics.Rect?, actions: LauncherActions) = when (tile) {
     is HomeTile.App -> actions.launch(tile.app, bounds)
     is HomeTile.Shortcut -> actions.startShortcut(tile.shortcut, bounds)
+    is HomeTile.Folder -> actions.openFolder(tile.folder.id)
 }
 
-/** Benachrichtigungspunkt nur an Apps; eine Verknüpfung trägt keinen (Schritt 17). */
-private fun hasDot(tile: HomeTile, dots: NotificationDots): Boolean = tile is HomeTile.App && dots.hasDot(tile.app.entry.key)
+/**
+ * Benachrichtigungspunkt an Apps und an Ordnern, wenn eine ihrer Apps einen hat (Schritt 18); eine Verknüpfung trägt
+ * keinen (Schritt 17).
+ */
+private fun hasDot(tile: HomeTile, dots: NotificationDots): Boolean = when (tile) {
+    is HomeTile.App -> dots.hasDot(tile.app.entry.key)
+    is HomeTile.Shortcut -> false
+    is HomeTile.Folder -> tile.apps.any { dots.hasDot(it.entry.key) }
+}
 
 /** Name des Inhalts eines Platzes für Bedienungshilfen, mit dem Hinweis „Arbeit“ oder „Klon“ ([appLabel]). */
 @Composable
@@ -627,11 +658,13 @@ internal fun tileLabel(tile: HomeTile): String = when (tile) {
         ProfileKind.WORK -> "${tile.label}, ${stringResource(R.string.work_badge)}"
         ProfileKind.CLONE -> "${tile.label}, ${stringResource(R.string.clone_badge)}"
     }
+    is HomeTile.Folder -> tile.label
 }
 
 /**
  * Symbol des Inhalts eines Platzes: eine App wie [HomeIcon], eine Verknüpfung (Schritt 17) mit ihrem weißen Symbol und
- * demselben Schatten, ohne Symbol ihr Kürzel; pausiert 40 % deckend, ohne Punkt.
+ * demselben Schatten, ohne Symbol ihr Kürzel; pausiert 40 % deckend, ohne Punkt. Ein Ordner (Schritt 18) wie im App-Menü
+ * ([FolderIcon]).
  */
 @Composable
 private fun TileIcon(tile: HomeTile, icons: IconSource, size: Dp, dot: Boolean) {
@@ -645,6 +678,7 @@ private fun TileIcon(tile: HomeTile, icons: IconSource, size: Dp, dot: Boolean) 
                 ShadowedIcon(remember(bitmap) { bitmap.asImageBitmap() }, size)
             }
         }
+        is HomeTile.Folder -> FolderIcon(tile.apps, icons, size, dot)
     }
 }
 

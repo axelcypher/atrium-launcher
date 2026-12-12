@@ -30,6 +30,9 @@ public class AppSearch(locale: Locale) {
                 .thenBy { it.key.toString() },
         )
 
+    /** Vergleicht zwei Namen wie [sorted] (Sprache des Geräts): für Ordner zwischen den Apps (Schritt 18). */
+    public fun compareLabels(a: String, b: String): Int = collator.compare(a, b)
+
     /** Apps, die zu [query] passen, beste Treffer zuerst; leere Suche = alle, alphabetisch. */
     public fun filter(apps: Collection<AppEntry>, query: String): List<AppEntry> {
         val q = normalize(query)

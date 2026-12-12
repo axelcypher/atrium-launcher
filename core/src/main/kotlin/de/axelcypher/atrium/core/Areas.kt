@@ -86,9 +86,14 @@ public data class AreaEdit(val areas: Areas, val error: AreaError? = null, val c
 
 /**
  * Ein Abschnitt des App-Menüs: ein Bereich mit seinen Apps; bei [Areas.WORK_ID] „Geschäftlich“ mit allen Apps des
- * Arbeitsprofils.
+ * Arbeitsprofils. [items] ist, was der Abschnitt zeigt: seit Schritt 18 Apps einzeln und Ordner ([Folders.arrange]), ohne
+ * Ordner jede App einzeln; [apps] bleiben alle sichtbaren Apps des Bereichs, auch die in Ordnern.
  */
-public data class AreaSection<T>(val area: Area, val apps: List<T>) {
+public data class AreaSection<T>(
+    val area: Area,
+    val apps: List<T>,
+    val items: List<MenuItem<T>> = apps.map { MenuItem.App(it) },
+) {
     /** Überschrift: Name des Bereichs (auch „Geschäftlich“ lässt sich umbenennen). */
     val title: String get() = area.name
 

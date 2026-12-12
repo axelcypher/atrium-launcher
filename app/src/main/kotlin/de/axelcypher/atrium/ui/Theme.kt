@@ -34,6 +34,10 @@ object AtriumColors {
     val RailSelected = Color.White.copy(alpha = 0.16f)
     /** Linie neben der Leiste (4c). */
     val RailLine = Color.White.copy(alpha = 0.10f)
+    /** Kachel eines Ordners unter seinen kleinen Symbolen (Schritt 18). */
+    val FolderTile = Color.White.copy(alpha = 0.16f)
+    /** Platz, über dem Loslassen einen Ordner anlegt (Schritt 18): stärker als die Hervorhebung beim Ziehen. */
+    val SlotArmed = Color.White.copy(alpha = 0.34f)
     /** Datum und Uhrzeit der Startseite. */
     val HomeText = Color.White
     /** Schatten unter Datum und Uhrzeit der Startseite. */

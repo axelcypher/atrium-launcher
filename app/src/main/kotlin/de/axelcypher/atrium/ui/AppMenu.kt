@@ -238,6 +238,7 @@ fun AppMenu(
                     dots = dots,
                     onLaunch = actions::launch,
                     hold = hold,
+                    actions = actions,
                     modifier = listModifier,
                 )
                 is MenuContent.Sections -> if (content.layout.isRail) {
@@ -253,6 +254,7 @@ fun AppMenu(
                         onSelect = actions::selectArea,
                         onLaunch = actions::launch,
                         hold = hold,
+                        actions = actions,
                         modifier = listModifier,
                     )
                 } else {
@@ -266,6 +268,7 @@ fun AppMenu(
                         onToggle = { key -> actions.toggleArea(key, content.sections) },
                         onLaunch = actions::launch,
                         hold = hold,
+                        actions = actions,
                         modifier = listModifier,
                     )
                 }
@@ -410,6 +413,10 @@ private fun TextInputFrame(
  * entfernen“ und „Deinstallieren“. „Bereich …“ zeigt an derselben Stelle die Bereiche (der aktuelle mit Haken) und
  * „Neuer Bereich …“; für Apps aus dem Arbeitsprofil entfällt es, sie stehen immer in „Geschäftlich“. „Deinstallieren“
  * fehlt bei System-Apps ohne Update ([InstalledApp.removable]).
+ *
+ * Schritt 18 ([folder]): „In Ordner …“ zeigt an derselben Stelle die Ordner desselben Orts und „Neuer Ordner …“
+ * ([FolderChoiceItems]); kommt das Popup aus einem offenen Ordner, folgt „Aus Ordner entfernen“. Aus einem Ordner der
+ * Startseite fehlen „Bereich …“, „Verstecken“ und „Auf die Startseite“ (sie gehören zum App-Menü).
  */
 @Composable
 internal fun AppActions(
@@ -419,10 +426,14 @@ internal fun AppActions(
     onNewArea: (InstalledApp) -> Unit,
     dismiss: () -> Unit,
     slot: HomeSlot? = null,
+    folder: FolderChoice? = null,
 ) {
-    // Lebt nur, solange das Menü offen ist: Beim nächsten Öffnen beginnt es wieder vorn.
+    // Leben nur, solange das Menü offen ist: Beim nächsten Öffnen beginnt es wieder vorn.
     var choosingArea by remember { mutableStateOf(false) }
-    if (!choosingArea) {
+    var choosingFolder by remember { mutableStateOf(false) }
+    if (choosingFolder && folder != null) {
+        FolderChoiceItems(app, folder, slot, actions, dismiss)
+    } else if (!choosingArea) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.app_menu_info)) },
             onClick = {
@@ -444,7 +455,22 @@ internal fun AppActions(
                 actions.openAppIconPicker(app)
             },
         )
-        if (slot == null) {
+        if (folder != null && folder.offered) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.folder_menu)) },
+                onClick = { choosingFolder = true },
+            )
+        }
+        folder?.openIn?.let { id ->
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.folder_remove_app)) },
+                onClick = {
+                    dismiss()
+                    actions.removeFromFolder(id, app)
+                },
+            )
+        }
+        if (slot == null && folder?.home != true) {
             if (app.entry.profile != ProfileKind.WORK) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.app_menu_area)) },
@@ -465,7 +491,7 @@ internal fun AppActions(
                     actions.startPlacing(HomeTile.App(app))
                 },
             )
-        } else {
+        } else if (slot != null) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.slot_clear)) },
                 onClick = {
@@ -888,7 +914,7 @@ internal fun appState(paused: Boolean, dot: Boolean): String? {
  * Symbol einer App ([iconLook]), ohne Kachel-Hintergrund, [size] groß; pausiert 40 % deckend, der Punkt ([dot]) ebenso.
  */
 @Composable
-private fun AppIcon(app: InstalledApp, icons: IconSource, size: Dp, dot: Boolean) {
+internal fun AppIcon(app: InstalledApp, icons: IconSource, size: Dp, dot: Boolean) {
     val look = iconLook(app, icons)
     Box(if (app.paused) Modifier.alpha(PAUSED_ICON_ALPHA) else Modifier) {
         when (val current = look) {

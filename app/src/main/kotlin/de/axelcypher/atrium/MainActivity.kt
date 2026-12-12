@@ -37,6 +37,7 @@ import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
+import de.axelcypher.atrium.core.FolderError
 import de.axelcypher.atrium.core.GestureRoute
 import de.axelcypher.atrium.core.GestureSettings
 import de.axelcypher.atrium.core.GestureWay
@@ -160,6 +161,25 @@ class MainActivity : ComponentActivity() {
         override fun closeAppPopup() = model.closeAppPopup()
         override fun startPlacing(tile: HomeTile) = model.startPlacing(tile)
         override fun place(tile: HomeTile, slot: HomeSlot): Boolean = model.place(tile, slot)
+
+        // Schritt 18: Ordner.
+        override fun openFolder(id: String) = model.openFolder(id)
+        override fun closeFolder() = model.closeFolder()
+        override fun moveToFolder(app: InstalledApp, id: String, slot: HomeSlot?) = model.moveToFolder(app, id, slot)
+        override fun openNewFolder(app: InstalledApp, slot: HomeSlot?) = model.openNewFolder(app, slot)
+        override fun createFolder(app: InstalledApp, name: String, slot: HomeSlot?): FolderError? =
+            model.createFolder(app, name, slot)
+        override fun removeFromFolder(id: String, app: InstalledApp) = model.removeFromFolder(id, app)
+        override fun openFolderRename(id: String) = model.openFolderRename(id)
+        override fun renameFolder(id: String, name: String): FolderError? = model.renameFolder(id, name)
+        override fun closeFolderDialog() = model.closeFolderDialog()
+        override fun dissolveFolder(id: String) = model.dissolveFolder(id)
+        override fun moveInFolder(id: String, app: InstalledApp, target: InstalledApp) = model.moveInFolder(id, app, target)
+        override fun moveIntoFolder(from: HomeSlot, to: HomeSlot) = model.moveIntoFolder(from, to)
+        override fun mergeIntoFolder(from: HomeSlot, to: HomeSlot) = model.mergeIntoFolder(from, to)
+        override fun placeAsFolder(tile: HomeTile, slot: HomeSlot): Boolean = model.placeAsFolder(tile, slot)
+        override fun takeOutOfFolder(id: String, app: InstalledApp, slot: HomeSlot, asFolder: Boolean): Boolean =
+            model.takeOutOfFolder(id, app, slot, asFolder)
 
         override fun startShortcut(shortcut: AppShortcut, bounds: Rect?) {
             if (!model.startShortcut(shortcut, bounds)) toast(getString(R.string.shortcut_failed))
@@ -380,6 +400,9 @@ class MainActivity : ComponentActivity() {
             val gestureHint by model.gestureHint.collectAsStateWithLifecycle()
             val appRename by model.appRename.collectAsStateWithLifecycle()
             val backup by model.backups.dialog.collectAsStateWithLifecycle()
+            val folders by model.folders.collectAsStateWithLifecycle()
+            val openFolder by model.openFolder.collectAsStateWithLifecycle()
+            val folderDialog by model.folderDialog.collectAsStateWithLifecycle()
             AtriumTheme(menuBackdrop) {
                 LauncherScreen(
                     LauncherState(
@@ -425,6 +448,9 @@ class MainActivity : ComponentActivity() {
                         gestures = Gestures(gestureSettings, gestureService, gestureHint),
                         appRename = appRename,
                         backup = backup,
+                        folders = folders,
+                        openFolder = openFolder,
+                        folderDialog = folderDialog,
                     ),
                     actions,
                 )

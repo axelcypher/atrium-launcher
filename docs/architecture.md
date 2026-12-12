@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen, Lesen mit dem Speicher zusammenführen), `Handoff` (Übergabe einer Anfrage im Prozess), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen, Lesen mit dem Speicher zusammenführen), `Handoff` (Übergabe einer Anfrage im Prozess), `HomeDrag`, `AppDrag`, `DropHover`, `PendingMove`, `PendingPlace`, `PendingClear` (Ziehen und Ablegen), `Folders`, `AppFolder`, `MenuItem` (Ordner), `FoldersJson` (Speicherform), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `folders.FolderStore`, `folders.FolderView` (offener Ordner und seine Dialoge), `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.Folders` (Ordner-Symbol, offener Ordner, Menü und Dialoge eines Ordners), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
 
 ## Startbildschirm
 
@@ -54,8 +54,8 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
 - **Plätze** (`HomeSlot`, `HomeSlots` in `core`): drei Schnellzugriffe und zehn Dock-Plätze (Reihe 1 von links nach
   rechts, dann Reihe 2), je ein `HomeItem` oder leer, unveränderlich. `HomeItem` (Schritt 17) ist versiegelt:
   `App(AppKey)` oder `Shortcut(packageName, id, userSerial)` (angeheftete Verknüpfung, Profil als Seriennummer wie im
-  `AppKey`; `toString` ohne die Kennung, sie kann persönlich sein). Ordner (Schritt 18) kommen als weitere Art dazu;
-  `set`, `clear`, `move` und `resolve` gelten für jede Art. Plätze außerhalb des Bereichs werfen nicht und
+  `AppKey`; `toString` ohne die Kennung, sie kann persönlich sein) oder seit Schritt 18 `Folder(id)` (Verweis auf einen
+  Ordner der Startseite, Abschnitt „Ordner“); `set`, `clear`, `move` und `resolve` gelten für jede Art. Plätze außerhalb des Bereichs werfen nicht und
   ändern nichts. `resolve` löst auf (`HomeApps`, im ViewModel gegen App-Liste und angeheftete Verknüpfungen): Fehlt der
   Inhalt eines Platzes (App deinstalliert, Profil entfernt, Verknüpfung entfernt oder deaktiviert), sieht er leer aus,
   bleibt aber belegt; kommt er zurück, steht er wieder da. Dasselbe darf auf mehreren Plätzen liegen; eine später
@@ -68,14 +68,17 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   Schritt 17 ein JSON-Text mit Fassung unter `slots`:
 
   ```json
-  {"version":1,"slots":{"shortcut_0":{"app":"paket/klasse#0"},"dock_2":{"package":"paket","shortcut":"kennung","user":0}}}
+  {"version":1,"slots":{"shortcut_0":{"app":"paket/klasse#0"},"dock_2":{"package":"paket","shortcut":"kennung","user":0},"dock_5":{"folder":"kennung"}}}
   ```
 
   Je belegtem Platz (`shortcut_0` … `shortcut_2`, `dock_0` … `dock_9`; ein leerer fehlt) eine App als Textform ihres
-  `AppKey` unter `app` oder eine Verknüpfung mit `package`, `shortcut` (Kennung) und `user` (Seriennummer des Profils).
-  Gespeichert wird nur dieser Verweis, nie Name oder Symbol einer Verknüpfung. Lesen wirft nie: Unbekannte Felder und
-  Plätze zählen nicht, ein kaputter Platz (kein Objekt, kaputter Schlüssel, beide Arten oder keine, `user` kein Wert ab
-  0) bleibt allein leer. Ist `slots` als Ganzes unlesbar (kein JSON-Objekt, andere Fassung, anderer Typ), sind alle
+  `AppKey` unter `app`, eine Verknüpfung mit `package`, `shortcut` (Kennung) und `user` (Seriennummer des Profils) oder
+  seit Schritt 18 ein Ordner mit seiner Kennung unter `folder` (Inhalt im Store der Ordner). Gespeichert wird nur dieser
+  Verweis, nie Name oder Symbol einer Verknüpfung. Die Fassung bleibt mit den Ordnern 1 (Entscheidung wie bei den
+  Symbolen der Bereiche in Schritt 14): Die Erweiterung ist rein additiv, alte Daten lesen sich unverändert, und eine
+  ältere Version liest einen Platz mit Ordner als kaputt (leer) und alle anderen wie bisher; eine neue Nummer ließe sie
+  alle Plätze leer zeigen. Lesen wirft nie: Unbekannte Felder und Plätze zählen nicht, ein kaputter Platz (kein Objekt,
+  kaputter Schlüssel oder kaputte Kennung, mehr als eine Art oder keine, `user` kein Wert ab 0) bleibt allein leer. Ist `slots` als Ganzes unlesbar (kein JSON-Objekt, andere Fassung, anderer Typ), sind alle
   Plätze leer und der Text bleibt unter `slots_unreadable` liegen. Fehlt `slots`, liest `HomeStore` die alte Form bis
   Schritt 16 unverändert (`HomeSlotsJson.decodeLegacy`: je Platz die Textform eines `AppKey` unter seinem Namen,
   unlesbare Werte leer); das erste Schreiben ersetzt sie (`write` schreibt `slots` und entfernt die alten Einträge in
@@ -131,7 +134,7 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   sie danach nicht angeheftet, bleibt der Platz unverändert und der Toast erscheint. Zurück und alles andere, was das
   Platz-Wählen beendet, lehnt ab: Die Anfrage verfällt.
 - **Bedienung:** Tippen auf einen belegten Platz startet die App (mit den Grenzen des Knopfs für die Animation), auf
-  einen leeren tut es nichts. Langes Drücken öffnet das Popup des Platzes (`slotMenu`, Schritt 16; dasselbe Popup wie
+  einen Ordner öffnet es ihn (Abschnitt „Ordner“), auf einen leeren tut es nichts. Langes Drücken öffnet das Popup des Platzes (`slotMenu`, Schritt 16; dasselbe Popup wie
   im App-Menü, dort beschrieben, an der Lage des Knopfs aus `SlotDragState`), auf einem belegten Platz zugleich mit dem
   Anheben (Punkt „Ziehen“). Mit App zeigt es ihre Verknüpfungen, „App-Info“, „Vom Platz entfernen“ und
   „Deinstallieren“ (`AppActions` mit dem Platz); ein leerer Platz oder einer, dessen App fehlt, zeigt „App wählen …“ und,
@@ -196,6 +199,15 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   sofort zeigt (`core.PendingPlace`, `HomeApps.placed`, dort getestet), sobald das ViewModel sie angenommen hat; auch
   das Tippen beim Platz-Wählen geht diesen Weg. Tippen auf eine Verknüpfung (`startShortcut`) nimmt `HomeDragActions`
   wie `launch` nur ohne Ziehen und Platz-Wählen an.
+  Ordner (Schritt 18, `HomeDrag.release` mit der Belegung, dort getestet): Eine App, die über einem Ordner losgelassen
+  wird, wandert in ihn (`HomeDrop.IntoFolder`, `moveIntoFolder`; ihr Platz zeigt sofort leer, `core.PendingClear`). Steht
+  der Finger mit einer App über einer anderen App `HomeDrag.FOLDER_HOLD_MILLIS` (500 ms) still (`core.DropHover`; die
+  Zeitmessung wartet mit `withTimeoutOrNull` auf das nächste Ereignis), wird deren Platz „scharf“
+  (`SlotDragState.armed`, Haptik, stärker hervorgehoben); Loslassen dort legt mit beiden einen Ordner „Ordner“ an
+  (`HomeDrop.NewFolder`, `mergeIntoFolder`; die gehaltene App zuerst), ein anderer Platz nimmt die Schärfe zurück.
+  Dasselbe gilt für eine App, die aus dem App-Menü oder aus einem offenen Ordner der Startseite kommt (`AppHold.canMerge`,
+  `placeAsFolder`); auf einem Ordner abgelegt, wandert sie in ihn (`place`). Verknüpfungen und Ordner kommen nie in
+  Ordner: Sie tauschen wie bisher, eine Verknüpfung wird über einem Ordner nicht abgelegt.
 - **Uhr öffnen** (Schritt 12): Tippen auf die Uhrzeit ruft `LauncherActions.openClock`; `MainActivity` startet
   `AlarmClock.ACTION_SHOW_ALARMS` in eigener Aufgabe (`FLAG_ACTIVITY_NEW_TASK`, wie beim Termin), ohne App dafür (oder
   bei Ablehnung) kommt „Die Uhr lässt sich gerade nicht öffnen“. Dafür hat Atrium `SET_ALARM` (Abschnitt
@@ -647,6 +659,90 @@ Apps stehen im App-Menü in Bereichen (heute Tabs und Ordner in Nova), jede App 
   bis dahin nur die Überschrift „Bereiche“, `openIconPicker` öffnet nicht, und das App-Menü hat vorher keine Apps und damit
   keine Kopfzeilen.
 
+## Ordner
+
+Schritt 18 (wie in Nova): Apps lassen sich im App-Menü und auf der Startseite in Ordnern zusammenfassen. Ordner in
+Ordnern und eine aufgeklappte Kachel gehören nicht dazu. Maße und Aussehen in docs/design.md, „Ordner“.
+
+- **Modell** (`Folders`, `AppFolder` in `core`, dort getestet): Ein Ordner hat eine Kennung (wie Bereiche: 1–64 Zeichen aus
+  Buchstaben, Ziffern, `-`, `_`; neu angelegt zufällig), einen Namen (bereinigt wie bei Bereichen, 1–40 Zeichen; anders
+  als Bereiche nicht eindeutig, wie in Nova) und seine Apps in fester Reihenfolge (`AppKey`, jede einmal, nie leer). Im
+  App-Menü gehört er zu einem Bereich (`area`), auf der Startseite liegt er auf einem Platz (`area` fehlt, der Platz trägt
+  `HomeItem.Folder(id)`). Eine App steht höchstens in einem Ordner je Ort (einmal im App-Menü, einmal auf der Startseite):
+  `create` und `add` nehmen sie aus anderen Ordnern desselben Orts. Wird ein Ordner leer, verschwindet er; einer mit
+  einer App bleibt. Änderungen liefern `FolderEdit` (neuer Zustand, `FolderError` bei leerem oder zu langem Namen,
+  unbekannter Kennung, keiner App; dann bleibt alles). `add` mit Stelle ordnet auch innerhalb um, `remove`, `rename`,
+  `dissolve` und `keepHome` (nur Ordner der Startseite, die auf einem Platz liegen) wie der Name sagt. Apps, die es
+  gerade nicht gibt, bleiben in ihrem Ordner stehen, wie in Bereichen und auf Plätzen; kommen sie zurück, stehen sie
+  wieder da. Eine versteckte App bleibt in ihrem Ordner, das App-Menü zeigt sie dort nicht (die Startseite schon, wie auf
+  einem Platz). `toString` nennt keine Namen.
+- **Im App-Menü** (`Folders.arrange`, `MenuContent`): Je Abschnitt stehen die Apps, die in einem Ordner seines Bereichs
+  stehen, im Ordner, die übrigen einzeln (`AreaSection.items`: `MenuItem.App` oder `MenuItem.Folder` mit den Apps, die er
+  zeigt). Ein Ordner steht wie eine App alphabetisch nach seinem Namen (`AppSearch.compareLabels`, bei gleichem Namen die
+  App zuerst), nicht an der Stelle seiner ersten App (Entscheidung im Schritt: so findet man ihn wie eine App, und er
+  springt nicht, wenn sich seine Apps ändern). Er zeigt nur sichtbare Apps seines Bereichs (`Folders.shown`; Apps des
+  Arbeitsprofils in „Geschäftlich“) und fehlt ohne solche. Gibt es seinen Bereich nicht mehr, steht er im Standardbereich
+  „Apps“, wohin auch seine Apps gefallen sind (`Folders.areaOf`). Wird eine App einem anderen Bereich zugeordnet,
+  verlässt sie einen Ordner ihres alten Bereichs (`LauncherViewModel.assignArea`, `createArea`). `AreaSection.apps` bleibt
+  die Liste aller sichtbaren Apps des Bereichs (Zahl „N Apps“, Leiste). Akkordeon (Kachel im Raster) und Leiste (Zeile)
+  zeigen `items`; A–Z (`MenuContent.Alphabet` über `MenuItem`) stellt Ordner unter den Anfangsbuchstaben ihres Namens,
+  rechts ihr Bereich. Die Suche (`Results`) findet Apps in Ordnern wie alle anderen und zeigt die App, nicht den Ordner;
+  der Name eines Ordners ist kein Treffer.
+- **Auf der Startseite:** `LauncherViewModel.home` löst `HomeItem.Folder` gegen die Ordner auf (`HomeTile.Folder` mit den
+  Apps, die es gibt, auch versteckten; ohne eine leer). Ein Ordner der Startseite besteht, solange ein Platz ihn trägt:
+  Wird er ersetzt, vom Platz entfernt oder anders verdrängt, verschwindet er (`updateSlots` mit `keepHome`); verschwindet
+  ein Ordner (leer, aufgelöst, nicht in einer eingespielten Sicherung), wird sein Platz leer (`setFolders`).
+- **Anlegen:** Im Popup einer App „In Ordner …“: an derselben Stelle die Ordner desselben Orts (im App-Menü die des
+  Bereichs der App, auf der Startseite alle der Startseite; der aktuelle mit Haken) und „Neuer Ordner …“ (Dialog wie
+  „Neuer Bereich“, `FolderDialog.New`; im App-Menü im Bereich der App, auf einem Platz an der Stelle der App).
+  Wählen legt die App hinein (`moveToFolder`); aus dem Popup eines Platzes wird der Platz dabei leer. Auf der Startseite
+  legt Ziehen einer App auf eine andere App mit kurzem Halten einen Ordner „Ordner“ mit beiden an (Abschnitt „Startseite“,
+  Punkt „Ziehen“); Ziehen einer App auf einen Ordner legt sie hinein.
+- **Öffnen und Bedienen:** Tippen auf einen Ordner öffnet ihn (`openFolder`, `LauncherViewModel.openFolder` als
+  `folders.FolderView`; im App-Menü nur bei offenem App-Menü, auf der Startseite nur ohne andere Ebene) als Fläche über
+  dem Inhalt (`ui.FolderSheet`): Name oben, Raster der Apps. Tippen daneben, Zurück (eigener `BackHandler`, das App-Menü
+  bleibt) und Home schließen; zeigt der Ordner nichts mehr (aufgelöst, leer, Apps verschwunden), schließt er ganz. In
+  einer Zelle startet Tippen die App, langes Drücken öffnet ihr Popup (`AppPopup.folder` ist die Kennung des Ordners) mit
+  „Aus Ordner entfernen“ (`removeFromFolder`; im App-Menü steht die App danach einzeln, auf der Startseite ist sie nur
+  noch, wo sie sonst liegt, wie in Nova); aus einem Ordner der Startseite fehlen dort die Einträge des App-Menüs
+  („Bereich …“, „Verstecken“, „Auf die Startseite“). Ziehen nach dem langen Drücken (`folderHold`, wie `tileHold`)
+  schließt das Popup: Loslassen über einer anderen App ordnet um (`moveInFolder`: an deren Stelle). Aus der Fläche
+  gezogen verlässt die App im App-Menü den Ordner; auf der Startseite hängt sie, sobald der Finger die Fläche verlässt,
+  über den Plätzen (`AppHold.startOutOfFolder`, die Fläche blendet aus, bleibt aber offen, weil ihre Zelle die Berührung
+  misst) und landet auf dem Platz unter dem Finger (`takeOutOfFolder`: wie `place`, auf einem anderen Ordner in ihm, über
+  einer App kurz gehalten in einem neuen Ordner; auf dem eigenen Ordner oder außerhalb ändert sich nichts).
+- **Umbenennen und Auflösen:** Langes Drücken auf einen Ordner (im App-Menü sein Menü am Eintrag, auf der Startseite das
+  Popup des Platzes, `ui.FolderMenuItems`): „Umbenennen …“ (Dialog vorbelegt, `FolderDialog.Rename`) und „Auflösen“. Im
+  App-Menü stehen die Apps danach einzeln; auf der Startseite liegt die erste App, die es gibt, auf dem Platz des
+  Ordners, die übrigen auf freien Plätzen in der Reihenfolge Schnellzugriffe, dann Dock (`HomeSlots.spread`); was keinen
+  Platz findet, bleibt nur im App-Menü. Die Dialoge hängen am ViewModel (`folderDialog`) und überleben das Popup.
+- **Punkte:** Ein Ordner trägt den Benachrichtigungspunkt, wenn eine der Apps, die er zeigt, einen hat; gedämpft für
+  Bedienungshilfen „pausiert“, wenn alle seine Apps pausiert sind.
+- **Speicher** (`folders.FolderStore`, Form in `core.FoldersJson`, dort getestet): SharedPreferences `folders` unter
+  `folders`, ohne Ordner fehlt der Wert:
+
+  ```json
+  {"version":1,"folders":[{"id":"kennung","name":"Spiele","area":"apps","apps":["paket/klasse#0"]},{"id":"kennung2","name":"Ordner","apps":["paket/klasse#0"]}]}
+  ```
+
+  Neue Datei statt eines Felds in `areas.json`: Die Ordner sind ein eigener Abschnitt der Sicherung, und `areas.json`
+  behält seine Fassung. Lesen wirft nie: Unbekannte Felder zählen nicht, kaputte Ordner (falscher Typ, fehlendes Feld,
+  ungültige Kennung, ungültiger Name oder Bereich, doppelte Kennung, keine lesbare App) fallen einzeln weg, kaputte oder
+  doppelte Apps ebenso (`Folders.of`). Ein kaputter Text oder eine andere Fassung bleibt unter `folders_unreadable`
+  liegen, die Ordner sind dann leer (wie bei den eigenen Namen). Gelesen beim Start im Hintergrund, geschrieben auf dem
+  Main-Thread mit `apply`; bis gelesen ist, rechnen App-Menü und Startseite nicht (sonst stünden Apps nach einem
+  Kaltstart kurz außerhalb ihrer Ordner), und keine Änderung an Ordnern geht durch. Von der System-Sicherung
+  ausgenommen (`data_extraction_rules.xml`); Sichern als Datei über `FolderStore.BACKUP` (Abschnitt „Sicherung“).
+- **Bedienungshilfen:** Ein Ordner heißt „Name, Ordner mit N Apps“, Tippen „Ordner öffnen“, langes Drücken „Ordner
+  bearbeiten“ (App-Menü) bzw. wie jeder Platz (Startseite). Die Fläche des offenen Ordners trägt den Namen als
+  Überschrift, das Tippen daneben heißt „Ordner schließen“; Zellen wie Apps im App-Menü. Darunter liegende Ebenen sind
+  so lange verborgen.
+- **Nur am Gerät prüfbar:** (1) Anlegen über „In Ordner …“ im App-Menü und auf einem Platz, Öffnen, Umbenennen und
+  Auflösen in allen vier Layouts und auf der Startseite. (2) App auf andere App ziehen und kurz halten (Platz hebt sich
+  stärker hervor, Haptik), dann loslassen: Ordner mit beiden; App auf einen Ordner ziehen: in ihm. (3) Im offenen Ordner
+  umordnen, im App-Menü herausziehen, auf der Startseite auf einen Platz herausziehen. (4) Nach Neustart und nach
+  „Wiederherstellen …“ sind alle Ordner wieder da.
+
 ## App-Menü
 
 Vier wählbare Layouts (Vorgabe, docs/plan.md); sie unterscheiden sich nur ohne Suche. Logik in `core`
@@ -686,8 +782,9 @@ Suchfeld, Trefferliste, Zeilen) und `ui.MenuLayouts` (die drei Ansichten ohne Su
   schließt das Popup und erreicht nichts darunter. Zurück schließt nur das Popup (eigener `BackHandler`), Home alles.
   Ändert sich die Fläche bei offenem Popup (Drehen ohne Neustart, Tastatur, Fenstergröße), schließt es ebenfalls, denn
   die gemerkte Lage der App stimmte nicht mehr (`AppPopupLayer` vergleicht Größe und Ränder der sicheren Fläche mit
-  denen beim Öffnen). Die Lage liegt als Compose-`Rect` im Zustand des ViewModels (`AppPopup.anchor`). Inhalt von oben: die Verknüpfungen, eine Linie, dann `ui.AppActions` („App-Info“, „Bereich …“ (nicht für Arbeits-Apps),
-  „Verstecken“, „Auf die Startseite“, „Deinstallieren“). Auf der Startseite zeigt dasselbe `AppActions` mit dem Platz
+  denen beim Öffnen). Die Lage liegt als Compose-`Rect` im Zustand des ViewModels (`AppPopup.anchor`). Inhalt von oben: die Verknüpfungen, eine Linie, dann `ui.AppActions` („App-Info“, „Umbenennen …“, „Symbol ändern …“,
+  „In Ordner …“ (Schritt 18, Abschnitt „Ordner“), „Bereich …“ (nicht für Arbeits-Apps), „Verstecken“, „Auf die
+  Startseite“, „Deinstallieren“). Auf der Startseite zeigt dasselbe `AppActions` mit dem Platz
   „App-Info“, „Vom Platz entfernen“ und „Deinstallieren“; so zeigen App-Menü und Startseite dieselbe Liste, und
   Einträge späterer Schritte kommen an beiden Stellen an. Liegt auf dem Platz eine Verknüpfung (Schritt 17), zeigt das
   Popup ihren Namen als Titel und nur „Vom Platz entfernen“ (`ShortcutSlotActions`). Der Dialog „Neuer Bereich“ hängt an `LauncherScreen` (überlebt
@@ -868,6 +965,7 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
     "sections": {
       "areas": { "version": 1, "areas": [ { "id": "apps", "name": "Apps" } ], "assignments": {}, "hidden": [] },
       "home": { "dock_0": "org.example.mail/org.example.mail.MainActivity#0" },
+      "folders": { "version": 1, "folders": [ { "id": "kennung", "name": "Spiele", "area": "apps", "apps": [ "org.example.game/org.example.game.Start#0" ] } ] },
       "app_overrides": { "version": 1, "apps": { "org.example.mail/org.example.mail.MainActivity#0": { "name": "Post" } } },
       "menu_layout": { "menu_layout": "accordion" },
       "menu_backdrop": { "menu_blur_dp": 48, "menu_dim_percent": 55 },
@@ -881,7 +979,7 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   Nummer. `appVersion`, `appBuild` und `created` (UTC, auf die Sekunde) dienen nur der Übersicht; sind sie unlesbar,
   fehlen sie dort. Je Store ein Abschnitt in **dessen** Speicherform (`BackupSection`: Name und ein Paar aus Schreiben und
   Lesen, das der Store vorgibt): `areas` wie `areas.json` (`AreasJson`), `app_overrides` wie der Wert `overrides`
-  (`AppOverridesJson`), die Stores in SharedPreferences (`home`, `menu_layout`, `menu_backdrop`, `calendar`, `gestures`)
+  (`AppOverridesJson`), `folders` wie der Wert `folders` (`FoldersJson`, Schritt 18), die Stores in SharedPreferences (`home`, `menu_layout`, `menu_backdrop`, `calendar`, `gestures`)
   ihre Schlüssel und Werte als JSON-Objekt (`StoredValues`: Text, Wahrheitswert, ganze Zahl; zurück wie aus
   `SharedPreferences.getAll`, gelesen mit dem Codec des Stores). Neue Felder eines Stores kommen so von selbst in die
   Sicherung; die Sicherung selbst kennt kein Format eines Stores. Die Datei ist eingerückt, damit sie lesbar bleibt.
@@ -895,11 +993,12 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   (ältere Version) lassen den jetzigen Zustand stehen (`missing`). Bleibt kein lesbarer bekannter Abschnitt:
   `NOTHING_TO_RESTORE`. Ein Byte-Order-Mark vorn ist erlaubt.
 - **Abschnitte** (`LauncherViewModel.backupEntries`, in der Reihenfolge der Übersicht): Bereiche und versteckte Apps
-  (`areas`), Plätze der Startseite (`home`), eigene Namen und Symbole (`app_overrides`), Layout des App-Menüs
+  (`areas`), Plätze der Startseite (`home`), Ordner im App-Menü und auf der Startseite (`folders`, Schritt 18; die Plätze
+  verweisen aus `home` auf ihre Ordner), eigene Namen und Symbole (`app_overrides`), Layout des App-Menüs
   (`menu_layout`), Hintergrund des App-Menüs (`menu_backdrop`), Kalender-Optionen (`calendar`), Gesten (`gestures`).
   Nicht dabei, weil gerätebezogen oder nur im Speicher: ob nach der Kalender-Berechtigung gefragt wurde, offene Bereiche
   im Akkordeon, Zustand des Auto-Updates.
-- **Erweitern** (z. B. Ordner, Schritt 18): Der neue Store bekommt in seinem Companion ein `BACKUP: BackupSection<T>`
+- **Erweitern** (so seit Schritt 18 die Ordner, `FolderStore.BACKUP`): Der neue Store bekommt in seinem Companion ein `BACKUP: BackupSection<T>`
   mit festem Namen (Kleinbuchstaben, Ziffern, `_`; einmal vergeben, bleibt er) und seiner Speicherform (Text seines
   JSON-Codecs wie `AreasJson` oder seine Werte über `StoredValues`) und meldet sich an **einer** Stelle an: ein
   `BackupEntry` in `LauncherViewModel.backupEntries` mit Namen für die Übersicht (String-Ressource), Übersicht
@@ -915,11 +1014,11 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   lassen sie sich nicht lesen (ohne Berechtigung), gilt „Wie in der Kalender-App“. „Wie in der Kalender-App“ und die
   leere Auswahl (keine Termine) nennen keinen Kalender und bleiben, wie sie sind. Auf demselben Gerät mit Berechtigung
   bleibt die Auswahl also gleich.
-- **Datenschutz:** Die Datei enthält nur Verweise, Namen der Bereiche, eigene Namen und Zahlen: Pakete, Activities und
+- **Datenschutz:** Die Datei enthält nur Verweise, Namen der Bereiche und Ordner, eigene Namen und Zahlen: Pakete, Activities und
   Profilnummern (`AppKey`), Kennungen der Bereiche, Verweise auf Symbole, Kalender-IDs, Einstellungen, App-Version und
   Zeitpunkt. Keine Termine, keine Namen oder Konten von Kalendern, keine Benachrichtigungen, keine Namen von
   Verknüpfungen. Apps, die auf dem Gerät fehlen, bleiben wie sonst als Verweis stehen (Bereiche, versteckte Apps,
-  Plätze, eigene Namen und Symbole; kommen sie, stehen sie da). Eigene Namen und Symbole räumt Atrium erst auf, wenn
+  Plätze, Ordner, eigene Namen und Symbole; kommen sie, stehen sie da). Eigene Namen und Symbole räumt Atrium erst auf, wenn
   ihre App nach dem Einspielen einmal erschienen und dann verschwunden ist (Review 13 R1; Abschnitt „Apps“,
   „Verschwundene Apps“); auf einem neuen Gerät lassen sich die Apps also auch nach dem Wiederherstellen installieren.
   Weitere Profile (Arbeitsprofil, Klon) haben auf einem anderen Gerät meist
@@ -1179,6 +1278,8 @@ die bessere Stufe. Angezeigt und alphabetisch eingeordnet wird die App unter ihr
 Sortiert wird mit `java.text.Collator` in der Gerätesprache (Stärke SECONDARY: „Ärzte“ steht
 neben „Amazon“); bei gleichem Namen nach Profil: Haupt, Klon, Arbeit. Versteckte Apps erscheinen nicht
 in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Güte (Abschnitt „Bereiche“).
+Apps in Ordnern (Schritt 18) findet die Suche wie alle anderen und zeigt die App selbst, nicht den
+Ordner; der Name eines Ordners ist kein Treffer (Abschnitt „Ordner“).
 
 ## Berechtigungen
 

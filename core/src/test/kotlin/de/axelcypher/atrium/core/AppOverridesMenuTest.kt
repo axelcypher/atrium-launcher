@@ -38,7 +38,7 @@ class AppOverridesMenuTest {
         val content = MenuContent.of(shown(), Areas.EMPTY, search, "", MenuLayout.ALPHABET) { it }
         val index = (content as MenuContent.Alphabet).index
         assertEquals(listOf('A', 'M', 'P'), index.sections.map { it.letter })
-        assertEquals(listOf(zoo.key), index.sections.first().apps.map { it.key })
+        assertEquals(listOf(zoo.key), index.sections.first().apps.map { (it as MenuItem.App).app.key })
     }
 
     @Test

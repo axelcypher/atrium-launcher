@@ -19,9 +19,10 @@ import de.axelcypher.atrium.core.ShortcutPins
 
 /**
  * Popup einer App im App-Menü (Schritt 16): welche App und wo sie liegt ([anchor], Pixel in der Wurzel der Oberfläche).
- * Das Popup eines Platzes der Startseite kommt über `LauncherViewModel.slotMenu`, seine Lage über die Plätze.
+ * Das Popup eines Platzes der Startseite kommt über `LauncherViewModel.slotMenu`, seine Lage über die Plätze. Liegt die
+ * App in einem offenen Ordner (Schritt 18, App-Menü oder Startseite), ist [folder] dessen Kennung.
  */
-data class AppPopup(val app: InstalledApp, val anchor: Rect)
+data class AppPopup(val app: InstalledApp, val anchor: Rect, val folder: String? = null)
 
 /**
  * Eine Verknüpfung einer App, im Popup oder auf einem Platz der Startseite (Schritt 17): [info] zum Starten, [item] als

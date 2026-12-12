@@ -47,9 +47,9 @@ class MenuContentLayoutTest {
         assertSame(MenuLayout.ALPHABET, content.layout)
         val sections = (content as MenuContent.Alphabet).index.sections
         assertEquals(listOf('#', 'C', 'M'), sections.map { it.letter })
-        assertEquals(listOf(game), sections[0].apps)
+        assertEquals(listOf(game), sections[0].apps.map { (it as MenuItem.App).app })
         // Gleicher Name: Haupt vor Arbeit, wie in der Suche.
-        assertEquals(listOf(mail, workMail, music), sections[2].apps)
+        assertEquals(listOf(mail, workMail, music), sections[2].apps.map { (it as MenuItem.App).app })
     }
 
     @Test

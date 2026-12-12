@@ -30,12 +30,47 @@ public data class HomeDrag(
     public fun moveTo(x: Float, y: Float, slop: Float): HomeDrag =
         copy(x = x, y = y, dragging = dragging || hypot(x - startX, y - startY) > slop)
 
-    /** Was Loslassen über dem Platz [target] bewirkt; `null` heißt außerhalb aller Plätze. */
-    public fun release(target: HomeSlot?): HomeDrop = when {
+    /**
+     * Was Loslassen über dem Platz [target] bewirkt; `null` heißt außerhalb aller Plätze. Mit der Belegung [slots] (Schritt
+     * 18): Eine App über einem Ordner wandert in ihn ([HomeDrop.IntoFolder]); eine App, die über einer anderen App lange
+     * genug gehalten wurde ([armed], [DropHover]), legt mit ihr einen Ordner an ([HomeDrop.NewFolder]). Sonst verschieben
+     * bzw. tauschen.
+     */
+    public fun release(target: HomeSlot?, slots: HomeSlots = HomeSlots.EMPTY, armed: Boolean = false): HomeDrop = when {
         !dragging -> HomeDrop.Menu(from)
         target == null || target == from || !target.exists -> HomeDrop.None
+        slots[from] is HomeItem.App && slots[target] is HomeItem.Folder -> HomeDrop.IntoFolder(from, target)
+        armed && makesFolder(slots[from], slots[target]) -> HomeDrop.NewFolder(from, target)
         else -> HomeDrop.Move(from, target)
     }
+
+    public companion object {
+        /** Wie lange eine App über einer anderen gehalten werden muss, damit Loslassen einen Ordner anlegt (Schritt 18). */
+        public const val FOLDER_HOLD_MILLIS: Long = 500L
+
+        /**
+         * `true`, wenn Halten von [moving] über [target] einen Ordner anlegt: zwei verschiedene Apps (Verknüpfungen und
+         * Ordner kommen nicht in Ordner, Ordner nicht in Ordner).
+         */
+        public fun makesFolder(moving: HomeItem?, target: HomeItem?): Boolean =
+            moving is HomeItem.App && target is HomeItem.App && moving != target
+    }
+}
+
+/**
+ * Wie lange der Finger beim Ziehen schon über demselben Platz steht (Schritt 18, „kurz halten“ legt einen Ordner an):
+ * [slot] ist der Platz unter dem Finger (`null` außerhalb aller Plätze), [since] seit wann (Millisekunden einer
+ * monotonen Uhr).
+ */
+public data class DropHover(val slot: HomeSlot? = null, val since: Long = 0L) {
+    /** Der Finger steht zur Zeit [now] über [target]; ein anderer Platz beginnt neu. */
+    public fun at(target: HomeSlot?, now: Long): DropHover = if (target == slot) this else DropHover(target, now)
+
+    /** Über [slot] lange genug gehalten ([HomeDrag.FOLDER_HOLD_MILLIS]). */
+    public fun armed(now: Long): Boolean = slot != null && now - since >= HomeDrag.FOLDER_HOLD_MILLIS
+
+    /** Millisekunden bis [armed]; 0, wenn es schon so weit ist, `null` außerhalb aller Plätze. */
+    public fun remaining(now: Long): Long? = slot?.let { (since + HomeDrag.FOLDER_HOLD_MILLIS - now).coerceAtLeast(0L) }
 }
 
 /** Ergebnis des Loslassens ([HomeDrag.release]). */
@@ -45,6 +80,12 @@ public sealed interface HomeDrop {
 
     /** Auf einen anderen Platz gezogen: verschieben bzw. tauschen ([HomeSlots.move]). */
     public data class Move(val from: HomeSlot, val to: HomeSlot) : HomeDrop
+
+    /** Eine App auf einen Ordner gezogen (Schritt 18): Sie wandert in ihn, ihr Platz wird leer. */
+    public data class IntoFolder(val from: HomeSlot, val to: HomeSlot) : HomeDrop
+
+    /** Eine App über einer anderen gehalten (Schritt 18): Beide kommen in einen neuen Ordner auf [to], [from] wird leer. */
+    public data class NewFolder(val from: HomeSlot, val to: HomeSlot) : HomeDrop
 
     /** Über dem eigenen Platz oder außerhalb aller Plätze losgelassen: nichts ändert sich. */
     public data object None : HomeDrop
@@ -66,6 +107,17 @@ public class PendingMove(private val before: HomeApps<*>, public val from: HomeS
     /** Was die Plätze zeigen: [home] mit der Verschiebung, solange es noch der Stand [before] ist, sonst [home]. */
     public fun <T> shown(home: HomeApps<T>?): HomeApps<T>? =
         if (home != null && home === before) home.moved(from, to) else home
+}
+
+/**
+ * Geleerter Platz, den die Startseite sofort zeigt (Schritt 18: eine App wandert aus ihrem Platz in einen Ordner), wie
+ * [PendingMove]: Bis die neue Belegung aus dem ViewModel ankommt, zeigt [shown] den Stand [before] schon ohne den Inhalt
+ * von [slot] ([HomeApps.cleared]); jeder neue Stand (eine neue Instanz) ersetzt die Vorschau.
+ */
+public class PendingClear(private val before: HomeApps<*>, public val slot: HomeSlot) {
+    /** Was die Plätze zeigen: [home] ohne den Inhalt von [slot], solange es noch der Stand [before] ist, sonst [home]. */
+    public fun <T> shown(home: HomeApps<T>?): HomeApps<T>? =
+        if (home != null && home === before) home.cleared(slot) else home
 }
 
 /**

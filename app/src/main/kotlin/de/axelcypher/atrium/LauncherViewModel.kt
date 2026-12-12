@@ -34,6 +34,7 @@ import de.axelcypher.atrium.calendar.CalendarReader
 import de.axelcypher.atrium.core.Agenda
 import de.axelcypher.atrium.core.AgendaLists
 import de.axelcypher.atrium.core.AgendaOptions
+import de.axelcypher.atrium.core.AppFolder
 import de.axelcypher.atrium.core.AppKey
 import de.axelcypher.atrium.core.AppOverrideEdit
 import de.axelcypher.atrium.core.AppOverrideError
@@ -46,8 +47,12 @@ import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.CalendarChoice
 import de.axelcypher.atrium.core.DeviceCalendar
+import de.axelcypher.atrium.core.FolderEdit
+import de.axelcypher.atrium.core.FolderError
+import de.axelcypher.atrium.core.Folders
 import de.axelcypher.atrium.core.GestureSettings
 import de.axelcypher.atrium.core.HomeApps
+import de.axelcypher.atrium.core.HomeDrag
 import de.axelcypher.atrium.core.HomeGesture
 import de.axelcypher.atrium.core.HomeItem
 import de.axelcypher.atrium.core.HomeSlot
@@ -61,6 +66,9 @@ import de.axelcypher.atrium.core.OpenAreas
 import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.core.ShortcutPins
+import de.axelcypher.atrium.folders.FolderDialog
+import de.axelcypher.atrium.folders.FolderStore
+import de.axelcypher.atrium.folders.FolderView
 import de.axelcypher.atrium.icons.AppIcons
 import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconPacks
@@ -144,6 +152,9 @@ import kotlinx.coroutines.withContext
  *
  * Sichern und Wiederherstellen als Datei ([backups], Schritt 13) gehen über die Abschnitte der Stores, angemeldet in
  * [backupEntries] (docs/architecture.md, „Sicherung“).
+ *
+ * Ordner im App-Menü und auf der Startseite ([folders], [FolderStore], Schritt 18) kommen beim Start aus dem Speicher;
+ * jede Änderung wird sofort geschrieben (docs/architecture.md, „Ordner“).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -155,6 +166,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val backdropStore = MenuBackdropStore(application)
     private val gestureStore = GestureStore(application)
     private val overrideStore = AppOverrideStore(application)
+    private val folderStore = FolderStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val calendar = CalendarReader(application)
     private val appShortcuts = AppShortcuts(application)
@@ -244,19 +256,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Suchtext im App-Menü; die Oberfläche setzt ihn direkt. */
     var query: String by mutableStateOf("")
 
+    // null, bis die Ordner gelesen sind (Schritt 18): Vorher rechnen App-Menü und Startseite nicht, damit Apps nach einem
+    // Kaltstart nicht kurz außerhalb ihrer Ordner stehen. Ändern nur über setFolders (auch editFolders, updateSlots).
+    private val _folders = MutableStateFlow<Folders?>(null)
+
+    /** Ordner im App-Menü und auf der Startseite (Schritt 18); leer, bis sie gelesen sind. */
+    val folders: StateFlow<Folders> = _folders.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, Folders.EMPTY)
+
     /**
      * Inhalt des App-Menüs im gewählten Layout: ohne Suche Abschnitte nach Bereichen oder Anfangsbuchstaben, mit Suche
      * Treffer; ohne versteckte Apps. Trägt das Layout, für das er gerechnet ist.
      */
     val menu: StateFlow<MenuContent<InstalledApp>> =
-        combine(loaded, _areas, snapshotFlow { query }, _layout.filterNotNull(), ::MenuInput)
-            .mapLatest { (state, areas, query, layout) ->
-                MenuContent.of(state.apps, areas, state.search, query, layout) { it.entry }
+        combine(loaded, _areas, snapshotFlow { query }, _layout.filterNotNull(), _folders.filterNotNull(), ::MenuInput)
+            .mapLatest { (state, areas, query, layout, folders) ->
+                MenuContent.of(state.apps, areas, state.search, query, layout, folders) { it.entry }
             }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, MenuContent.Sections(MenuLayout.DEFAULT, emptyList()))
 
-    private data class MenuInput(val state: Loaded, val areas: Areas, val query: String, val layout: MenuLayout)
+    private data class MenuInput(
+        val state: Loaded,
+        val areas: Areas,
+        val query: String,
+        val layout: MenuLayout,
+        val folders: Folders,
+    )
 
     /** Versteckte Apps, die es gerade gibt, alphabetisch. */
     val hiddenApps: StateFlow<List<InstalledApp>> =
@@ -286,8 +311,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * „+“ leerer Plätze).
      */
     val home: StateFlow<HomeApps<HomeTile>?> =
-        combine(loaded, _slots, pinned) { state, slots, pinned ->
-            if (state.locale == null || slots == null || pinned == null) null else resolveHome(slots, state.apps, pinned)
+        combine(loaded, _slots, pinned, _folders) { state, slots, pinned, folders ->
+            if (state.locale == null || slots == null || pinned == null || folders == null) {
+                null
+            } else {
+                resolveHome(slots, state.apps, pinned, folders)
+            }
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -323,6 +352,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * anderen App); `null` sonst.
      */
     val placing: StateFlow<HomeTile?> = _placing.asStateFlow()
+
+    private val _openFolder = MutableStateFlow<String?>(null)
+    /**
+     * Offener Ordner (Schritt 18) mit den Apps, die er zeigt; `null`, wenn keiner offen ist. Zeigt er nichts mehr (aufgelöst,
+     * leer, seine Apps verschwunden), schließt er ganz (siehe `init`).
+     */
+    val openFolder: StateFlow<FolderView?> =
+        combine(_openFolder, _folders, loaded, _areas, _slots) { id, folders, state, areas, slots ->
+            id?.let { folders?.find(it) }?.let { viewOf(it, state.apps, areas, slots) }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _folderDialog = MutableStateFlow<FolderDialog?>(null)
+    /** Dialog „Neuer Ordner“ oder „Ordner umbenennen“ (Schritt 18); überlebt das Popup, aus dem er kommt. */
+    val folderDialog: StateFlow<FolderDialog?> = _folderDialog.asStateFlow()
 
     /** Anfrage einer anderen App (Schritt 17) zu [tile], die das Platz-Wählen gerade beantwortet. */
     private class PinRequest(val request: LauncherApps.PinItemRequest, val tile: HomeTile.Shortcut)
@@ -567,6 +610,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             },
         ),
         BackupEntry(
+            FolderStore.BACKUP,
+            R.string.backup_section_folders,
+            summary = { folders ->
+                listOfNotNull(folders.list.size.takeIf { it > 0 }?.let { BackupText.Count(R.plurals.backup_folders, it) })
+            },
+            current = { _folders.filterNotNull().first() },
+            apply = ::setFolders,
+        ),
+        BackupEntry(
             AppOverrideStore.BACKUP,
             R.string.backup_section_apps,
             summary = { stored ->
@@ -659,6 +711,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { _menuBackdrop.value = backdropStore.read() }
         viewModelScope.launch { _gestureSettings.value = gestureStore.read() }
         viewModelScope.launch { overrides.value = overrideStore.read() }
+        viewModelScope.launch { _folders.value = folderStore.read() }
+        viewModelScope.launch {
+            // Schritt 18: Zeigt der offene Ordner nichts mehr (aufgelöst, leer, Apps verschwunden), schließt er ganz, statt
+            // beim Zurückkommen der Apps ungefragt wieder zu erscheinen.
+            openFolder.collect { if (it == null) _openFolder.value = null }
+        }
         // CONFLATED wie bei der App-Liste: Viele Meldungen kurz hintereinander ergeben höchstens ein weiteres Lesen.
         viewModelScope.launch { calendarReads.receiveAsFlow().collect { readCalendar() } }
         viewModelScope.launch { calendarListReads.receiveAsFlow().collect { readCalendarList() } }
@@ -910,6 +968,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _hiddenOpen.value = false
         closeIconPicker()
         _appRename.value = null
+        _openFolder.value = null
+        _folderDialog.value = null
         closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
@@ -921,7 +981,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openHomeMenu() {
         // Ein Platz nimmt sein langes Drücken selbst (Menü des Platzes); dann nicht zusätzlich das Startmenü.
         if (_menuOpen.value || _hiddenOpen.value || _pickerSlot.value != null || _slotMenu.value != null) return
-        if (_settingsOpen.value || _appPopup.value != null || _placing.value != null) return
+        if (_settingsOpen.value || _appPopup.value != null || _placing.value != null || _openFolder.value != null) return
         _homeMenuOpen.value = true
     }
 
@@ -962,6 +1022,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _hiddenOpen.value = false
         closeIconPicker()
         _appRename.value = null
+        _openFolder.value = null
+        _folderDialog.value = null
         closeSettings()
         _slotMenu.value = null
         _pickerSlot.value = null
@@ -1058,7 +1120,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     fun openSlotMenu(slot: HomeSlot) {
         if (_slots.value == null || _menuOpen.value || _hiddenOpen.value || _homeMenuOpen.value || _settingsOpen.value) return
-        if (_pickerSlot.value != null || _placing.value != null) return
+        if (_pickerSlot.value != null || _placing.value != null || _openFolder.value != null) return
         _slotMenu.value = slot
     }
 
@@ -1107,12 +1169,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Öffnet das Popup von [app] an [anchor] (langes Drücken im App-Menü, Schritt 16); nur bei offenem App-Menü ohne
-     * Symbol-Auswahl darüber.
+     * Öffnet das Popup von [app] an [anchor] (langes Drücken im App-Menü, Schritt 16); nur bei offenem App-Menü oder (Schritt
+     * 18) offenem Ordner, dann mit dessen Kennung, und ohne Symbol-Auswahl darüber.
      */
     fun openAppPopup(app: InstalledApp, anchor: RootRect) {
-        if (!_menuOpen.value || _iconPicker.value != null) return
-        _appPopup.value = AppPopup(app, anchor)
+        val folder = _openFolder.value
+        if ((!_menuOpen.value && folder == null) || _iconPicker.value != null) return
+        _appPopup.value = AppPopup(app, anchor, folder)
     }
 
     fun closeAppPopup() {
@@ -1130,6 +1193,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _slotMenu.value = null
         if (_slots.value == null) return
         _menuOpen.value = false
+        _openFolder.value = null
         stopPlacing()
         _placing.value = tile
     }
@@ -1172,6 +1236,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * angeheftet meldet ([acceptLater]); bis dahin zeigt der Platz, was vorher dort lag.
      */
     fun place(tile: HomeTile, slot: HomeSlot): Boolean {
+        // Schritt 18: Eine App auf einem Ordner wandert in ihn; Verknüpfungen kommen nicht in Ordner, der Platz bleibt (beim
+        // Platz-Wählen lässt sich ein anderer wählen).
+        val folder = _slots.value?.get(slot) as? HomeItem.Folder
+        if (folder != null && tile !is HomeTile.App) return false
         val request = pinRequest?.takeIf { it.tile == tile }
         stopPlacing()
         if (_slots.value == null || pinned.value == null || !slot.exists) return false
@@ -1179,6 +1247,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             acceptLater(request, slot)
             return false
         }
+        if (folder != null && tile is HomeTile.App) return addToHomeFolder(folder.id, tile.app.entry.key)
         if (tile is HomeTile.Shortcut) {
             val shortcut = tile.shortcut
             pinLater(shortcut.item)
@@ -1252,6 +1321,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _slots.value = next
         homeStore.write(next)
         current.droppedShortcuts(next).forEach(::unpinLater)
+        // Schritt 18: Ein Ordner der Startseite besteht, solange ein Platz ihn trägt (ersetzt, aufgelöst, leer geworden).
+        _folders.value?.let { folders -> folders.keepHome(next.folders).takeIf { it != folders }?.let(::setFolders) }
     }
 
     /** Startet [app] und schließt das Menü; `false`, wenn das System ablehnt. */
@@ -1263,10 +1334,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun showDetails(app: InstalledApp): Boolean = installed.showDetails(app)
 
-    /** Ordnet [app] dem Bereich [areaId] zu. Apps aus dem Arbeitsprofil bleiben in „Geschäftlich“. */
+    /**
+     * Ordnet [app] dem Bereich [areaId] zu. Apps aus dem Arbeitsprofil bleiben in „Geschäftlich“. Steht sie in einem Ordner
+     * eines anderen Bereichs, verlässt sie ihn (Schritt 18).
+     */
     fun assignArea(app: InstalledApp, areaId: String) {
         if (app.entry.profile == ProfileKind.WORK) return
         _areas.update { it.assign(app.entry.key, areaId).areas }
+        leaveForeignFolder(app)
     }
 
     /**
@@ -1282,7 +1357,208 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (created == null || app.entry.profile == ProfileKind.WORK) edit.areas
             else edit.areas.assign(app.entry.key, created.id).areas
         }
+        leaveForeignFolder(app)
         return error
+    }
+
+    // Schritt 18: Ordner im App-Menü und auf der Startseite (docs/architecture.md, „Ordner“).
+
+    /**
+     * Öffnet den Ordner [id] (Tippen auf ihn) als Fläche über dem Inhalt: einen Ordner im App-Menü nur bei offenem
+     * App-Menü, einen der Startseite nur ohne andere Ebene darüber; nur wenn er etwas zeigt. Schließt offene Popups.
+     */
+    fun openFolder(id: String) {
+        val folder = _folders.value?.find(id) ?: return
+        val blocked = if (folder.inMenu) {
+            !_menuOpen.value
+        } else {
+            _menuOpen.value || _hiddenOpen.value || _homeMenuOpen.value || _settingsOpen.value ||
+                _pickerSlot.value != null || _placing.value != null
+        }
+        if (blocked || _iconPicker.value != null) return
+        if (viewOf(folder, loaded.value.apps, _areas.value, _slots.value) == null) return
+        _appPopup.value = null
+        _slotMenu.value = null
+        _openFolder.value = id
+    }
+
+    /** Schließt den offenen Ordner (Zurück, Tippen daneben) und das Popup einer seiner Apps; das App-Menü bleibt. */
+    fun closeFolder() {
+        if (_appPopup.value?.folder != null) _appPopup.value = null
+        _openFolder.value = null
+    }
+
+    /**
+     * „In Ordner …“ im Popup von [app]: legt sie in den Ordner [id] (aus einem anderen Ordner desselben Orts wandert sie
+     * hinüber). Im App-Menü nur in einen Ordner ihres Bereichs. Aus dem Popup des Platzes [slot] wird der Platz dabei
+     * leer, die App ist ja in den Ordner gewandert.
+     */
+    fun moveToFolder(app: InstalledApp, id: String, slot: HomeSlot?) {
+        _appPopup.value = null
+        _slotMenu.value = null
+        val folder = _folders.value?.find(id) ?: return
+        if (folder.inMenu && Folders.areaOf(folder, _areas.value) != menuAreaOf(app)) return
+        if (editFolders { it.add(id, app.entry.key) }?.error != null) return
+        if (slot != null && _slots.value?.get(slot) == HomeItem.App(app.entry.key)) updateSlots { it.clear(slot) }
+    }
+
+    /** „Neuer Ordner …“ im Popup von [app] (im App-Menü oder auf dem Platz [slot]): öffnet den Dialog für den Namen. */
+    fun openNewFolder(app: InstalledApp, slot: HomeSlot?) {
+        _appPopup.value = null
+        _slotMenu.value = null
+        _folderDialog.value = FolderDialog.New(app, slot)
+    }
+
+    /**
+     * Legt den Ordner [name] mit [app] an: im App-Menü in ihrem Bereich (sie verlässt ihren bisherigen Ordner dort), mit
+     * [slot] auf diesem Platz der Startseite an ihrer Stelle. Bei ungültigem Namen der Grund, dann ändert sich nichts.
+     * Liegt die App inzwischen nicht mehr auf [slot], ändert sich ebenfalls nichts (der Dialog schließt).
+     */
+    fun createFolder(app: InstalledApp, name: String, slot: HomeSlot?): FolderError? {
+        if (slot != null && _slots.value?.get(slot) != HomeItem.App(app.entry.key)) return null
+        val area = if (slot == null) menuAreaOf(app) else null
+        val edit = editFolders { it.create(name, listOf(app.entry.key), area) } ?: return null
+        val created = edit.created ?: return edit.error
+        if (slot != null) updateSlots { it.set(slot, HomeItem.Folder(created.id)) }
+        return null
+    }
+
+    /**
+     * „Aus Ordner entfernen“ bzw. aus dem Ordner gezogen: [app] verlässt den Ordner [id]. Im App-Menü steht sie danach
+     * einzeln in ihrem Bereich, auf der Startseite ist sie nur noch dort, wo sie sonst liegt (wie in Nova). Wird der
+     * Ordner leer, verschwindet er, auf der Startseite mit seinem Platz.
+     */
+    fun removeFromFolder(id: String, app: InstalledApp) {
+        _appPopup.value = null
+        editFolders { it.remove(id, app.entry.key) }
+    }
+
+    /** „Umbenennen …“ eines Ordners (langes Drücken auf ihn): öffnet den Dialog, vorbelegt mit seinem Namen. */
+    fun openFolderRename(id: String) {
+        _slotMenu.value = null
+        val folder = _folders.value?.find(id) ?: return
+        _folderDialog.value = FolderDialog.Rename(id, folder.name)
+    }
+
+    /** Benennt den Ordner [id] um; bei ungültigem Namen (oder Ordner inzwischen weg) der Grund, dann ändert sich nichts. */
+    fun renameFolder(id: String, name: String): FolderError? =
+        (editFolders { it.rename(id, name) } ?: return FolderError.UNKNOWN_FOLDER).error
+
+    fun closeFolderDialog() {
+        _folderDialog.value = null
+    }
+
+    /**
+     * „Auflösen“: Der Ordner [id] verschwindet. Im App-Menü stehen seine Apps danach einzeln in ihrem Bereich; auf der
+     * Startseite liegt die erste App, die es gibt, auf seinem Platz, die übrigen auf freien Plätzen ([HomeSlots.spread]),
+     * was keinen Platz findet, bleibt nur im App-Menü.
+     */
+    fun dissolveFolder(id: String) {
+        _slotMenu.value = null
+        val folder = _folders.value?.find(id) ?: return
+        val slot = if (folder.inMenu) null else _slots.value?.slotOf(id)
+        if (slot != null) {
+            val present = loaded.value.apps.mapTo(HashSet()) { it.entry.key }
+            // Der Ordner verlässt damit seinen Platz und verschwindet (updateSlots).
+            updateSlots { slots -> slots.spread(slot, folder.apps.filter { it in present }.map { HomeItem.App(it) }) }
+        }
+        editFolders { it.dissolve(id) }
+    }
+
+    /** Ziehen im offenen Ordner [id]: [app] rückt an die Stelle von [target] (dieser zur alten Stelle hin). */
+    fun moveInFolder(id: String, app: InstalledApp, target: InstalledApp) {
+        val folder = _folders.value?.find(id) ?: return
+        val index = folder.apps.indexOf(target.entry.key)
+        if (index < 0 || app.entry.key !in folder.apps || app == target) return
+        editFolders { it.add(id, app.entry.key, index) }
+    }
+
+    /** Ziehen auf der Startseite: die App auf [from] wandert in den Ordner auf [to], [from] wird leer. */
+    fun moveIntoFolder(from: HomeSlot, to: HomeSlot) {
+        val slots = _slots.value ?: return
+        val app = slots[from] as? HomeItem.App ?: return
+        val folder = slots[to] as? HomeItem.Folder ?: return
+        if (editFolders { it.add(folder.id, app.key) }?.error != null) return
+        updateSlots { it.clear(from) }
+    }
+
+    /**
+     * Ziehen auf der Startseite, über der App auf [to] kurz gehalten ([HomeDrag.FOLDER_HOLD_MILLIS]): Beide Apps kommen in
+     * einen neuen Ordner auf [to] (Name „Ordner“), [from] wird leer.
+     */
+    fun mergeIntoFolder(from: HomeSlot, to: HomeSlot) {
+        val slots = _slots.value ?: return
+        val moving = slots[from] as? HomeItem.App ?: return
+        val target = slots[to] as? HomeItem.App ?: return
+        if (!HomeDrag.makesFolder(moving, target)) return
+        val created = editFolders { it.create(defaultFolderName(), listOf(target.key, moving.key)) }?.created ?: return
+        updateSlots { it.clear(from).set(to, HomeItem.Folder(created.id)) }
+    }
+
+    /**
+     * Wie [place], aber über der App auf [slot] kurz gehalten (Ziehen aus App-Menü oder Ordner): Beide kommen in einen neuen
+     * Ordner auf [slot]. Liegt dort keine andere App, legt es [tile] ab wie [place]. `false`, wenn nichts abgelegt wurde.
+     */
+    fun placeAsFolder(tile: HomeTile, slot: HomeSlot): Boolean {
+        val target = _slots.value?.get(slot)
+        if (tile !is HomeTile.App || !HomeDrag.makesFolder(tile.item, target)) return place(tile, slot)
+        stopPlacing()
+        val key = (target as HomeItem.App).key
+        val created = editFolders { it.create(defaultFolderName(), listOf(key, tile.app.entry.key)) }?.created ?: return false
+        updateSlots { it.set(slot, HomeItem.Folder(created.id)) }
+        return true
+    }
+
+    /**
+     * Aus dem offenen Ordner [id] der Startseite auf den Platz [slot] gezogen: [app] liegt danach dort ([place], mit
+     * [asFolder] wie [placeAsFolder]) und verlässt den Ordner. Auf dem Platz des Ordners selbst ändert sich nichts.
+     */
+    fun takeOutOfFolder(id: String, app: InstalledApp, slot: HomeSlot, asFolder: Boolean): Boolean {
+        val slots = _slots.value ?: return false
+        if (slots[slot] == HomeItem.Folder(id)) return false
+        val tile = HomeTile.App(app)
+        if (!(if (asFolder) placeAsFolder(tile, slot) else place(tile, slot))) return false
+        editFolders { it.remove(id, app.entry.key) }
+        return true
+    }
+
+    /** Legt [app] in den Ordner [id] der Startseite (auf seinen Platz gezogen oder dort abgelegt). */
+    private fun addToHomeFolder(id: String, app: AppKey): Boolean = editFolders { it.add(id, app) }?.error == null
+
+    /** Name eines Ordners, der durch Ziehen entsteht. */
+    private fun defaultFolderName(): String = getApplication<Application>().getString(R.string.folder_default_name)
+
+    /** Bereich, in dem [app] im App-Menü steht (Apps des Arbeitsprofils in „Geschäftlich“). */
+    private fun menuAreaOf(app: InstalledApp): String =
+        if (app.entry.profile == ProfileKind.WORK) Areas.WORK_ID else _areas.value.areaOf(app.entry.key).id
+
+    /** Steht [app] im App-Menü in einem Ordner, der nicht (mehr) in ihrem Bereich steht, verlässt sie ihn. */
+    private fun leaveForeignFolder(app: InstalledApp) {
+        val folder = _folders.value?.menuFolderOf(app.entry.key) ?: return
+        if (Folders.areaOf(folder, _areas.value) != menuAreaOf(app)) editFolders { it.remove(folder.id, app.entry.key) }
+    }
+
+    /**
+     * Ändert die Ordner und schreibt sie, erst nachdem sie gelesen sind (sonst `null`, nichts ändert sich); bei einem
+     * Fehler bleibt alles, wie es ist.
+     */
+    private fun editFolders(change: (Folders) -> FolderEdit): FolderEdit? {
+        val current = _folders.value ?: return null
+        val edit = change(current)
+        if (edit.error == null && edit.folders != current) setFolders(edit.folders)
+        return edit
+    }
+
+    /**
+     * Setzt und schreibt die Ordner (auch beim Einspielen einer Sicherung). Ein Platz, dessen Ordner es danach nicht mehr
+     * gibt (leer geworden, aufgelöst, nicht in der Sicherung), wird leer.
+     */
+    private fun setFolders(folders: Folders) {
+        _folders.value = folders
+        folderStore.write(folders)
+        val slots = _slots.value ?: return
+        val gone = slots.items.filterValues { it is HomeItem.Folder && folders.find(it.id)?.inMenu != false }.keys
+        if (gone.isNotEmpty()) updateSlots { gone.fold(it, HomeSlots::clear) }
     }
 
     /** Versteckt [app]: fehlt danach im App-Menü und in der Suche, steht in den versteckten Apps. */
@@ -1490,11 +1766,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         /** Jetzt in [zone], auf die Minute: Uhrzeit jedes Mal neu vom System, nichts zwischengespeichert. */
         fun currentMinute(zone: ZoneId): ZonedDateTime = ZonedDateTime.now(zone).truncatedTo(ChronoUnit.MINUTES)
 
-        /** Löst [slots] auf: Apps gegen [apps], Verknüpfungen gegen [pinned]; was fehlt, zeigt der Platz leer. */
+        /**
+         * Löst [slots] auf: Apps gegen [apps], Verknüpfungen gegen [pinned], Ordner (Schritt 18) gegen [folders] mit den
+         * Apps, die es gibt; was fehlt (auch ein Ordner ohne eine App, die es gibt), zeigt der Platz leer.
+         */
         fun resolveHome(
             slots: HomeSlots,
             apps: List<InstalledApp>,
             pinned: Map<HomeItem.Shortcut, AppShortcut>,
+            folders: Folders,
         ): HomeApps<HomeTile> {
             val byKey = apps.associateBy { it.entry.key }
             val bySerial by lazy(LazyThreadSafetyMode.NONE) { apps.associateBy { it.entry.key.userSerial } }
@@ -1502,8 +1782,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 when (item) {
                     is HomeItem.App -> byKey[item.key]?.let(HomeTile::App)
                     is HomeItem.Shortcut -> pinned[item]?.let { tileOf(it, bySerial) }
+                    is HomeItem.Folder -> folders.find(item.id)?.takeIf { !it.inMenu }?.let { folder ->
+                        folder.apps.mapNotNull(byKey::get).takeIf { it.isNotEmpty() }?.let { HomeTile.Folder(folder, it) }
+                    }
                 }
             }
+        }
+
+        /**
+         * Offener Ordner [folder] mit den Apps, die er zeigt ([Folders.shown]); auf der Startseite mit seinem Platz in
+         * [slots]. `null`, wenn er nichts zeigt oder (Startseite) auf keinem Platz liegt.
+         */
+        fun viewOf(folder: AppFolder, apps: List<InstalledApp>, areas: Areas, slots: HomeSlots?): FolderView? {
+            val slot = if (folder.inMenu) null else slots?.slotOf(folder.id) ?: return null
+            val shown = Folders.shown(folder, apps, areas) { it.entry }
+            return if (shown.isEmpty()) null else FolderView(folder, shown, slot)
         }
 
         /** [shortcut] als Inhalt eines Platzes; Profil und Pause wie bei den Apps desselben Profils ([bySerial]). */

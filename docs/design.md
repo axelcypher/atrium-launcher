@@ -200,6 +200,26 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   einige tausend Zeichnungen hat; ohne Pack nur „Apps“ ohne Reiter. Die Namen der Zeichnungen stehen lesbar unter dem Symbol („google maps“), damit die
   Suche nachvollziehbar ist. Eine Zeichnung, die sich nicht zeichnen lässt, bleibt im Raster leer (ohne Kürzel). Ein
   Suchfeld für beide Reiter; kein Treffer: „Kein Symbol gefunden“.
+- **Ordner** (Schritt 18, wie in Nova): Das Symbol eines Ordners ist überall gleich (Layouts, Startseite): Kachel in der
+  Größe eines App-Symbols, Weiß 16 % (`AtriumColors.FolderTile`), Ecken 30 % der Kante, darauf die Symbole der ersten
+  vier Apps im Raster 2×2 (je 34 % der Kante, 8 % Abstand, oben links beginnend; pausierte 40 % deckend, freie Felder
+  bleiben leer). Name und Punkt wie bei einer App; der Punkt steht, sobald eine App darin Benachrichtigungen hat. Auf
+  der Startseite ohne Namen wie die Apps; für Bedienungshilfen „Name, Ordner mit 3 Apps“. Im Popup einer App steht
+  nach „Symbol ändern …“ „In Ordner …“ (an derselben Stelle die Ordner, der aktuelle mit Haken, und „Neuer
+  Ordner …“; nur wenn es etwas anzubieten gibt) und in einem offenen Ordner „Aus Ordner entfernen“; in einem Ordner der
+  Startseite fehlen „Bereich …“, „Verstecken“ und „Auf die Startseite“. Langes Drücken auf einen Ordner: „Umbenennen …“
+  und „Auflösen“ (ohne Rückfrage, die Apps bleiben). Der offene Ordner ist eine Fläche `AtriumColors.Sheet` mit
+  Ecken 24 in der Mitte über `AtriumColors.DialogScrim`, 24 Abstand links und rechts, höchstens 440 breit, 18 innen
+  oben und 12 unten; oben der Name (18 sp, halbfett, 20 innen links und rechts, 12 darunter), darunter das Raster mit
+  4 Spalten (Zellen wie im Akkordeon: Symbol über dem Namen, 12 innen links und rechts, 4 zwischen den Spalten, 8
+  zwischen den Zeilen), über 420 hoch scrollt es. Er öffnet mit Einblenden und leichtem Vergrößern; Tippen daneben
+  oder Zurück schließt ihn. Beim Ziehen darin ist die Zelle unter dem Finger hervorgehoben wie die gewählte
+  Leiste (`AtriumColors.RailSelected`, Ecken 14); außerhalb der Fläche loslassen nimmt die App heraus (im App-Menü
+  zurück in ihren Bereich, auf der Startseite hängt sie am Finger über den Plätzen). Auf der Startseite wird ein Platz,
+  über dem eine gezogene App 0,5 s ruht, kräftiger hervorgehoben (Weiß 34 %, `AtriumColors.SlotArmed`): Loslassen
+  legt dann beide Apps in einen neuen Ordner „Ordner“. Über einem Ordner hinein ohne Warten. Die Dialoge „Neuer
+  Ordner“ und „Ordner umbenennen“ sind die der Bereiche (Fehler „Der Name fehlt“, „Höchstens 40 Zeichen“; gleiche
+  Namen sind erlaubt).
 - **Startseite** (Schritt 05): Zwischen Uhrzeit und Dock stehen links die Kalender-Listen (Schritt 06). Kein
   Griff unten (Entwurf A hat keinen); Wischen nach oben öffnet überall das App-Menü, auch über Dock und
   Schnellzugriffen. Symbole wie im App-Menü, ohne Kachel, pausiert 40 % deckend, als letzter Rückfall das Kürzel.

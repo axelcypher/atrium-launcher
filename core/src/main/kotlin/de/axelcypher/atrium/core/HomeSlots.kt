@@ -39,9 +39,9 @@ public data class HomeSlot(val group: Group, val index: Int) {
 }
 
 /**
- * Was auf einem Platz der Startseite liegt (Schritt 17, docs/architecture.md, „Startseite“): eine App oder eine angeheftete
- * Verknüpfung. Versiegelt, damit jede Stelle, die Plätze zeigt, speichert oder auflöst, alle Arten behandelt; Ordner
- * (Schritt 18) kommen als weitere Art dazu. Gespeichert wird nur der Verweis, nie Name oder Symbol.
+ * Was auf einem Platz der Startseite liegt (Schritt 17, docs/architecture.md, „Startseite“): eine App, eine angeheftete
+ * Verknüpfung oder (Schritt 18) ein Ordner. Versiegelt, damit jede Stelle, die Plätze zeigt, speichert oder auflöst, alle
+ * Arten behandelt. Gespeichert wird nur der Verweis, nie Name oder Symbol.
  */
 public sealed interface HomeItem {
     /** Die App mit dem Schlüssel [key]. */
@@ -60,6 +60,16 @@ public sealed interface HomeItem {
 
         // Ohne die Kennung: Sie kann persönliche Daten tragen (etwa die eines Kontakts) und gehört nicht in Logs.
         override fun toString(): String = "Shortcut($packageName#$userSerial)"
+    }
+
+    /**
+     * Der Ordner der Startseite mit der Kennung [id] (Schritt 18; Inhalt in [Folders], Form der Kennung wie bei
+     * [Folders.isId]).
+     */
+    public data class Folder(val id: String) : HomeItem {
+        init {
+            require(Folders.isId(id)) { "Ungültige Kennung eines Ordners" }
+        }
     }
 }
 
@@ -81,6 +91,12 @@ public class HomeSlots private constructor(
     /** Alle Verknüpfungen auf den Plätzen, jede einmal (Schritt 17: angeheftet, solange ein Platz sie trägt). */
     public val shortcuts: Set<HomeItem.Shortcut> by lazy { items.values.filterIsInstance<HomeItem.Shortcut>().toSet() }
 
+    /** Kennungen aller Ordner auf den Plätzen (Schritt 18: ein Ordner der Startseite besteht, solange ein Platz ihn trägt). */
+    public val folders: Set<String> by lazy { items.values.filterIsInstance<HomeItem.Folder>().mapTo(HashSet()) { it.id } }
+
+    /** Platz, auf dem der Ordner [id] liegt; `null`, wenn auf keinem. */
+    public fun slotOf(folder: String): HomeSlot? = HomeSlot.ALL.firstOrNull { (items[it] as? HomeItem.Folder)?.id == folder }
+
     /** Belegt [slot] mit [item]; für einen Platz, den es nicht gibt, unverändert. */
     public fun set(slot: HomeSlot, item: HomeItem): HomeSlots =
         if (!slot.exists || items[slot] == item) this else HomeSlots(items + (slot to item))
@@ -101,6 +117,24 @@ public class HomeSlots private constructor(
         if (item == null || from == to || !to.exists) return this
         val other = items[to]
         return HomeSlots(if (other == null) items - from + (to to item) else items + (to to item) + (from to other))
+    }
+
+    /**
+     * Verteilt [contents] auf die Plätze (Schritt 18, „Auflösen“ eines Ordners auf [slot]): der erste auf [slot], die
+     * übrigen der Reihe nach auf leere Plätze in der Reihenfolge von [HomeSlot.ALL]; was keinen Platz findet, liegt danach
+     * auf keinem. Ohne [contents] wird [slot] leer; für einen Platz, den es nicht gibt, unverändert.
+     */
+    public fun spread(slot: HomeSlot, contents: List<HomeItem>): HomeSlots {
+        if (!slot.exists) return this
+        val first = contents.firstOrNull() ?: return clear(slot)
+        val next = LinkedHashMap(items)
+        next[slot] = first
+        val free = HomeSlot.ALL.filter { it !in next }.iterator()
+        for (item in contents.drop(1)) {
+            if (!free.hasNext()) break
+            next[free.next()] = item
+        }
+        return HomeSlots(next)
     }
 
     /**
@@ -166,6 +200,15 @@ public data class HomeApps<T>(val slots: HomeSlots, val apps: Map<HomeSlot, T>) 
         if (next == slots) return this
         val swapped = listOfNotNull(apps[from]?.let { to to it }, apps[to]?.let { from to it })
         return HomeApps(next, apps - from - to + swapped)
+    }
+
+    /**
+     * Die Plätze, nachdem [slot] geleert wurde ([HomeSlots.clear]), ohne neu aufzulösen; für [PendingClear] (Schritt 18:
+     * eine App wandert in einen Ordner).
+     */
+    public fun cleared(slot: HomeSlot): HomeApps<T> {
+        val next = slots.clear(slot)
+        return if (next == slots) this else HomeApps(next, apps - slot)
     }
 
     /**

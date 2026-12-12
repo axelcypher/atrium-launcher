@@ -70,4 +70,23 @@ class HomeDragActionsTest {
         actions.allowCalendar()
         assertEquals(List(4) { "goHome" }, calls)
     }
+
+    /** Schritt 18: Ordner öffnen und Apps in Ordner ziehen nehmen dieselben Regeln. */
+    @Test
+    fun `Ordner - waehrend des Ziehens nichts, beim Waehlen eines Platzes Abbruch`() {
+        actions.openFolder("ordner-1")
+        actions.moveIntoFolder(HomeSlot.dock(0), HomeSlot.dock(1))
+        actions.mergeIntoFolder(HomeSlot.dock(0), HomeSlot.dock(2))
+        assertEquals(listOf("openFolder", "moveIntoFolder", "mergeIntoFolder"), calls)
+        calls.clear()
+        drag.start(HomeDrag(HomeSlot.dock(2), 0f, 0f))
+        actions.openFolder("ordner-1")
+        actions.moveIntoFolder(HomeSlot.dock(0), HomeSlot.dock(1))
+        actions.mergeIntoFolder(HomeSlot.dock(0), HomeSlot.dock(2))
+        assertEquals(emptyList<String>(), calls)
+        drag.end(HomeSlot.dock(2))
+        placing = true
+        actions.openFolder("ordner-1")
+        assertEquals(listOf("goHome"), calls)
+    }
 }

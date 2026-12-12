@@ -2,7 +2,9 @@ package de.axelcypher.atrium.backup
 
 import de.axelcypher.atrium.apps.AppOverrideStore
 import de.axelcypher.atrium.areas.AreaStore
+import de.axelcypher.atrium.folders.FolderStore
 import de.axelcypher.atrium.core.AgendaOptions
+import de.axelcypher.atrium.core.AppFolder
 import de.axelcypher.atrium.core.AppEntry
 import de.axelcypher.atrium.core.AppKey
 import de.axelcypher.atrium.core.AppOverrides
@@ -12,7 +14,9 @@ import de.axelcypher.atrium.core.Backup
 import de.axelcypher.atrium.core.BackupInfo
 import de.axelcypher.atrium.core.BackupPart
 import de.axelcypher.atrium.core.BackupRead
+import de.axelcypher.atrium.core.Folders
 import de.axelcypher.atrium.core.GestureSettings
+import de.axelcypher.atrium.core.HomeItem
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
 import de.axelcypher.atrium.core.MenuBackdrop
@@ -42,6 +46,7 @@ class StoreSectionsTest {
     private val sections = listOf(
         AreaStore.BACKUP,
         HomeStore.BACKUP,
+        FolderStore.BACKUP,
         AppOverrideStore.BACKUP,
         MenuLayoutStore.BACKUP,
         MenuBackdropStore.BACKUP,
@@ -54,6 +59,10 @@ class StoreSectionsTest {
         created.areas.assign(mail, id).areas.hide(game).setIcon(id, AreaIcon.Pack("org.example.icons", "music_note")).areas
     }
     private val slots = HomeSlots.EMPTY.set(HomeSlot.shortcut(0), mail).set(HomeSlot.dock(9), notes).set(HomeSlot.dock(3), game)
+        .set(HomeSlot.dock(5), HomeItem.Folder("start-1"))
+    private val folders = Folders.of(
+        listOf(AppFolder("menu-1", "Spiele", listOf(game, mail), Areas.DEFAULT_ID), AppFolder("start-1", "Start", listOf(notes, mail))),
+    )
     private val overrides = AppOverrides.EMPTY
         .rename(AppEntry(mail, "Mail", ProfileKind.MAIN), "Post").overrides
         .setIcon(notes, AreaIcon.App(mail)).overrides
@@ -65,6 +74,7 @@ class StoreSectionsTest {
             listOf(
                 BackupPart(AreaStore.BACKUP, areas),
                 BackupPart(HomeStore.BACKUP, slots),
+                BackupPart(FolderStore.BACKUP, folders),
                 BackupPart(AppOverrideStore.BACKUP, overrides),
                 BackupPart(MenuLayoutStore.BACKUP, MenuLayout.RAIL_LEFT),
                 BackupPart(MenuBackdropStore.BACKUP, MenuBackdrop(blurDp = 24, dimPercent = 70)),
@@ -79,6 +89,7 @@ class StoreSectionsTest {
         val read = Backup.decode(backup(), sections) as BackupRead.Restorable
         assertEquals(areas, read[AreaStore.BACKUP])
         assertEquals(slots, read[HomeStore.BACKUP])
+        assertEquals(folders, read[FolderStore.BACKUP])
         assertEquals(overrides, read[AppOverrideStore.BACKUP])
         assertEquals(MenuLayout.RAIL_LEFT, read[MenuLayoutStore.BACKUP])
         assertEquals(MenuBackdrop(blurDp = 24, dimPercent = 70), read[MenuBackdropStore.BACKUP])
@@ -96,6 +107,7 @@ class StoreSectionsTest {
                 listOf(
                     BackupPart(AreaStore.BACKUP, Areas.EMPTY),
                     BackupPart(HomeStore.BACKUP, HomeSlots.EMPTY),
+                    BackupPart(FolderStore.BACKUP, Folders.EMPTY),
                     BackupPart(AppOverrideStore.BACKUP, AppOverrides.EMPTY),
                     BackupPart(CalendarSettingsStore.BACKUP, CalendarSettings()),
                     BackupPart(MenuBackdropStore.BACKUP, MenuBackdrop.DEFAULT),
@@ -105,6 +117,7 @@ class StoreSectionsTest {
         val read = Backup.decode(text, sections) as BackupRead.Restorable
         assertEquals(Areas.EMPTY, read[AreaStore.BACKUP])
         assertEquals(HomeSlots.EMPTY, read[HomeStore.BACKUP])
+        assertEquals(Folders.EMPTY, read[FolderStore.BACKUP])
         assertEquals(AppOverrides.EMPTY, read[AppOverrideStore.BACKUP])
         assertEquals(CalendarSettings(), read[CalendarSettingsStore.BACKUP])
         assertNull(read[CalendarSettingsStore.BACKUP]?.calendars)
@@ -115,7 +128,7 @@ class StoreSectionsTest {
     @Test
     fun `Namen der Abschnitte bleiben fest`() {
         assertEquals(
-            listOf("areas", "home", "app_overrides", "menu_layout", "menu_backdrop", "calendar", "gestures"),
+            listOf("areas", "home", "folders", "app_overrides", "menu_layout", "menu_backdrop", "calendar", "gestures"),
             sections.map { it.key },
         )
     }
@@ -132,6 +145,9 @@ class StoreSectionsTest {
         assertTrue(text.contains("\"calendar_ids\": \"3,7\""))
         assertTrue(text.contains("\"gesture_double_tap\": false"))
         assertTrue(text.contains("\"music_note\""))
+        // Ordner seit Schritt 18: eigener Abschnitt in der Speicherform von FolderStore, der Platz verweist auf ihn.
+        assertTrue(text.contains("\"folders\": {"))
+        assertTrue(text.contains("\"id\": \"menu-1\""))
     }
 
     @Test

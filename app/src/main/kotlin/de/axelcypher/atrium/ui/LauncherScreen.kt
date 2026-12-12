@@ -9,6 +9,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -69,6 +71,8 @@ import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.DeviceCalendar
+import de.axelcypher.atrium.core.FolderError
+import de.axelcypher.atrium.core.Folders
 import de.axelcypher.atrium.core.GestureSettings
 import de.axelcypher.atrium.core.HomeApps
 import de.axelcypher.atrium.core.HomeGesture
@@ -83,6 +87,8 @@ import de.axelcypher.atrium.core.ProfileKind
 import de.axelcypher.atrium.core.RailSelection
 import de.axelcypher.atrium.core.UpdateStatus
 import de.axelcypher.atrium.core.actionableVersion
+import de.axelcypher.atrium.folders.FolderDialog
+import de.axelcypher.atrium.folders.FolderView
 import de.axelcypher.atrium.icons.AreaIconTarget
 import de.axelcypher.atrium.icons.IconSource
 import de.axelcypher.atrium.media.NowPlaying
@@ -170,6 +176,12 @@ data class LauncherState(
     val appRename: InstalledApp?,
     /** Dialog der Sicherung (Schritt 13): Rückfrage vor dem Einspielen oder Fehler. */
     val backup: BackupDialog?,
+    /** Ordner im App-Menü und auf der Startseite (Schritt 18), für „In Ordner …“. */
+    val folders: Folders = Folders.EMPTY,
+    /** Offener Ordner mit den Apps, die er zeigt (Schritt 18). */
+    val openFolder: FolderView? = null,
+    /** Dialog „Neuer Ordner“ oder „Ordner umbenennen“ (Schritt 18). */
+    val folderDialog: FolderDialog? = null,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -292,6 +304,38 @@ interface LauncherActions {
     fun confirmRestore()
     /** Schließt Rückfrage oder Fehler der Sicherung ohne Änderung. */
     fun closeBackupDialog()
+
+    // Schritt 18: Ordner (docs/architecture.md, „Ordner“).
+
+    /** Tippen auf einen Ordner: öffnet ihn als Fläche über dem Inhalt. */
+    fun openFolder(id: String)
+    /** Schließt den offenen Ordner (Zurück, Tippen daneben). */
+    fun closeFolder()
+    /** „In Ordner …“: legt [app] in den Ordner [id]; aus dem Popup des Platzes [slot] wird der Platz leer. */
+    fun moveToFolder(app: InstalledApp, id: String, slot: HomeSlot?)
+    /** „Neuer Ordner …“ im Popup von [app] (im App-Menü oder auf [slot]): öffnet den Dialog für den Namen. */
+    fun openNewFolder(app: InstalledApp, slot: HomeSlot?)
+    /** Legt den Ordner [name] mit [app] an (im App-Menü in ihrem Bereich, sonst auf [slot]); bei ungültigem Namen der Grund. */
+    fun createFolder(app: InstalledApp, name: String, slot: HomeSlot?): FolderError?
+    /** „Aus Ordner entfernen“ bzw. aus dem Ordner gezogen: [app] verlässt den Ordner [id]. */
+    fun removeFromFolder(id: String, app: InstalledApp)
+    /** „Umbenennen …“ eines Ordners: öffnet den Dialog. */
+    fun openFolderRename(id: String)
+    /** Benennt den Ordner [id] um; bei ungültigem Namen der Grund, dann ändert sich nichts. */
+    fun renameFolder(id: String, name: String): FolderError?
+    fun closeFolderDialog()
+    /** „Auflösen“: Der Ordner [id] verschwindet, seine Apps stehen wieder einzeln. */
+    fun dissolveFolder(id: String)
+    /** Ziehen im offenen Ordner [id]: [app] rückt an die Stelle von [target]. */
+    fun moveInFolder(id: String, app: InstalledApp, target: InstalledApp)
+    /** Ziehen auf der Startseite: die App auf [from] wandert in den Ordner auf [to]. */
+    fun moveIntoFolder(from: HomeSlot, to: HomeSlot)
+    /** Ziehen auf der Startseite, über der App auf [to] kurz gehalten: neuer Ordner mit beiden auf [to]. */
+    fun mergeIntoFolder(from: HomeSlot, to: HomeSlot)
+    /** Wie [place], über der App auf [slot] kurz gehalten: neuer Ordner mit beiden; `false`, wenn nichts abgelegt wurde. */
+    fun placeAsFolder(tile: HomeTile, slot: HomeSlot): Boolean
+    /** Aus dem offenen Ordner [id] der Startseite auf [slot] gezogen: [app] liegt dort und verlässt den Ordner. */
+    fun takeOutOfFolder(id: String, app: InstalledApp, slot: HomeSlot, asFolder: Boolean): Boolean
 }
 
 /**
@@ -307,6 +351,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     val anyOpen = state.menuOpen || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen ||
         state.slotMenu != null || state.pickerSlot != null || state.placing != null
     BackHandler(enabled = anyOpen) { actions.goHome() }
+    // Zurück in einem offenen Ordner (Schritt 18) schließt nur ihn, das App-Menü bleibt.
+    BackHandler(enabled = state.openFolder != null) { actions.closeFolder() }
     // Zurück im Popup einer App schließt nur das Popup, das App-Menü bleibt (später angemeldet, daher zuerst gefragt).
     BackHandler(enabled = state.appPopup != null) { actions.closeAppPopup() }
 
@@ -319,7 +365,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     val placing by rememberUpdatedState(state.placing != null)
     val menuOpen by rememberUpdatedState(state.menuOpen)
     val homeActions = remember(actions, slotDrag) { HomeDragActions(actions, slotDrag, { placing }) { home } }
-    val hold = remember(homeActions, slotDrag) { AppHold(slotDrag, homeActions) { menuOpen } }
+    val hold = remember(homeActions, slotDrag) { AppHold(slotDrag, homeActions, { menuOpen }) { home } }
     // Wird eine App aus dem App-Menü gezogen, ist es so lange ausgeblendet; die Unschärfe geht mit. Wird es nach dem
     // Ziehen wieder geöffnet, bevor es ganz geschlossen war, ist es wieder zu sehen.
     val menuShown = state.menuOpen && !slotDrag.menuHidden
@@ -368,7 +414,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 now = state.now,
                 use24Hour = state.use24Hour,
                 covered = menuShown || state.homeMenuOpen || state.hiddenOpen || state.settingsOpen ||
-                    state.pickerSlot != null || state.iconPicker != null || popupOpen,
+                    state.pickerSlot != null || state.iconPicker != null || popupOpen || state.openFolder != null,
                 home = shownHome,
                 icons = state.icons,
                 placing = state.placing,
@@ -406,7 +452,9 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                     .graphicsLayer { alpha = menuAlpha }
                     .blockTouchesBelow()
                     .blockWhileHidden(slotDrag)
-                    .hiddenUnder(state.iconPicker != null || state.appPopup != null || slotDrag.menuHidden),
+                    .hiddenUnder(
+                        state.iconPicker != null || state.appPopup != null || slotDrag.menuHidden || state.openFolder != null,
+                    ),
             )
         }
 
@@ -454,6 +502,29 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             )
         }
 
+        // Offener Ordner (Schritt 18) über App-Menü bzw. Startseite, unter dem Popup seiner Apps. Wird etwas aus ihm (oder aus
+        // dem Popup einer seiner Apps) über die Plätze gezogen, ist er so lange ausgeblendet, bleibt aber offen: Seine Zelle
+        // misst die Berührung weiter.
+        AnimatedVisibility(
+            visible = state.openFolder != null,
+            enter = fadeIn() + scaleIn(initialScale = 0.92f),
+            exit = fadeOut() + scaleOut(targetScale = 0.92f),
+        ) {
+            val shownFolder = keptWhileClosing(state.openFolder, state.openFolder != null) ?: return@AnimatedVisibility
+            val draggedOut = slotDrag.incomingTile != null
+            FolderSheet(
+                view = shownFolder,
+                icons = state.icons,
+                dots = state.dots,
+                actions = homeActions,
+                hold = hold,
+                modifier = Modifier
+                    .graphicsLayer { alpha = if (draggedOut) 0f else 1f }
+                    .blockTouchesBelow()
+                    .hiddenUnder(state.iconPicker != null || state.appPopup != null || draggedOut),
+            )
+        }
+
         // Symbol-Auswahl eines Bereichs (Schritt 14) oder einer App (Schritt 20), über App-Menü und Einstellungsseite.
         AnimatedVisibility(
             visible = state.iconPicker != null,
@@ -481,7 +552,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
             enter = fadeIn(),
             exit = if (popupHidden) ExitTransition.None else fadeOut(),
         ) {
-            val current = state.appPopup?.let { ShownPopup(HomeTile.App(it.app), null, it.anchor) }
+            val current = state.appPopup?.let { ShownPopup(HomeTile.App(it.app), null, it.anchor, folder = it.folder) }
                 ?: slotPopup?.let { (slot, anchor) -> ShownPopup(shownHome?.get(slot), slot, anchor) }
             val shortcuts = state.popupShortcuts.takeIf { current?.app != null && it.app == current.app.entry.key }
             val shown = keptWhileClosing(current?.copy(shortcuts = shortcuts?.shortcuts.orEmpty()), popupOpen)
@@ -508,8 +579,12 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                                 onNewArea = { newAreaFor = it },
                                 dismiss = dismiss,
                                 slot = shown.slot,
+                                folder = FolderChoice.of(shown.app, shown.slot, shown.folder, state.folders, state.areas),
                             )
                             shown.tile is HomeTile.Shortcut && shown.slot != null -> ShortcutSlotActions(shown.slot, actions)
+                            // Ordner auf einem Platz (Schritt 18): „Umbenennen …“, „Auflösen“.
+                            shown.tile is HomeTile.Folder && shown.slot != null ->
+                                FolderMenuItems(shown.tile.folder.id, actions, dismiss)
                             shown.slot != null ->
                                 EmptySlotActions(shown.slot, shownHome?.isAssigned(shown.slot) == true, actions)
                         }
@@ -531,6 +606,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         IncomingIcon(slotDrag, state.icons, state.dots)
         // Dialog „App umbenennen“ (Schritt 20), aus dem Menü einer App, auch auf der Startseite.
         state.appRename?.let { app -> AppNameDialog(app, actions) }
+        // Dialog „Neuer Ordner“ oder „Ordner umbenennen“ (Schritt 18).
+        state.folderDialog?.let { FolderNameDialog(it, actions) }
 
         AnimatedVisibility(visible = state.homeMenuOpen, enter = fadeIn(), exit = fadeOut()) {
             HomeMenu(
@@ -563,6 +640,8 @@ private data class ShownPopup(
     val slot: HomeSlot?,
     val anchor: RootRect,
     val shortcuts: List<AppShortcut> = emptyList(),
+    /** Offener Ordner, aus dem das Popup einer App kommt (Schritt 18). */
+    val folder: String? = null,
 ) {
     /** Die App des Popups; `null` ohne Inhalt und bei einer Verknüpfung. */
     val app: InstalledApp? = (tile as? HomeTile.App)?.app

@@ -9,6 +9,15 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   Kalendern, die ICSx5 oder DAVx⁵ abgleichen), öffnet Tippen diese im Browser bzw. der passenden App, sonst wie bisher
   den Termin. Es gelten nur `http`- und `https`-Adressen; Links aus Beschreibung oder Ort spielen keine Rolle. TalkBack
   sagt dann „Link öffnen“. Atrium ruft die URL nie selbst ab und speichert sie nicht.
+- Ordner (Schritt 18, wie in Nova): Apps lassen sich im App-Menü und auf der Startseite in Ordnern sammeln. Im Popup
+  einer App legt „In Ordner …“ sie in einen vorhandenen oder einen neuen Ordner; auf der Startseite entsteht ein Ordner
+  auch, wenn man eine App einen Moment über einer anderen hält und dann loslässt, und eine App auf einem Ordner
+  losgelassen kommt hinein. Ein Ordner zeigt die ersten vier Apps klein im Raster 2×2; Tippen öffnet ihn als Fläche mit
+  seinem Namen. Darin startet Tippen die App, langes Drücken öffnet ihr Popup mit „Aus Ordner entfernen“, Ziehen ordnet
+  um oder nimmt die App heraus. Langes Drücken auf einen Ordner bietet „Umbenennen …“ und „Auflösen“. Im App-Menü steht
+  ein Ordner in seinem Bereich alphabetisch zwischen den Apps; die Suche findet die Apps darin wie alle anderen, Punkte
+  zeigt der Ordner, wenn eine seiner Apps welche hat. Ordner sind Teil der Sicherung; bisherige Einrichtungen bleiben
+  unverändert.
 - Verknüpfungen auf der Startseite (Schritt 17, wie in Nova): „Zum Startbildschirm hinzufügen“ in einer anderen App
   (etwa Chrome, Kontakte, Maps) lässt einen Platz wählen, der Hinweis zeigt Symbol und Name der Verknüpfung; Tippen auf
   einen Platz legt sie ab, Zurück lehnt ab. Auch Verknüpfungen aus dem Popup einer App lassen sich nach langem Drücken

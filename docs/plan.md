@@ -118,6 +118,15 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   bewirkt nichts (Haptik). Eine Anfrage einer anderen App wird beim Tippen auf einen Platz angenommen (`accept`), nicht
   schon beim Erscheinen; der Platz zeigt sie erst, wenn das System sie danach als angeheftet meldet (Review 17 R1). Verknüpfungen aus einer Sicherung (Schritt 13) sind auf einem anderen Gerät nicht angeheftet
   und sehen leer aus, bis man sie neu ablegt.
+- Ordner (Schritt 18): Was die Vorgabe offenlässt, steht in [design.md](design.md) („Ordner“) und
+  [architecture.md](architecture.md) („Ordner“). Im App-Menü steht ein Ordner alphabetisch nach seinem Namen (die
+  Schritt-Datei lässt das oder die Stelle seiner ersten App offen; alphabetisch passt zu A–Z und Buchstabenleiste).
+  Ordner liegen in einem eigenen Speicher mit eigenem Abschnitt der Sicherung; das Format der Plätze bleibt Fassung 1
+  und kennt `{"folder": …}` zusätzlich, weil eine ältere Atrium-Version eine neue Fassung ganz verwerfen und alle Plätze
+  leer zeigen würde. Namen von Ordnern dürfen sich wiederholen. Auf der Startseite entsteht ein Ordner aus zwei Apps,
+  wenn die gezogene App 0,5 s über der anderen ruht; Verknüpfungen kommen nicht in Ordner. „Aus Ordner entfernen“ in
+  einem Ordner der Startseite nimmt die App nur heraus (wie in Nova); „Auflösen“ legt die Apps auf den Platz des
+  Ordners und freie Plätze, was nicht passt, bleibt im App-Menü.
 
 ## Schritte
 
@@ -140,7 +149,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 15 | [Hintergrund des App-Menüs](steps/15-menue-hintergrund.md) | Unschärfe und Abdunklung einstellbar, Standard wie das Benachrichtigungsfeld von One UI | 04, 08 | bestanden (9.0) |
 | 16 | [Langes Drücken auf Apps](steps/16-app-langdruck.md) | Menü wie in Nova: Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, auf die Startseite legen (Menü und Ziehen), dasselbe Menü auf der Startseite | 12, 14 | bestanden (8.9) |
 | 17 | [Verknüpfungen auf der Startseite](steps/17-angeheftete-verknuepfungen.md) | Verknüpfungen, die andere Apps anheften (`CONFIRM_PIN_SHORTCUT`), und aus dem Popup auf Plätze der Startseite; Plätze tragen `HomeItem` | 16 | bestanden (8.3) |
-| 18 | [Ordner](steps/18-ordner.md) | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 13, 14, 16, 17 | in Arbeit |
+| 18 | [Ordner](steps/18-ordner.md) | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 13, 14, 16, 17 | Review |
 | 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | bestanden (8.9) |
 | 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | bestanden (9.0) |
 | 21 | [Unschärfe ohne System-Blur, Kontrast der Einstellungen](steps/21-unschaerfe-ohne-system.md) | Rückmeldung vom 12.12.2026: Atrium verwischt das Hintergrundbild selbst, wo das System es nicht erlaubt; Einstellungsseite fast deckend | 15 | in Arbeit |

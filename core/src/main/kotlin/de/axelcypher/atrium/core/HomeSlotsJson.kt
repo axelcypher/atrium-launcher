@@ -19,11 +19,16 @@ import kotlinx.serialization.json.put
  * ```
  *
  * Je belegtem Platz ([nameOf]: Schnellzugriffe `shortcut_0` … `shortcut_2`, Dock `dock_0` … `dock_9`) sein Inhalt: eine
- * App als Textform ihres [AppKey] unter `app`, eine Verknüpfung mit Paket, Kennung und Profilnummer. Ein leerer Platz
- * fehlt. Gespeichert wird nur der Verweis, nie Name oder Symbol einer Verknüpfung (oft persönlich, etwa ein Kontakt).
+ * App als Textform ihres [AppKey] unter `app`, eine Verknüpfung mit Paket, Kennung und Profilnummer, seit Schritt 18 ein
+ * Ordner als `{"folder":"kennung"}` (Inhalt in [FoldersJson]). Ein leerer Platz fehlt. Gespeichert wird nur der Verweis,
+ * nie Name oder Symbol einer Verknüpfung (oft persönlich, etwa ein Kontakt).
+ *
+ * Die Fassung bleibt mit den Ordnern 1, wie bei den Symbolen der Bereiche ([AreasJson], Schritt 14): Die Erweiterung ist
+ * rein additiv, und eine Version vor Schritt 18 liest einen Platz mit Ordner als kaputt (leer) und alle anderen wie
+ * bisher; eine neue Nummer ließe sie alle Plätze leer zeigen.
  *
  * Lesen ist nachsichtig und wirft nie: Unbekannte Felder zählen nicht; ein kaputter Platz (unbekannter Name, kein Objekt,
- * kaputter Schlüssel, beide Arten oder keine) bleibt allein leer. Eine kaputte Datei oder eine andere Fassung ergibt
+ * kaputter Schlüssel oder kaputte Kennung, mehr als eine Art oder keine) bleibt allein leer. Eine kaputte Datei oder eine andere Fassung ergibt
  * `null`, damit der Aufrufer sie nicht unbesehen mit einem leeren Zustand überschreibt.
  *
  * Bis Schritt 16 lagen die Plätze einzeln unter ihrem Namen, je die Textform eines [AppKey] ([decodeLegacy]).
@@ -96,15 +101,19 @@ public object HomeSlotsJson {
             put(SHORTCUT, item.id)
             put(USER, item.userSerial)
         }
+        is HomeItem.Folder -> buildJsonObject { put(FOLDER, item.id) }
     }
 
     private fun decodeItem(element: JsonElement): HomeItem? {
         val item = element as? JsonObject ?: return null
         val app = item[APP]
         val shortcut = item[SHORTCUT]
+        val folder = item[FOLDER]
+        if (listOfNotNull(app, shortcut, folder).size != 1) return null
         return when {
-            app != null && shortcut == null -> string(app)?.let(AppKey::parse)?.let(HomeItem::App)
-            shortcut != null && app == null -> {
+            app != null -> string(app)?.let(AppKey::parse)?.let(HomeItem::App)
+            folder != null -> string(folder)?.takeIf(Folders::isId)?.let(HomeItem::Folder)
+            shortcut != null -> {
                 val id = string(shortcut) ?: return null
                 val packageName = item[PACKAGE]?.let(::string) ?: return null
                 val user = (item[USER] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull ?: return null
@@ -123,5 +132,6 @@ public object HomeSlotsJson {
     private const val PACKAGE = "package"
     private const val SHORTCUT = "shortcut"
     private const val USER = "user"
+    private const val FOLDER = "folder"
 }
 
