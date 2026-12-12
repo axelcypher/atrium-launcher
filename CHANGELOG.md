@@ -5,6 +5,10 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+## [0.3.1]
+
+- Musik-Karte in der Leiste (4c): steht jetzt in jedem Bereich über seinem Namen, nicht nur im ersten.
+
 ## [0.3.0]
 
 - Termine mit URL (Schritt 23): Hat ein Termin in den Kalender-Listen eine URL (Feld `URL` aus der ICS-Datei, etwa bei
