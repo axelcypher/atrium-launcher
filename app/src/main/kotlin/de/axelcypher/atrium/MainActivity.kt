@@ -17,6 +17,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
@@ -45,6 +46,8 @@ import de.axelcypher.atrium.core.HomeGesture
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.PixelSize
+import de.axelcypher.atrium.core.WallpaperCrop
 import de.axelcypher.atrium.gestures.GestureBridge
 import de.axelcypher.atrium.gestures.NotificationPanel
 import de.axelcypher.atrium.media.MediaSource
@@ -56,6 +59,7 @@ import de.axelcypher.atrium.ui.LauncherActions
 import de.axelcypher.atrium.ui.LauncherScreen
 import de.axelcypher.atrium.ui.LauncherState
 import de.axelcypher.atrium.update.AtriumUpdates
+import de.axelcypher.atrium.wallpaper.WallpaperNotice
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -87,6 +91,11 @@ class MainActivity : ComponentActivity() {
     /** Gewählte Sicherung (Schritt 13, „Wiederherstellen …“); ohne Wahl nichts. */
     private val backupSource = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) model.backups.open(uri)
+    }
+
+    /** Im Photo Picker gewähltes Hintergrundbild (Schritt 21, „Hintergrundbild wählen …“, ohne Berechtigung); ohne Wahl nichts. */
+    private val wallpaperSource = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) model.wallpaper.choose(uri, naturalScreenSize())
     }
 
     private val actions = object : LauncherActions {
@@ -122,6 +131,9 @@ class MainActivity : ComponentActivity() {
         override fun unhide(app: InstalledApp) = model.unhide(app)
         override fun setLayout(layout: MenuLayout) = model.setLayout(layout)
         override fun setMenuBackdrop(backdrop: MenuBackdrop) = model.setMenuBackdrop(backdrop)
+        override fun chooseWallpaper() = launchSafely {
+            wallpaperSource.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
         override fun toggleArea(key: String, sections: List<AreaSection<*>>) = model.toggleArea(key, sections)
         override fun openSettings() = model.openSettings()
         override fun setAgendaOptions(options: AgendaOptions) = model.setAgendaOptions(options)
@@ -344,6 +356,16 @@ class MainActivity : ComponentActivity() {
         // Anfrage einer anderen App, eine Verknüpfung abzulegen (Schritt 17), als Startgrund: nur beim ersten Aufbau, nicht
         // nach einem Neuaufbau mit demselben Intent.
         if (savedInstanceState == null) placeShortcutFrom(intent)
+        // Schritt 21: Ließ sich das gewählte Hintergrundbild nicht setzen, eine kurze Meldung, sobald Atrium zu sehen ist.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.wallpaper.notices.collect { notice ->
+                    when (notice) {
+                        WallpaperNotice.NOT_SET -> toast(getString(R.string.wallpaper_not_set))
+                    }
+                }
+            }
+        }
         // Meldungen der Sicherung (Schritt 13) erst, wenn Atrium zu sehen ist (nach der Dateiauswahl des Systems).
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -392,6 +414,7 @@ class MainActivity : ComponentActivity() {
             val iconPicker by model.iconPicker.collectAsStateWithLifecycle()
             val iconChoices by model.iconChoices.collectAsStateWithLifecycle()
             val menuBackdrop by model.menuBackdrop.collectAsStateWithLifecycle()
+            val wallpaperCopy by model.wallpaper.copy.collectAsStateWithLifecycle()
             val appPopup by model.appPopup.collectAsStateWithLifecycle()
             val popupShortcuts by model.popupShortcuts.collectAsStateWithLifecycle()
             val placing by model.placing.collectAsStateWithLifecycle()
@@ -403,7 +426,7 @@ class MainActivity : ComponentActivity() {
             val folders by model.folders.collectAsStateWithLifecycle()
             val openFolder by model.openFolder.collectAsStateWithLifecycle()
             val folderDialog by model.folderDialog.collectAsStateWithLifecycle()
-            AtriumTheme(menuBackdrop) {
+            AtriumTheme(menuBackdrop, wallpaperCopy) {
                 LauncherScreen(
                     LauncherState(
                         menu = menu,
@@ -494,6 +517,8 @@ class MainActivity : ComponentActivity() {
         // Verknüpfungen der Plätze (Schritt 17): Ist Atrium inzwischen Standard-Startbildschirm oder ein Profil wieder
         // aktiv, erscheinen sie; andere Änderungen meldet das System.
         model.refreshShortcuts()
+        // Schritt 21: Hat der Nutzer das Hintergrundbild inzwischen anders gesetzt, gilt Atriums Kopie nicht mehr.
+        model.wallpaper.refresh()
         // Auto-Update (Schritt 11): prüft, wenn fällig; eine bereite APK installiert es erst nach onStop.
         AtriumUpdates.onStart(this)
     }
@@ -515,6 +540,12 @@ class MainActivity : ComponentActivity() {
         } catch (_: SecurityException) {
             toast(failure)
         }
+    }
+
+    /** Größe des Bildschirms in seiner natürlichen Lage, nach der das System das Hintergrundbild ausrichtet (Schritt 21). */
+    private fun naturalScreenSize(): PixelSize {
+        val bounds = windowManager.maximumWindowMetrics.bounds
+        return WallpaperCrop.naturalSize(bounds.width(), bounds.height(), display.rotation)
     }
 
     /** Startet eine Dateiauswahl des Systems; gibt es keine (oder lehnt das System ab), eine kurze Meldung. */

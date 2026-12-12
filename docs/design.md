@@ -111,13 +111,31 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Liste. Beim Schließen blendet die Seite mit ihren Kalenderzeilen aus; diese verschwinden nicht vorher.
 - **Hintergrund des App-Menüs** (Schritt 15, Rückmeldung des Auftraggebers vom 12.12.2026: zu wenig Kontrast): Unter
   App-Menü, „Versteckte Apps“, Einstellungen und „App wählen …“ liegt das Hintergrundbild verwischt, darüber die Fläche
-  `#383838`; Standard wie das heruntergezogene Benachrichtigungsfeld von One UI (gemessen: 48 dp, 55 %). Startmenü und
+  `#383838` (unter den Einstellungen seit Schritt 21 eine fast deckende, siehe unten); Standard wie das heruntergezogene
+  Benachrichtigungsfeld von One UI (gemessen: 48 dp, 55 %). Startmenü und
   Menü eines Platzes bleiben wie bisher. Die Unschärfe blendet mit der Ebene ein und aus. Auf der Einstellungsseite
-  stehen unter den Layouts „Unschärfe“ (Schritte von 4 dp), bei Bedarf der Hinweis, „Abdunklung“ (Schritte von 5 %) und
-  „Standard“. Was die Vorgabe offenlässt: Die Werte stehen wie die Kalender-Zahlen als bloße Zahl (die Spalte ist 32
-  breit), die Einheit lesen nur Bedienungshilfen vor; Unschärfe 0 heißt aus. „Standard“ setzt beide Werte zurück und ist
-  beim Standard gedämpft. Ist Unschärfe am Gerät aus, bleibt die Fläche so deckend wie eingestellt (nicht dunkler).
-  Ändern wirkt sofort, auch auf den Hintergrund der Einstellungsseite selbst.
+  stehen unter den Layouts „Unschärfe“ (Schritte von 4 dp), bei Bedarf Hinweis und „Hintergrundbild wählen …“,
+  „Abdunklung“ (Schritte von 5 %) und „Standard“. Was die Vorgabe offenlässt: Die Werte stehen wie die Kalender-Zahlen
+  als bloße Zahl (die Spalte ist 32 breit), die Einheit lesen nur Bedienungshilfen vor; Unschärfe 0 heißt aus.
+  „Standard“ setzt beide Werte zurück und ist beim Standard gedämpft. Ändern wirkt sofort.
+- **Unschärfe ohne System-Blur und Einstellungsseite** (Schritt 21, Rückmeldung vom 12.12.2026: auf One UI blieb das
+  Bild scharf, die Einstellungen waren auf einem hellen Bild kaum lesbar): Die Einstellungsseite liegt immer auf der
+  fast deckenden Fläche `AtriumColors.Sheet` (95 % `#0C0C0C`, wie Startmenü und Popup), unabhängig von Unschärfe und
+  Abdunklung; die beiden Werte wirken auf die anderen drei Ebenen. Verwischt das Gerät das Hintergrundbild gerade
+  nicht, steht unter „Unschärfe“ gedämpft (13 sp, 20 links und rechts, 8 unten) einer dieser Hinweise und darunter die
+  Zeile „Hintergrundbild wählen …“ (öffnet den Photo Picker des Systems):
+  - ohne gewähltes Bild: „Das Gerät verwischt das Hintergrundbild gerade nicht. Hintergrundbild in Atrium wählen, dann
+    verwischt Atrium es selbst; bis dahin dunkelt es mindestens 75 % ab.“ (mit Unschärfe 0 ohne den Teil nach dem
+    Semikolon, dann dunkelt Atrium nicht stärker ab);
+  - mit gewähltem Bild: „Das Gerät verwischt das Hintergrundbild gerade nicht; Atrium verwischt das hier gewählte
+    selbst.“
+
+  Das gewählte Bild wird der Hintergrund des Startbildschirms (der Sperrbildschirm bleibt), mittig auf den Bildschirm
+  zugeschnitten. Atriums eigene Unschärfe blendet mit derselben Feder wie die Ebene ein und aus, als Überblenden vom
+  scharfen zum verwischten Bild (statt eines wachsenden Radius); Lage und Ausschnitt sind die des Bilds beim System.
+  Ohne Bild ist die Fläche mindestens 75 % deckend, die Zahl unter „Abdunklung“ bleibt der eingestellte Wert. Lässt
+  sich das Bild nicht setzen, kommt die kurze Meldung „Das Hintergrundbild ließ sich nicht setzen“, sonst keine (das
+  neue Bild ist zu sehen).
 - **Sicherung** (Schritt 13, wie in Nova): Am Ende der Einstellungsseite der Abschnitt „Sicherung“ mit „Sichern …“ und
   „Wiederherstellen …“; beide öffnen die Dateiauswahl des Systems (Vorschlag `atrium-JJJJ-MM-TT.json`). Vor dem
   Einspielen fragt der Dialog „Einrichtung wiederherstellen?“ mit kurzer Übersicht in Absätzen: „Sicherung vom

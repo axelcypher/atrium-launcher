@@ -1,6 +1,6 @@
 # 21 – Unschärfe ohne System-Blur, Kontrast der Einstellungen
 
-Status: offen
+Status: Review
 Abhängig von: 15 (Hintergrund des App-Menüs)
 Komplexität: komplex
 

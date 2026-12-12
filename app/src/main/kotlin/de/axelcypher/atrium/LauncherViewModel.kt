@@ -84,6 +84,7 @@ import de.axelcypher.atrium.settings.GestureStore
 import de.axelcypher.atrium.settings.HomeStore
 import de.axelcypher.atrium.settings.MenuBackdropStore
 import de.axelcypher.atrium.settings.MenuLayoutStore
+import de.axelcypher.atrium.wallpaper.OwnWallpaper
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
@@ -675,6 +676,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Sichern und Wiederherstellen als Datei (Schritt 13); Dialog und Meldungen für die Oberfläche. */
     val backups = Backups(application, viewModelScope, backupEntries)
+
+    /** In Atrium gewähltes Hintergrundbild und seine Kopie für die eigene Unschärfe (Schritt 21, nicht in der Sicherung). */
+    val wallpaper = OwnWallpaper(application, viewModelScope)
 
     init {
         viewModelScope.launch {

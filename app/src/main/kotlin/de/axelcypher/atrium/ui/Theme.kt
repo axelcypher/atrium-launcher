@@ -5,6 +5,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import de.axelcypher.atrium.core.BackdropWay
 import de.axelcypher.atrium.core.MenuBackdrop
 
 /** Schwarz-weiß über dem Hintergrundbild (docs/design.md). */
@@ -72,10 +74,24 @@ private val Scheme = darkColorScheme(
     onSurfaceVariant = AtriumColors.TextDim,
 )
 
-/** Farben von Atrium; [menuBackdrop] bestimmt die Abdunklung der Ebenen über der Startseite ([LocalMenuScrim]). */
+/**
+ * Farben von Atrium; [menuBackdrop] bestimmt Unschärfe und Abdunklung der Ebenen über der Startseite. Der Weg der
+ * Unschärfe (Schritt 21, [BackdropWay]) hängt davon ab, ob das Gerät gerade Unschärfe zwischen Fenstern zeigt
+ * ([rememberCrossWindowBlur], Wechsel meldet das System) und ob es Atriums Kopie des Hintergrundbilds gibt
+ * ([wallpaperCopy]); er bestimmt die Abdunklung ([LocalMenuScrim]) und steht mit der Kopie in [LocalMenuWallpaper].
+ */
 @Composable
-fun AtriumTheme(menuBackdrop: MenuBackdrop = MenuBackdrop.DEFAULT, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalMenuScrim provides menuBackdrop.scrimColor()) {
+fun AtriumTheme(
+    menuBackdrop: MenuBackdrop = MenuBackdrop.DEFAULT,
+    wallpaperCopy: ImageBitmap? = null,
+    content: @Composable () -> Unit,
+) {
+    val crossWindowBlur = rememberCrossWindowBlur()
+    val way = BackdropWay.of(menuBackdrop, crossWindowBlur, hasCopy = wallpaperCopy != null)
+    CompositionLocalProvider(
+        LocalMenuScrim provides menuBackdrop.scrimColor(way),
+        LocalMenuWallpaper provides MenuWallpaper(way, crossWindowBlur, wallpaperCopy),
+    ) {
         MaterialTheme(colorScheme = Scheme, content = content)
     }
 }

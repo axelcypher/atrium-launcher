@@ -209,6 +209,8 @@ interface LauncherActions {
     fun setLayout(layout: MenuLayout)
     /** Unschärfe und Abdunklung der Ebenen über der Startseite (Einstellungsseite). */
     fun setMenuBackdrop(backdrop: MenuBackdrop)
+    /** „Hintergrundbild wählen …“ (Einstellungsseite, Schritt 21): Photo Picker; Atrium setzt das Bild und verwischt es selbst. */
+    fun chooseWallpaper()
     /** Klappt im Akkordeon den Abschnitt [key] auf oder zu; [sections] wie gerade gezeigt. */
     fun toggleArea(key: String, sections: List<AreaSection<*>>)
     /** Öffnet die Einstellungsseite (Eintrag im Startmenü). */
@@ -402,6 +404,8 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     // App, für die gerade ein Bereich angelegt wird („Neuer Bereich …“ im Popup); der Dialog überlebt das Popup.
     var newAreaFor by remember { mutableStateOf<InstalledApp?>(null) }
     Box(Modifier.fillMaxSize()) {
+        // Ohne Unschärfe zwischen Fenstern verwischt Atrium seine Kopie des Hintergrundbilds selbst (Schritt 21).
+        OwnWallpaperBlur(menuBlur)
         HomeSurface(
             onOpenMenu = homeActions::openMenu,
             onHomeMenu = homeActions::openHomeMenu,

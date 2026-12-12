@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen, Lesen mit dem Speicher zusammenführen), `Handoff` (Übergabe einer Anfrage im Prozess), `HomeDrag`, `AppDrag`, `DropHover`, `PendingMove`, `PendingPlace`, `PendingClear` (Ziehen und Ablegen), `Folders`, `AppFolder`, `MenuItem` (Ordner), `FoldersJson` (Speicherform), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `folders.FolderStore`, `folders.FolderView` (offener Ordner und seine Dialoge), `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.Folders` (Ordner-Symbol, offener Ordner, Menü und Dialoge eines Ordners), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs oder eigenes Symbol einer App, nur ein Verweis), `AreasJson` (Speicherform), `AppOverrides` (eigene Namen und Symbole der Apps, gezeigte App-Liste), `AppOverridesJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `BackdropWay`, `WallpaperHint`, `WallpaperCopyFile`, `WallpaperCrop` mit `PixelRect` und `PixelSize`, `GaussBlur` (Unschärfe ohne System-Blur), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeItem`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeSlotsJson` (Speicherform), `ShortcutPins` (angeheftete Verknüpfungen, Lesen mit dem Speicher zusammenführen), `Handoff` (Übergabe einer Anfrage im Prozess), `HomeDrag`, `AppDrag`, `DropHover`, `PendingMove`, `PendingPlace`, `PendingClear` (Ziehen und Ablegen), `Folders`, `AppFolder`, `MenuItem` (Ordner), `FoldersJson` (Speicherform), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update), `Backup`, `BackupSection`, `BackupPart`, `BackupRead`, `BackupInfo`, `BackupError` (Sicherung als Datei), `StoredValues` (Werte eines Stores als Abschnitt der Sicherung) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps` (mit `apps.applyOverrides`), `apps.AppOverrideStore`, `apps.AppShortcuts` (Verknüpfungen), `apps.HomeTile` (Inhalt eines Platzes), `PinShortcutActivity` (Anfragen anderer Apps), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `wallpaper.OwnWallpaper` (in Atrium gewähltes Hintergrundbild und seine Kopie), `settings.GestureStore`, `settings.HomeStore`, `folders.FolderStore`, `folders.FolderView` (offener Ordner und seine Dialoge), `gestures.GestureService`, `gestures.GestureBridge` mit `gestures.GlobalActions`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs oder eigenes Symbol einer App, aufgelöst), `backup.Backups`, `backup.BackupEntry`, `backup.BackupFiles` (Sicherung), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.AppEditing` (Dialog „App umbenennen“), `ui.IconPicker` (Symbol-Auswahl), `ui.Gestures`, `ui.GestureHintDialog` (in `ui/GestureSection.kt`: Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.Folders` (Ordner-Symbol, offener Ordner, Menü und Dialoge eines Ordners), `ui.SlotDrag` (Ziehen) und `ui.Backdrop` und `ui.BackupPrompt` (in `ui/BackupSection.kt`: Abschnitt „Sicherung“ und Dialog)) |
 
 ## Startbildschirm
 
@@ -997,7 +997,8 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
   verweisen aus `home` auf ihre Ordner), eigene Namen und Symbole (`app_overrides`), Layout des App-Menüs
   (`menu_layout`), Hintergrund des App-Menüs (`menu_backdrop`), Kalender-Optionen (`calendar`), Gesten (`gestures`).
   Nicht dabei, weil gerätebezogen oder nur im Speicher: ob nach der Kalender-Berechtigung gefragt wurde, offene Bereiche
-  im Akkordeon, Zustand des Auto-Updates.
+  im Akkordeon, Zustand des Auto-Updates, das in Atrium gewählte Hintergrundbild und seine Kopie (Schritt 21: ein Bild,
+  kein Wert; es liegt beim System und in `noBackupFilesDir`, auf einem anderen Gerät wählt man es neu).
 - **Erweitern** (so seit Schritt 18 die Ordner, `FolderStore.BACKUP`): Der neue Store bekommt in seinem Companion ein `BACKUP: BackupSection<T>`
   mit festem Namen (Kleinbuchstaben, Ziffern, `_`; einmal vergeben, bleibt er) und seiner Speicherform (Text seines
   JSON-Codecs wie `AreasJson` oder seine Werte über `StoredValues`) und meldet sich an **einer** Stelle an: ein
@@ -1061,7 +1062,9 @@ nicht dazu (Entscheidung vom 11.12.2026). Oberfläche: Einstellungen, Abschnitt 
 Schritt 15: Unter den Ebenen über der Startseite (App-Menü, „Versteckte Apps“, Einstellungsseite, Auswahl-Liste „App
 wählen …“) liegen das Hintergrundbild und die Startseite verwischt und darüber eine Fläche, wie beim heruntergezogenen
 Benachrichtigungsfeld, das alles darunter verwischt. Das Startmenü (Blatt) und das Menü eines Platzes bleiben, wie sie
-sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben in docs/design.md.
+sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben in docs/design.md. Schritt 21: Wo das Gerät
+keine Unschärfe zwischen Fenstern zeigt (One UI), verwischt Atrium ein in Atrium gewähltes Hintergrundbild selbst; die
+Einstellungsseite liegt seitdem immer auf einer fast deckenden Fläche (unten ab „Weg der Unschärfe“).
 
 - **Werte** (`MenuBackdrop` in `core`, dort getestet): Unschärfe 0–64 dp in Schritten von 4 (0 = aus), Deckkraft der
   Fläche 0–90 % in Schritten von 5, Farbe `#383838` (`DIM_RGB`). Standard wie das heruntergezogene Benachrichtigungsfeld
@@ -1073,12 +1076,16 @@ sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben
   44 dp; der Standard 48 dp wäre dort 168 px, 64 dp 224 px), darüber verwischt „+“ nicht stärker. Gekappt wird der volle
   Wert, der Anteil beim Ein- und Ausblenden gilt vom gekappten: Die Unschärfe läuft so über die ganze Animation.
 - **Abdunklung:** `ui.Backdrop` stellt die Farbe als `LocalMenuScrim` bereit (gesetzt in `AtriumTheme` aus dem Wert des
-  ViewModels); die vier Ebenen zeichnen sie als ihren Hintergrund und blenden sie mit sich ein und aus.
+  ViewModels und dem Weg der Unschärfe, Schritt 21); App-Menü, „Versteckte Apps“ und „App wählen …“ zeichnen sie als
+  ihren Hintergrund und blenden sie mit sich ein und aus. Die Einstellungsseite zeichnet seit Schritt 21 stattdessen
+  `AtriumColors.Sheet` (95 % `#0C0C0C`), unabhängig von beiden Werten, damit sie auf hellen Bildern lesbar bleibt;
+  unter ihr verwischt es wie unter den anderen Ebenen.
 - **Radius** (`ui.Backdrop.rememberMenuBlur`, aufgerufen in `LauncherScreen`): solange eine der vier Ebenen offen ist,
   läuft er mit einer eigenen Feder von 0 zum vollen Wert und zurück; sie ist dieselbe wie bei `fadeIn`/`fadeOut` ohne
-  Angabe (Standard von Compose), so folgt die Unschärfe der Fläche. Geliefert wird eine Funktion, die Animation und
-  Einstellung erst beim Aufruf liest; Hintergrundbild und Startseite lesen sie beide, verwischen also gleich stark und
-  gleichzeitig. Eine Änderung in den Einstellungen gilt ohne Animation sofort, auch für den Hintergrund der offenen
+  Angabe (Standard von Compose), so folgt die Unschärfe der Fläche. Geliefert wird ein `MenuBlur` (seit Schritt 21; vorher
+  eine Funktion), dessen Werte Animation und Einstellung erst beim Zugriff lesen: `progress` (0 bis 1), `radiusPx` (Radius
+  jetzt) und `fullRadiusPx` (Radius offen). Hintergrundbild und Startseite lesen sie beide, verwischen also gleich stark
+  und gleichzeitig. Eine Änderung in den Einstellungen gilt ohne Animation sofort, auch für den Hintergrund der offenen
   Einstellungsseite.
 - **Hintergrundbild** (`ui.Backdrop.WindowBlur`): `Window.setBackgroundBlurRadius` am Fenster von Atrium. Gesetzt wird bei
   jeder Änderung in ganzen Pixeln (`snapshotFlow`), also in jedem Frame der Animation: Das ist billig, der Radius geht
@@ -1117,20 +1124,68 @@ sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben
   Problem durchscheinender Activities mit fester Ausrichtung (Android 8.0) betrifft es nicht.
 - **Unschärfe zwischen Fenstern nicht verfügbar** (`WindowManager.isCrossWindowBlurEnabled` false). Zwei Fälle:
   *ausgeschaltet* (Energiesparmodus, „Transparenz und Unschärfe reduzieren“, eine Entwickleroption, Multimedia-Tunneling
-  oder „minimal post processing“), dann meldet der Listener das Wiedereinschalten; oder *nicht unterstützt* (Gerät bzw.
-  GPU ohne Unschärfe zwischen Fenstern), dann bleibt der Wert dauerhaft false. In beiden Fällen setzt das System den
-  Radius des Fensters selbst auf 0: Das Hintergrundbild bleibt scharf, die Startseite wird weiter verwischt (siehe oben),
-  darüber liegt die Fläche mit der eingestellten Deckkraft. Sie wird bewusst nicht verstärkt (die Doku schlägt das vor),
-  weil die Vorgabe nur die Abdunklung vorsieht. Auf einem Gerät ohne Unterstützung ist der Hintergrund damit heller als
-  vor Schritt 15 (`#383838` statt Schwarz bei 55 %, Hintergrundbild scharf); dann hilft mehr Abdunklung (Prüfpunkt 0).
-  Die Einstellungsseite fragt den Zustand mit `rememberCrossWindowBlur` ab (`addCrossWindowBlurEnabledListener`,
-  angemeldet nur, solange die Zeilen gezeigt werden) und zeigt unter „Unschärfe“ den Hinweis „Für das Hintergrundbild am
-  Gerät gerade nicht verfügbar“. Er stimmt für beide Fälle und sagt, dass die Startseite weiter verwischt wird (Befund R3
-  aus dem Review; die Schritt-Datei nannte „Am Gerät gerade ausgeschaltet (Energiesparmodus oder Bedienungshilfen)“, was
-  ohne Unterstützung nicht stimmt).
+  oder „minimal post processing“), dann meldet der Listener das Wiedereinschalten; oder *nicht unterstützt* (der
+  Hersteller hat sie nicht freigeschaltet, `ro.surface_flinger.supports_background_blur`; so auf One UI, Recherche in
+  docs/plan.md, „Annahmen“), dann bleibt der Wert dauerhaft false. In beiden Fällen setzt das System den Radius des
+  Fensters selbst auf 0: Das Hintergrundbild des Systems bleibt scharf, die Startseite wird weiter verwischt (siehe oben).
+  Seit Schritt 21 übernimmt dann Atrium (nächste Punkte); bis 0.2.0 blieb das Bild scharf und die Fläche so deckend wie
+  eingestellt, was auf hellen Bildern nicht reichte. `rememberCrossWindowBlur` (`addCrossWindowBlurEnabledListener`)
+  fragt den Zustand ab, seit Schritt 21 in `AtriumTheme` für die ganze Oberfläche (vorher nur in den Einstellungen).
+- **Weg der Unschärfe** (Schritt 21, `BackdropWay` in `core`, dort getestet; gewählt in `AtriumTheme`, bereitgestellt
+  als `LocalMenuWallpaper` mit der Kopie): Unschärfe 0 heißt `OFF` (Bild scharf, Fläche wie eingestellt). Sonst
+  `SYSTEM`, solange das Gerät Unschärfe zwischen Fenstern zeigt: alles wie in Schritt 15, auch wenn es eine Kopie gibt.
+  Sonst `OWN`, wenn es eine gültige Kopie des Hintergrundbilds gibt: Atrium verwischt sie selbst. Sonst `SHARP`: Das
+  Bild bleibt scharf, die Fläche deckt mindestens 75 % (`MIN_DIM_PERCENT_SHARP`, Richtwert der Schritt-Datei; ist mehr
+  eingestellt, gilt das). Die Zahl in den Einstellungen bleibt der eingestellte Wert. Bis die Kopie nach dem
+  Prozessstart gelesen ist, gilt `SHARP`.
+- **Eigene Unschärfe** (`ui.Backdrop.OwnWallpaperBlur`, als Erstes im `Box` von `LauncherScreen`, unter der Startseite):
+  Nur auf dem Weg `OWN` zeichnet sie die verwischte Kopie über das echte Hintergrundbild, mit `MenuBlur.progress` als
+  Deckkraft: Sie blendet mit derselben Feder wie Ebene und Startseite ein und aus (Überblenden vom scharfen zum
+  verwischten Bild statt wachsendem Radius); geschlossen zeichnet sie nichts. Verwischt wird einmal auf
+  `Dispatchers.Default` (`produceState`), neu nur bei anderer Kopie, anderem vollen Radius (Einstellung) oder anderer
+  Größe; bis dahin bleibt die vorige. Gelesen werden `progress` und das Ergebnis nur beim Zeichnen: Die Animation
+  zeichnet nur neu, ohne Neuaufbau und Layout. Die Unschärfe rechnet `GaussBlur` (`core`, ohne Grafik-Hardware, dort
+  getestet): drei Box-Unschärfen je Richtung nähern einen Gauß an, Sigma aus dem Radius wie Android (0.57735 · r + 0.5,
+  wie `RenderEffect` der Startseite), am Rand gilt das Randpixel weiter (wie `TileMode.Clamp`); die Laufzeit hängt nicht
+  vom Radius ab. Weil die Kopie nur ein Viertel so breit ist wie der Bildschirm, wirkt ein Viertel des Sigmas auf ihr wie
+  der volle Radius auf dem Bildschirm (`WallpaperCrop.sigmaOnCopy`); gezeichnet wird sie auf die ganze Fläche gezogen
+  (bilinear), verwischt sieht man das nicht. Bei 1080 × 2340 Pixeln ist die Kopie 270 × 585 groß (unter 1 MB im
+  Speicher), die Rechnung dauert Millisekunden.
+- **Zuschnitt** (`WallpaperCrop` in `core`, dort getestet): Damit die Kopie genau dort liegt, wo das System das Bild
+  zeigt, setzt Atrium nur Bilder im Seitenverhältnis des Bildschirms: `plan` verkleinert das gewählte Bild so, dass es den
+  Bildschirm in seiner natürlichen Lage (`naturalSize`, aus `maximumWindowMetrics` und der Drehung) gerade füllt, und
+  schneidet die Mitte heraus; kleinere Bilder werden nur zugeschnitten (das Vergrößern übernimmt das System). Dann hat
+  das System nichts mehr zuzuschneiden, und jede Art, das Bild auf den Bildschirm zu ziehen, ergibt dasselbe. Atrium
+  zeichnet die Kopie mit `centerCrop` auf seine Fläche (das Fenster deckt den ganzen Bildschirm, Rand bis Rand); im
+  Hochformat ist das die ganze Kopie. Für das Querformat ist angenommen, dass das System die Mitte zeigt (Prüfpunkt 11).
+  Atrium setzt keine Verschiebung des Hintergrundbilds (`setWallpaperOffsets`), es gibt also keine Parallaxe.
+- **Hintergrundbild wählen** (`wallpaper.OwnWallpaper.choose`, Zeile „Hintergrundbild wählen …“ in den Einstellungen,
+  nur ohne Unschärfe zwischen Fenstern): Photo Picker des Systems (`PickVisualMedia`, nur Bilder), keine Berechtigung;
+  Atrium bekommt nur das eine Bild. Auf `Dispatchers.IO`: `ImageDecoder` dekodiert es gleich auf die Größe aus `plan`
+  und schneidet zu (dreht nach EXIF, Bitmap in Software), `WallpaperManager.setBitmap(…, FLAG_SYSTEM)` setzt es als
+  Hintergrund des Startbildschirms (`SET_WALLPAPER`; der Sperrbildschirm behält sein Bild) und liefert die Nummer des
+  neuen Hintergrundbilds. Dann wird es auf die Größe der Kopie verkleinert (`copySize`) und als WebP (Qualität 90) in
+  `noBackupFilesDir/wallpaper/copy-<Nummer>.webp` geschrieben: erst als `.tmp`, dann umbenannt, dann alles andere im
+  Ordner gelöscht. Scheitert Lesen oder Setzen, bleibt alles, wie es war, mit kurzer Meldung; scheitert nur das
+  Schreiben der Kopie, gilt sie bis zum nächsten Prozessstart im Speicher. Alles läuft nacheinander (ein `Mutex`).
+- **Gültigkeit der Kopie** (`WallpaperCopyFile` in `core`, dort getestet): Atrium kann das Bild des Systems nicht lesen,
+  also nicht vergleichen; es vergleicht die Nummer. Beim Start und in jedem `onStart` (`OwnWallpaper.refresh`) liest es
+  `WallpaperManager.getWallpaperId(FLAG_SYSTEM)` (ohne Berechtigung); meldet das System eine andere positive Nummer, hat
+  der Nutzer das Bild inzwischen anders gesetzt („Hintergrund ändern“ im Startmenü, Einstellungen des Systems, eine
+  andere App), und die Kopie wird gelöscht: Weg `SHARP` und wieder der Hinweis in den Einstellungen. Lässt sich die
+  Nummer nicht lesen oder meldet das System keine (0 oder negativ), bleibt die Kopie (ohne Nummer ist ein Wechsel nicht
+  zu erkennen; Annahme, Prüfpunkt 10). Dekodiert wird die Kopie nur einmal je Prozess.
+- **Hinweis in den Einstellungen** (`WallpaperHint` in `core`, dort getestet): Zeigt das Gerät Unschärfe zwischen
+  Fenstern, kein Hinweis und keine Zeile „Hintergrundbild wählen …“ (wie in Schritt 15). Sonst steht unter „Unschärfe“,
+  was gilt: mit Kopie, dass Atrium das gewählte Bild selbst verwischt; ohne, dass ein Bild in Atrium zu wählen ist und
+  Atrium bis dahin mindestens 75 % abdunkelt (mit Unschärfe 0 ohne diesen Teil). Texte in docs/design.md. Er stimmt
+  für beide Fälle („gerade nicht“), ersetzt den Hinweis aus Schritt 15 („Für das Hintergrundbild am Gerät gerade nicht
+  verfügbar“), der nicht sagte, was zu tun ist.
 - **Einstellungen:** im Abschnitt „App-Menü“ unter den Layouts „Unschärfe“ und „Abdunklung“ mit „−“ und „+“ (wie die
   Kalender-Zahlen, ein Knopf ändert um einen Schritt), dann „Standard“, das beide Werte zurücksetzt (schon beim Standard
-  ohne Wirkung und gedämpft). `LauncherViewModel.setMenuBackdrop` gilt sofort.
+  ohne Wirkung und gedämpft). `LauncherViewModel.setMenuBackdrop` gilt sofort. Ohne Unschärfe zwischen Fenstern stehen
+  unter „Unschärfe“ der Hinweis und die Zeile „Hintergrundbild wählen …“ (`LauncherActions.chooseWallpaper`, Photo
+  Picker aus `MainActivity`; Meldung bei Fehler über `OwnWallpaper.notices`).
 - **Speicher** (`settings.MenuBackdropStore`, Speicherform in `MenuBackdropCodec`, ohne Gerät getestet): SharedPreferences
   `settings` wie die anderen Einstellungen; `menu_blur_dp` und `menu_dim_percent` als Zahl. Fehlt ein Wert oder ist er
   unlesbar (anderer Typ), gilt für ihn der Standard; Zahlen außerhalb der Grenzen oder zwischen den Schritten zieht
@@ -1140,7 +1195,7 @@ sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben
 - **Bedienungshilfen:** Die Zahlen lesen Name, Wert und Einheit vor („Unschärfe: 48 dp“, „Abdunklung: 55 %“), die
   Knöpfe heißen „Unschärfe weniger“, „Unschärfe mehr“, „Abdunklung weniger“ und „Abdunklung mehr“. „Standard“ ist ein
   Knopf mit der Aktion „Unschärfe und Abdunklung zurücksetzen“, beim Standard deaktiviert. Der Hinweis ist Text ohne
-  Bedienung.
+  Bedienung, „Hintergrundbild wählen …“ ein Knopf.
 - **Nur am Gerät prüfbar** (kein Gerät im Schritt): (0) Ohne Energiesparmodus und ohne „Transparenz und Unschärfe
   reduzieren“ steht in den Einstellungen kein Hinweis unter „Unschärfe“, das Gerät unterstützt also Unschärfe zwischen
   Fenstern (`isCrossWindowBlurEnabled` true); steht er dort trotzdem, ist sie nicht unterstützt, und nur Startseite und
@@ -1159,6 +1214,20 @@ sind (Abdunklung `AtriumColors.DialogScrim`, keine Unschärfe). Maße und Farben
   App-Menü, ausdrücklich auch mit dem Höchstwert 64 dp (bei hoher Dichte gekappt auf 150 px), z. B. mit
   „Profil-GPU-Rendering“ in den Entwickleroptionen. Schlägt (4), (5) oder (6) fehl, ist der Rückweg „Blur behind“ ohne
   `windowIsTranslucent` mit wenigen Stufen; ruckelt (7) wegen der Startseite, wird sie stattdessen ausgeblendet.
+  Schritt 21, am Gerät ohne Unschärfe zwischen Fenstern (One UI): (8) Vor dem Wählen steht unter „Unschärfe“ der
+  Hinweis mit „mindestens 75 %“ und „Hintergrundbild wählen …“; hinter dem App-Menü ist das Bild scharf, aber deutlich
+  dunkler als in 0.2.0. Die Einstellungsseite ist auf einem hellen Bild gut lesbar. (9) „Hintergrundbild wählen …“
+  öffnet den Photo Picker ohne Frage nach einer Berechtigung; nach der Wahl ist das Bild sofort der Hintergrund des
+  Startbildschirms (mittig zugeschnitten, ohne Ränder), der Sperrbildschirm unverändert, und der Hinweis sagt, dass
+  Atrium es selbst verwischt. Hinter App-Menü, „Versteckte Apps“ und „App wählen …“ ist es verwischt; beim Öffnen und
+  Schließen springt es nicht (kein Versatz, keine andere Größe zwischen scharfem und verwischtem Bild, auch nicht am
+  Rand oder unter Status- und Navigationsleiste); Animation flüssig wie (7). „+“ bei „Unschärfe“ verwischt sichtbar
+  stärker. (10) Nach Neustart des Handys ist die Unschärfe noch da; nach „Hintergrund ändern“ im Startmenü (oder in den
+  Einstellungen des Systems) auf ein anderes Bild ist sie weg und der Hinweis wieder da (getrennt prüfen: nur den
+  Sperrbildschirm ändern lässt sie). Bleibt sie trotz anderem Bild, meldet One UI keine Nummer des Hintergrundbilds;
+  dann reicht ein Neuwählen in Atrium. (11) Im Querformat (falls der Startbildschirm dreht) liegt das verwischte Bild
+  wie das scharfe. (12) Fällt das Wählen aus (etwa ein defektes Bild), kommt „Das Hintergrundbild ließ sich nicht
+  setzen“, und alles bleibt, wie es war.
 
 ## Symbole
 
@@ -1311,6 +1380,12 @@ Ordner; der Name eines Ordners ist kein Treffer (Abschnitt „Ordner“).
 - `REQUEST_DELETE_PACKAGES` (Schritt 16): nur für „Deinstallieren“ im Popup einer App; ohne sie zeigt Android Apps ab
   targetSdk 28 den Dialog zu `ACTION_DELETE` nicht. Normale Berechtigung ohne Nachfrage; entfernt wird nur, was der
   Nutzer im Dialog des Systems bestätigt.
+- `SET_WALLPAPER` (Schritt 21): nur für „Hintergrundbild wählen …“ (Abschnitt „Hintergrund des App-Menüs“): Atrium
+  setzt das im Photo Picker gewählte Bild als Hintergrund des Startbildschirms, nur auf Tippen des Nutzers. Normale
+  Berechtigung ohne Nachfrage. Das Bild selbst kommt aus dem Photo Picker des Systems ohne Berechtigung (Atrium bekommt
+  nur das eine Bild); das Hintergrundbild des Systems liest Atrium nicht (dafür bräuchte es seit Android 14
+  `READ_WALLPAPER_INTERNAL`, nur für System-Apps, oder „Zugriff auf alle Dateien“; Begründung in docs/plan.md,
+  „Annahmen“).
 - Sicherung (Schritt 13): keine `uses-permission`. Die Datei wählt der Nutzer in der Dateiauswahl des Systems
   (`ACTION_CREATE_DOCUMENT`, `ACTION_OPEN_DOCUMENT`); Atrium bekommt nur Zugriff auf diese eine Datei, solange es sie
   liest oder schreibt (Abschnitt „Sicherung“).

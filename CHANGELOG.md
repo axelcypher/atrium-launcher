@@ -18,6 +18,14 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   ein Ordner in seinem Bereich alphabetisch zwischen den Apps; die Suche findet die Apps darin wie alle anderen, Punkte
   zeigt der Ordner, wenn eine seiner Apps welche hat. Ordner sind Teil der Sicherung; bisherige Einrichtungen bleiben
   unverändert.
+- Unschärfe ohne System-Blur (Schritt 21): Wo das Gerät das Hintergrundbild nicht selbst verwischt (etwa One UI, oder
+  im Energiesparmodus), zeigen die Einstellungen unter „Unschärfe“ jetzt, was zu tun ist, und „Hintergrundbild wählen …“.
+  Das dort gewählte Bild (Photo Picker, ohne Berechtigung) setzt Atrium als Hintergrund des Startbildschirms (neue
+  normale Berechtigung `SET_WALLPAPER`) und verwischt eine kleine Kopie davon selbst: Hinter App-Menü, „Versteckte
+  Apps“, Einstellungen und „App wählen …“ liegt es dann verwischt wie mit System-Blur. Bis ein Bild gewählt ist, dunkelt
+  Atrium mindestens 75 % ab. Wird das Hintergrundbild später anders gesetzt, gilt die Kopie nicht mehr. Die
+  Einstellungsseite hat jetzt immer einen fast deckenden dunklen Hintergrund und ist auch auf hellen Bildern gut
+  lesbar. Das gewählte Bild gehört nicht zur Sicherung.
 - Verknüpfungen auf der Startseite (Schritt 17, wie in Nova): „Zum Startbildschirm hinzufügen“ in einer anderen App
   (etwa Chrome, Kontakte, Maps) lässt einen Platz wählen, der Hinweis zeigt Symbol und Name der Verknüpfung; Tippen auf
   einen Platz legt sie ab, Zurück lehnt ab. Auch Verknüpfungen aus dem Popup einer App lassen sich nach langem Drücken

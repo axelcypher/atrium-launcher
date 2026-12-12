@@ -72,9 +72,39 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
   (Richtwert der Android-Doku). Wie das Benachrichtigungsfeld alles darunter verwischt, wird auch Atriums Startseite
   unter dem Menü mitverwischt (gleicher Radius, gleiche Animation; Review von Schritt 15, Befund R1), nicht
   ausgeblendet. Ohne Unschärfe zwischen Fenstern am Gerät (Energiesparmodus, Bedienungshilfen, nicht unterstützt)
-  bleibt das Hintergrundbild scharf; Startseite verwischt und Fläche so deckend wie eingestellt. Was die Vorgabe sonst
+  bleibt das Hintergrundbild scharf; Startseite verwischt und Fläche so deckend wie eingestellt (seit Schritt 21 siehe
+  die nächste Annahme). Was die Vorgabe sonst
   offenlässt, steht in [design.md](design.md) („Hintergrund des App-Menüs“); dafür ist das Fenster durchscheinend
   ([architecture.md](architecture.md), „Hintergrund des App-Menüs“, mit Prüfpunkten am Gerät).
+- Unschärfe ohne System-Blur (Schritt 21, Rückmeldung und Recherche vom 12.12.2026): Unschärfe zwischen Fenstern
+  (`setBackgroundBlurRadius`, „Blur behind“) muss der Hersteller für sein Gerät freischalten
+  (`ro.surface_flinger.supports_background_blur`, Android-Doku „Window blurs“,
+  https://source.android.com/docs/core/display/window-blurs;
+  erst ab Android 17 QPR2 entfällt die Eigenschaft, weil SurfaceFlinger dann überall verwischt). Nach der Recherche
+  schaltet One UI sie für Apps nicht frei, auch auf Spitzengeräten nicht (Frage „Why does OneUI not support
+  CrossWindowBlur?“ im Samsung-Entwicklerforum, ohne Antwort von Samsung; dort nur: Sie sei teuer und ausgewählten
+  Geräten vorbehalten); One UIs eigene Unschärfe (Benachrichtigungsfeld) ist ein eigener Weg, den Apps nicht nutzen
+  können. Dazu passt die Rückmeldung (Hinweis am Gerät); ob `isCrossWindowBlurEnabled` dort dauerhaft false ist und
+  nicht nur im Energiesparmodus oder mit „Transparenz und Unschärfe reduzieren“, zeigt Prüfpunkt 0 in
+  [architecture.md](architecture.md). Das Hintergrundbild des Systems lesen kann Atrium nicht:
+  `WallpaperManager.getDrawable`, `peekDrawable`, `getFastDrawable` und `getWallpaperFile` geben seit Android 14 (AOSP
+  „Update read wallpaper methods (U and above)“) Apps ohne `READ_WALLPAPER_INTERNAL` nur das Standardbild; die
+  Berechtigung ist `signature|privileged`, also nur für System-Apps (Google: „Won't Fix (Intended Behavior)“). Einziger
+  bekannter Ausweg ist „Zugriff auf alle Dateien“ (`MANAGE_EXTERNAL_STORAGE`, Sonder-Berechtigung; Export-Apps für
+  Hintergrundbilder brauchen ab Android 14 zusätzlich `READ_MEDIA_IMAGES`): Sie gibt den ganzen Speicher frei, ist für
+  diesen Zweck nicht vorgesehen, und die Schritt-Datei lässt sie nur zu, wenn es keinen anderen Weg gibt. Gewählt ist
+  deshalb der Weg ohne Berechtigung zum Lesen: Der Nutzer wählt das Bild in Atrium („Hintergrundbild wählen …“ in den
+  Einstellungen, Photo Picker ohne Berechtigung), Atrium schneidet es auf den Bildschirm zu, setzt es mit
+  `SET_WALLPAPER` (normal, ohne Nachfrage) als Hintergrund des Startbildschirms und behält eine verkleinerte Kopie in
+  `noBackupFilesDir`, die es selbst verwischt ([architecture.md](architecture.md), „Hintergrund des App-Menüs“). Nur der
+  Startbildschirm (`FLAG_SYSTEM`): Den Sperrbildschirm ersetzt Atrium nicht („Nicht geplant“), er behält sein Bild.
+  „Hintergrund ändern“ im Startmenü bleibt die Auswahl des Systems (auch für Live-Hintergründe); ein dort oder in den
+  Einstellungen des Systems gesetztes Bild kann Atrium nicht verwischen, die Kopie gilt dann nicht mehr, und die
+  Einstellungen sagen wieder, was zu tun ist. Mit Unschärfe zwischen Fenstern bleibt alles wie in Schritt 15; ist sie
+  nur gerade aus (Energiesparmodus) und eine Kopie da, verwischt Atrium die Kopie. Ohne Kopie dunkelt Atrium mindestens
+  75 % ab (Richtwert der Schritt-Datei), mit Unschärfe 0 nicht (dann will der Nutzer das Bild scharf). Die
+  Einstellungsseite hat immer die Fläche `AtriumColors.Sheet` (95 %), unabhängig von Unschärfe und Abdunklung; diese
+  wirken weiter auf App-Menü, „Versteckte Apps“ und „App wählen …“. Das gewählte Bild gehört nicht in die Sicherung.
 - Was der Entwurf für Punkt und Musik-Karte offenlässt, steht in [design.md](design.md) („Punkte und Musik-Karte“):
   Rand des Punkts außen um die weiße Fläche, Innenabstände der Karte, „(Ohne Titel)“ bei fehlendem Titel; die App der
   Karte heißt wie in den Einstellungen des Systems (Name aus dem Paket).
@@ -152,7 +182,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 18 | [Ordner](steps/18-ordner.md) | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 13, 14, 16, 17 | Review |
 | 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | bestanden (8.9) |
 | 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | bestanden (9.0) |
-| 21 | [Unschärfe ohne System-Blur, Kontrast der Einstellungen](steps/21-unschaerfe-ohne-system.md) | Rückmeldung vom 12.12.2026: Atrium verwischt das Hintergrundbild selbst, wo das System es nicht erlaubt; Einstellungsseite fast deckend | 15 | in Arbeit |
+| 21 | [Unschärfe ohne System-Blur, Kontrast der Einstellungen](steps/21-unschaerfe-ohne-system.md) | Rückmeldung vom 12.12.2026: Atrium verwischt das Hintergrundbild selbst, wo das System es nicht erlaubt; Einstellungsseite fast deckend | 15 | Review |
 | 22 | [Lucide-Symbole](steps/22-lucide-symbole.md) | Wunsch vom 12.12.2026: rund 1.500 allgemeine Strich-Symbole (ISC) fest in Atrium, als Reiter der Symbol-Auswahl für Bereiche und Apps | 14, 20 | in Arbeit |
 | 23 | [Termin mit URL öffnet die URL](steps/23-termin-url.md) | Wunsch vom 12.12.2026: Tippen auf einen Termin öffnet sein URL-Feld (ICSx5), sonst den Termin; nie Links aus der Beschreibung | 06, 08 | Review |
 

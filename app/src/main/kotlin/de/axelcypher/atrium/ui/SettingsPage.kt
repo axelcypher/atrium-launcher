@@ -44,10 +44,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.axelcypher.atrium.R
 import de.axelcypher.atrium.core.AgendaOptions
+import de.axelcypher.atrium.core.BackdropWay
 import de.axelcypher.atrium.core.CalendarChoice
 import de.axelcypher.atrium.core.DeviceCalendar
 import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.core.WallpaperHint
 import de.axelcypher.atrium.settings.CalendarSettings
 
 /**
@@ -81,7 +83,9 @@ fun SettingsPage(
     Column(
         modifier
             .fillMaxSize()
-            .background(LocalMenuScrim.current)
+            // Fast deckend, unabhängig von Unschärfe und Abdunklung des App-Menüs (Schritt 21): Auch auf hellen
+            // Hintergrundbildern bleibt die Seite lesbar.
+            .background(AtriumColors.Sheet)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         Text(
@@ -106,7 +110,7 @@ fun SettingsPage(
                     }
                 }
             }
-            item(key = "backdrop") { BackdropRows(menuBackdrop, actions::setMenuBackdrop) }
+            item(key = "backdrop") { BackdropRows(menuBackdrop, actions::setMenuBackdrop, actions::chooseWallpaper) }
             areaSettings(areaSettings, areaEditor, actions, list)
             gestureSection(gestures, actions)
             item(key = "calendar") { SectionHeading(stringResource(R.string.settings_calendar)) }
@@ -269,13 +273,14 @@ private fun NoteRow(text: String) {
 /**
  * Hintergrund der Ebenen über der Startseite (Schritt 15, unter den Layouts): „Unschärfe“ (dp) und „Abdunklung“ (%) mit
  * „−“ und „+“ in den Schritten von [MenuBackdrop], darunter „Standard“ für beide Werte (ohne Wirkung gedämpft). Zeigt
- * das Gerät gerade keine Unschärfe zwischen Fenstern (ausgeschaltet oder nicht unterstützt), steht unter „Unschärfe“
- * ein Hinweis: Der Wert verwischt dann nur die Startseite, das Hintergrundbild erst wieder, sobald das Gerät
- * Unschärfe zeigt. Jede Änderung gilt sofort, auch für den Hintergrund dieser Seite.
+ * das Gerät gerade keine Unschärfe zwischen Fenstern (ausgeschaltet oder nicht unterstützt, [LocalMenuWallpaper]), steht
+ * unter „Unschärfe“ ein Hinweis ([WallpaperHint], Schritt 21) und „Hintergrundbild wählen …“ ([onChooseWallpaper]):
+ * Atrium verwischt dann das hier gewählte Bild selbst. Jede Änderung gilt sofort.
  */
 @Composable
-private fun BackdropRows(backdrop: MenuBackdrop, onChange: (MenuBackdrop) -> Unit) {
-    val blurShown = rememberCrossWindowBlur()
+private fun BackdropRows(backdrop: MenuBackdrop, onChange: (MenuBackdrop) -> Unit, onChooseWallpaper: () -> Unit) {
+    val wallpaper = LocalMenuWallpaper.current
+    val hint = WallpaperHint.of(backdrop, wallpaper.crossWindowBlur, hasCopy = wallpaper.copy != null)
     Column {
         NumberRow(
             label = stringResource(R.string.settings_blur),
@@ -285,13 +290,19 @@ private fun BackdropRows(backdrop: MenuBackdrop, onChange: (MenuBackdrop) -> Uni
             more = stringResource(R.string.settings_blur_more),
             spokenText = stringResource(R.string.settings_blur_value, backdrop.blurDp),
         ) { onChange(backdrop.copy(blurDp = it)) }
-        if (!blurShown) {
+        if (hint != WallpaperHint.NONE) {
             Text(
-                stringResource(R.string.settings_blur_off),
+                when (hint) {
+                    WallpaperHint.OWN -> stringResource(R.string.settings_blur_own)
+                    WallpaperHint.CHOOSE_DIMMED ->
+                        stringResource(R.string.settings_blur_choose_dimmed, BackdropWay.MIN_DIM_PERCENT_SHARP)
+                    else -> stringResource(R.string.settings_blur_choose)
+                },
                 color = AtriumColors.TextDim,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
             )
+            ActionRow(stringResource(R.string.settings_wallpaper_choose), onChooseWallpaper)
         }
         NumberRow(
             label = stringResource(R.string.settings_dim),

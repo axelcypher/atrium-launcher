@@ -35,6 +35,13 @@
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
 
     <!--
+      „Hintergrundbild wählen …“ (Schritt 21): Wo das Gerät das Hintergrundbild nicht selbst verwischt, setzt Atrium das im
+      Photo Picker gewählte Bild als Hintergrund des Startbildschirms und verwischt seine Kopie selbst. Normale
+      Berechtigung ohne Nachfrage; Atrium setzt nur auf Tippen des Nutzers, liest das Bild des Systems nicht.
+    -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
+    <!--
       Paket-Sichtbarkeit (ab Android 11): Ein Launcher muss alle startbaren Apps sehen, dazu die
       Icon-Packs im Format von ADW/Nova (dieselben Aktionen wie IconPacks.PACK_ACTIONS).
     -->
