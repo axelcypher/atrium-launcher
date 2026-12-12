@@ -5,6 +5,8 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+## [0.4.0]
+
 - Design „Latinum Glas“ (Schritt 24): Atrium hat jetzt dieselben kompakten Größen wie alle Latinum-Apps, Weiß ist der
   einzige Akzent, Rot steht nur noch für Löschen, Deinstallieren und Fehler. Die Startseite ist kleiner (Dock-Symbole
   40, Schnellzugriffe 26, Uhrzeit und Kalender kompakter). Die Menüs zeigen vor jedem Eintrag ein Liniensymbol, alle
