@@ -53,15 +53,20 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   rechts, dann Reihe 2), je ein `AppKey` oder leer, unveränderlich. Plätze außerhalb des Bereichs werfen nicht und
   ändern nichts. `resolve` löst gegen die App-Liste auf (`HomeApps`): Fehlt die App eines Platzes (deinstalliert,
   Profil entfernt), sieht er leer aus, bleibt aber belegt; kommt sie zurück, steht sie wieder da. Dieselbe App darf auf
-  mehreren Plätzen liegen; eine später versteckte App bleibt auf ihrem Platz.
-- **Speicher** (`settings.HomeStore`): SharedPreferences `home`, je Platz die Textform des `AppKey` unter `shortcut_0`
-  … `shortcut_2` und `dock_0` … `dock_9`, ein leerer Platz ohne Eintrag. Unlesbare oder fremde Werte gelten als leer.
-  Gelesen wird beim Start im Hintergrund, geschrieben je geändertem Platz auf dem Main-Thread mit `apply` (wie
-  `MenuLayoutStore`). Bis gelesen ist, ändert das ViewModel keinen Platz; bis Plätze und App-Liste zum ersten Mal
-  geladen sind (`home` ist `null`), zeigt die Startseite keine Plätze, damit nach einem Kaltstart nicht kurz das „+“
-  leerer Plätze erscheint. Von der System-Sicherung ausgenommen (`data_extraction_rules.xml`).
+  mehreren Plätzen liegen; eine später versteckte App bleibt auf ihrem Platz. `move(from, to)` (Schritt 12) verschiebt
+  die App von `from` nach `to`, ist `to` belegt, tauschen beide (auch mit einer App, die gerade fehlt); ein leerer
+  `from`, `from == to` und Plätze außerhalb des Bereichs ändern nichts. `HomeSlot.previous`/`next` sind die Nachbarn in
+  der Reihenfolge von `ALL` (Schnellzugriffe 1–3, dann Dock 1–10).
+- **Speicher** (`settings.HomeStore`): SharedPreferences `home`, je Platz die Textform des `AppKey` unter `shortcut_0` …
+  `shortcut_2` und `dock_0` … `dock_9`, ein leerer Platz ohne Eintrag. Unlesbare oder fremde Werte gelten als leer.
+  Gelesen wird beim Start im Hintergrund, geschrieben auf dem Main-Thread mit `apply` (wie `MenuLayoutStore`): je
+  geändertem Platz, beim Verschieben beide Plätze in einem `apply`. Bis gelesen ist, ändert das ViewModel keinen Platz;
+  bis Plätze und App-Liste zum ersten Mal geladen sind (`home` ist `null`), zeigt die Startseite keine Plätze, damit
+  nach einem Kaltstart nicht kurz das „+“ leerer Plätze erscheint. Von der System-Sicherung ausgenommen
+  (`data_extraction_rules.xml`).
 - **Bedienung:** Tippen auf einen belegten Platz startet die App (mit den Grenzen des Knopfs für die Animation), auf
-  einen leeren tut es nichts. Langes Drücken öffnet das Menü am Platz (`slotMenu`): „App wählen …“, bei belegtem Platz
+  einen leeren tut es nichts. Langes Drücken öffnet das Menü am Platz (`slotMenu`), auf einem leeren Platz sofort, auf
+  einem belegten beim Loslassen, wenn nicht gezogen wurde (Punkt „Ziehen“): „App wählen …“, bei belegtem Platz
   „App-Info“ (nur, wenn es die App gibt) und „Leeren“ (auch, wenn die App fehlt). „App wählen …“ öffnet die
   Auswahl-Liste `ui.AppPicker` (`pickerSlot`): Suchfeld mit eigenem Suchtext (`pickerQuery`, Compose-Zustand wie die
   Suche des App-Menüs), darunter `MenuContent.results` (ohne versteckte Apps, ohne Suche alphabetisch), im
@@ -69,17 +74,42 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   (frisch gerechnet wie `bestMatch`). Zurück, Home-Taste (`goHome`) und Ziehen am Listenanfang schließen Menü und
   Liste ohne Änderung. Jedes Öffnen der Liste beginnt ohne Suchtext, auch während die vorige noch ausblendet.
 - **Gesten:** `HomeSurface` erkennt Wischen nach oben überall, auch über Dock und Schnellzugriffen (die Plätze
-  verbrauchen das Ziehen nicht), und langes Drücken außerhalb der Plätze (Startmenü). Ein Platz nimmt sein langes
-  Drücken selbst; zusätzlich öffnet `openHomeMenu` nichts, solange das Menü eines Platzes offen ist. Der Griff aus
-  Schritt 01 entfällt (Entwurf A hat keinen). Die Aktion „Apps öffnen“ für Bedienungshilfen gibt `HomeSurface` an
-  Datum und Uhrzeit und an jeden Platz weiter: Die Fläche selbst hat keinen Text, Bedienungshilfen erreichten sie nicht.
-  Ein leerer Platz bietet Bedienungshilfen nur das lange Drücken an („App wählen …“), kein wirkungsloses Tippen.
+  verbrauchen das Ziehen nicht, solange kein Symbol angehoben ist), und langes Drücken außerhalb der Plätze (Startmenü).
+  Ein Platz nimmt sein langes Drücken selbst; zusätzlich öffnet `openHomeMenu` nichts, solange das Menü eines Platzes
+  offen ist. Der Griff aus Schritt 01 entfällt (Entwurf A hat keinen). Die Aktion „Apps öffnen“ für Bedienungshilfen
+  gibt `HomeSurface` an Datum und Uhrzeit und an jeden Platz weiter: Die Fläche selbst hat keinen Text, Bedienungshilfen
+  erreichten sie nicht. Ein leerer Platz bietet Bedienungshilfen nur das lange Drücken an („App wählen …“), kein
+  wirkungsloses Tippen.
+- **Ziehen** (Schritt 12; Entscheidung in `core.HomeDrag`, dort getestet; Oberfläche `ui/SlotDrag.kt`): Ein belegter
+  Platz, dessen App es gibt, hat `clickable` für das Tippen und dahinter `slotDrag` (bekommt die Berührung also vor dem
+  `clickable`). `slotDrag` wartet die Zeit für langes Drücken ab, ohne etwas zu verbrauchen: Loslassen bleibt ein
+  Tippen, Wischen nach oben bleibt bei `HomeSurface` (die dann verbraucht, das lange Drücken entfällt). Danach hebt es
+  das Symbol an (Haptik `LongPress`) und verbraucht jede Bewegung und das Loslassen: Das `clickable` startet die App
+  nicht, `HomeSurface` öffnet weder App-Menü noch Startmenü. Bleibt der Finger unter der Touch-Schwelle
+  (`ViewConfiguration.touchSlop`, gemessen ab der Stelle des langen Drückens), öffnet Loslassen das Menü; darüber wird
+  gezogen, bis zum Loslassen, auch wenn der Finger zurückkehrt. Loslassen über einem anderen Platz ruft
+  `LauncherViewModel.moveSlot` (`HomeSlots.move`), über dem eigenen Platz oder außerhalb aller Knöpfe nichts; ein vom
+  System abgebrochenes Ziehen (Loslassen kommt verbraucht an) ändert nichts. Ziele sind die Knöpfe aller 13 Plätze
+  (`SlotDragState`: Lage je Platz in der Wurzel, aus `onGloballyPositioned`). Das angehobene Symbol zeichnet
+  `HomeScreen` über allem (`LiftedIcon`, gleich groß, folgt dem Finger um dessen Versatz; die Lage liest erst das
+  Setzen), der eigene Platz bleibt so lange leer, der Platz unter dem Finger ist hervorgehoben (auch der eigene).
+  `SlotDragState` lebt in `LauncherScreen`: Solange gezogen wird, öffnen Wischen und langes Drücken der Fläche nichts,
+  auch nicht mit einem zweiten Finger; ein zweites langes Drücken auf einen Platz bewirkt dann nichts (auch kein
+  Tippen). Bedienungshilfen bekommen an einem belegten Platz „Nach vorn verschieben“ und „Nach hinten verschieben“
+  (Tausch mit `HomeSlot.previous` bzw. `next`, am ersten bzw. letzten Platz fehlt die Aktion).
+- **Uhr öffnen** (Schritt 12): Tippen auf die Uhrzeit ruft `LauncherActions.openClock`; `MainActivity` startet
+  `AlarmClock.ACTION_SHOW_ALARMS` in eigener Aufgabe (`FLAG_ACTIVITY_NEW_TASK`, wie beim Termin), ohne App dafür (oder
+  bei Ablehnung) kommt „Die Uhr lässt sich gerade nicht öffnen“. Dafür hat Atrium `SET_ALARM` (Abschnitt
+  „Berechtigungen“); ein `<queries>`-Eintrag ist nicht nötig, `startActivity` braucht keine Paket-Sichtbarkeit. Die
+  Uhrzeit nimmt mit `combinedClickable` (ohne Kräuseln) auch ihr langes Drücken selbst und öffnet das Startmenü, Wischen
+  nach oben geht an `HomeSurface`. Für Bedienungshilfen bleibt sie stumm; das Datum trägt die Aktion „Uhr öffnen“.
 - **Ebenen darüber:** App-Menü, versteckte Apps und Auswahl-Liste nehmen auf ihrer ganzen Fläche jede Berührung an
   (`blockTouchesBelow` in `LauncherScreen`, ohne etwas zu verbrauchen); sonst reichten Teile ohne eigene Bedienung
   (Titel, Ränder, „Keine App gefunden“) ein Tippen an die Plätze darunter weiter. Das Startmenü hat dafür seine
   Abdunklung. Solange eine Ebene offen ist, ist die Startseite für Bedienungshilfen ausgeblendet (`covered`).
-- **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 40 dp, kleiner gezeichnet), ohne Kachel, mit
-  Schatten; Apps eines pausierten Profils 40 % deckend, ohne zeichenbares Symbol das `Monogram`.
+- **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 48 dp, kleiner gezeichnet), ohne Kachel, mit
+  Schatten; im Dock 44 dp (Schritt 12), in den Schnellzugriffen 32 dp; Apps eines pausierten Profils 40 % deckend, ohne
+  zeichenbares Symbol das `Monogram`.
 
 ## Kalender
 
@@ -128,9 +158,10 @@ Geräts. Atrium liest nur (`READ_CALENDAR`) und speichert, loggt und verschickt 
   Gerätesprache, im Deutschen „Mo.“), Datum `dd/MM` bzw. Uhrzeit `HH:mm` und Titel; ganztägige mit ihrem Anfangsdatum.
 - **Lage** (`homeLayout` in `ui/HomeScreen.kt`, Rechnung in `core.AgendaPlacement`, dort getestet): Schnellzugriffe,
   Datum, Uhrzeit, die Zeilen der Listen und das Dock liegen in einem gemeinsamen `Layout`. Jede Zeile ist ein eigener
-  Knoten. Die Listen beginnen 456 dp unter der Statusleiste wie im Entwurf; reicht der Platz bis zum Dock nicht (kleines
-  Gerät, große Schrift), rücken sie nach oben bis 16 dp über das Dock, aber nie höher als 16 dp unter Schnellzugriffe
-  und Datum. Was dann noch nicht passt, entfällt (wird weder gemessen noch gesetzt). Zeilen neben der Uhrzeit (lange
+  Knoten. Die Listen sitzen unten: Die letzte Zeile endet 16 dp über dem Dock (Schritt 12; bis dahin begannen sie 456 dp
+  unter der Statusleiste wie im Entwurf, das lag auf dem Handy zu hoch). Reicht der Platz nicht (kleines Gerät, große
+  Schrift), beginnen sie 16 dp unter Schnellzugriffen und Datum, nie höher. Was dann nicht passt, entfällt (wird weder
+  gemessen noch gesetzt), von unten her. „Kalender freigeben“ sitzt ebenso unten. Zeilen neben der Uhrzeit (lange
   Uhrzeiten wie よんじゅうきゅうふん reichen weit nach unten) enden 8 dp vor deren Spalten, statt darunter zu laufen.
   Datum und Uhrzeit sind zwei Knoten: Das Datum liest Datum und Uhrzeit vor, die Uhrzeit schweigt. Die Spalten
   Wochentag und Datum/Uhrzeit sind als Vielfaches der Schriftgröße breit und wachsen mit der Schrift des Systems.
@@ -420,11 +451,13 @@ Profil-Abzeichen.
   dem Einschalten des Bildschirms nach vorn) und bei jeder Meldung der Uhr (Minute, Uhrzeit, Zeitzone, Datum;
   Abschnitt „Startseite“). So wechselt er auch, wenn die Startseite über Mitternacht sichtbar bleibt. Tag und Uhrzeit
   kommen aus demselben Lesen; die Oberfläche lädt nur, wenn sich der Tag geändert hat.
-- **Zwischenspeicher:** `LruCache` im Speicher (höchstens ein Achtel des Heaps), Schlüssel aus `AppKey`,
-  Pixelgröße und, nur bei Kalendersymbolen, dem Tag. Bei jedem Laden der App-Liste
-  (`LauncherViewModel.reload`: Start, Apps oder Profile geändert, auch ein Update des Packs selbst,
-  Sprachwechsel) wird das Pack parallel zur Liste neu gelesen und der Speicher geleert. Ein Ladestand
-  (`generation`) sorgt dafür, dass vorher begonnene Ladevorgänge nicht im neuen Speicher landen.
+- **Zwischenspeicher:** `LruCache` im Speicher (höchstens ein Achtel des Heaps), Schlüssel aus `AppKey`, Pixelgröße und,
+  nur bei Kalendersymbolen, dem Tag. Geladen wird immer in 48 dp (`ICON_BITMAP_SIZE`, Schritt 12; vorher 40 dp): so groß
+  wie das größte Symbol (Dock 44 dp) und darüber, alle Symbole werden nur verkleinert gezeichnet. Bei 256 MB Heap fasst
+  der Speicher rund 520 Symbole bei 420 dpi und 220 bei 640 dpi. Bei jedem Laden der App-Liste
+  (`LauncherViewModel.reload`: Start, Apps oder Profile geändert, auch ein Update des Packs selbst, Sprachwechsel) wird
+  das Pack parallel zur Liste neu gelesen und der Speicher geleert. Ein Ladestand (`generation`) sorgt dafür, dass
+  vorher begonnene Ladevorgänge nicht im neuen Speicher landen.
 - **Laden:** nur im Hintergrund, auf höchstens zwei Threads (`Dispatchers.Default.limitedParallelism(2)`).
   Gleichzeitige Anfragen desselben Schlüssels teilen sich einen laufenden Ladevorgang (Map der laufenden
   `Deferred` mit Zahl der Wartenden); er gehört dem `viewModelScope`. Wartet keine Zeile mehr
@@ -473,6 +506,9 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
   Download-Speicher (eigener Host von GitHub) um, dem `HttpURLConnection` folgt. Kalender, Benachrichtigungen, Apps oder
   Einstellungen werden nie verschickt.
   Die Freigabe „Unbekannte Apps installieren“ erteilt der Nutzer in den Einstellungen, nie beim Start.
+- `SET_ALARM` (Schritt 12): nur, damit Tippen auf die Uhr die Wecker der Uhr-App zeigen darf
+  (`ACTION_SHOW_ALARMS`); die Uhr-App von Android nimmt diese Aktion nur von Apps mit dieser Berechtigung an. Normale
+  Berechtigung, ohne Nachfrage erteilt; Atrium stellt keine Wecker.
 
 ## Auto-Update
 

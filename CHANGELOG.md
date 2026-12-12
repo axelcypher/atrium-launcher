@@ -12,6 +12,12 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   (Schritt 11). Die APK im Release heißt `atrium-X.Y.Z-N-release.apk`.
 - App-Menü „Leiste rechts“: Nur die Leiste steht rechts; Überschrift und App-Zeilen sind wie bei „Leiste links“
   linksbündig mit dem Symbol links (bisher war das ganze Layout gespiegelt).
+- Startseite nachgebessert (Schritt 12): Die Kalender-Listen sitzen unten und enden 16 dp über dem Dock. Die Symbole im
+  Dock sind größer (44 dp in Knöpfen von 60 dp) und bleiben scharf, weil alle Symbole jetzt in 48 dp geladen werden.
+  Langes Drücken auf eine App der Startseite hebt sie an; gezogen auf einen anderen Platz verschiebt sie sich dorthin
+  oder tauscht mit der App dort, auch zwischen Dock und Schnellzugriffen (Bedienungshilfen: „Nach vorn verschieben“ und
+  „Nach hinten verschieben“). Ohne Ziehen öffnet sich wie bisher das Menü des Platzes, jetzt beim Loslassen. Tippen auf
+  die Uhr öffnet die Wecker der Uhr-App; dafür braucht Atrium die Berechtigung `SET_ALARM`.
 
 ## [0.1.0]
 

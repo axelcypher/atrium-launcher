@@ -159,10 +159,14 @@ interface LauncherActions {
     fun pickBestMatch()
     /** „Leeren“: [slot] wird leer. */
     fun clearSlot(slot: HomeSlot)
+    /** Ziehen oder „Nach vorn/hinten verschieben“: die App von [from] nach [to]; ist [to] belegt, tauschen beide. */
+    fun moveSlot(from: HomeSlot, to: HomeSlot)
     /** „Kalender freigeben“: fragt nach `READ_CALENDAR`, ist das gesperrt, öffnet es die App-Info von Atrium. */
     fun allowCalendar()
     /** Öffnet [event] in der Kalender-App; gibt es keine, eine kurze Meldung. */
     fun openEvent(event: CalendarEvent)
+    /** Tippen auf die Uhr: öffnet die Uhr-App des Systems; gibt es keine, eine kurze Meldung. */
+    fun openClock()
     /** „Benachrichtigungen freigeben“: öffnet die Einstellung des Benachrichtigungs-Zugriffs. */
     fun allowNotifications()
     /** Knopf der Musik-Karte: Abspielen oder Pause der Sitzung, die [shown] zeigt. */
@@ -188,8 +192,13 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
     // Später angemeldet, hat also Vorrang: aus der Auswahl der Layouts zurück zu den Einträgen.
     BackHandler(enabled = state.homeMenuOpen && state.choosingLayout) { actions.leaveLayoutChoice() }
 
+    // Ziehen auf der Startseite (Schritt 12): Solange ein Symbol angehoben ist, öffnet die Fläche nichts.
+    val slotDrag = remember { SlotDragState() }
     Box(Modifier.fillMaxSize()) {
-        HomeSurface(onOpenMenu = actions::openMenu, onHomeMenu = actions::openHomeMenu) { openApps ->
+        HomeSurface(
+            onOpenMenu = { if (!slotDrag.active) actions.openMenu() },
+            onHomeMenu = { if (!slotDrag.active) actions.openHomeMenu() },
+        ) { openApps ->
             HomeScreen(
                 now = state.now,
                 use24Hour = state.use24Hour,
@@ -200,6 +209,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 agenda = state.agenda,
                 calendarAllowed = state.calendarAllowed,
                 dots = state.dots,
+                slotDrag = slotDrag,
                 actions = actions,
                 openApps = openApps,
             )
@@ -277,9 +287,9 @@ private fun Modifier.blockTouchesBelow(): Modifier = pointerInput(Unit) {
 
 /**
  * Fläche der Startseite: Wischen nach oben öffnet das App-Menü, überall, auch über Dock und Schnellzugriffen (die Plätze
- * geben das Ziehen weiter). Langes Drücken öffnet das Startmenü, wo kein Platz es selbst nimmt. [content] bekommt die
- * Aktion „Apps öffnen“ für Bedienungshilfen und hängt sie an seine Elemente: Eine Fläche ohne eigenen Text erreichen
- * Bedienungshilfen nicht.
+ * geben das Ziehen weiter, solange kein Symbol angehoben ist). Langes Drücken öffnet das Startmenü, wo kein Platz es
+ * selbst nimmt. [content] bekommt die Aktion „Apps öffnen“ für Bedienungshilfen und hängt sie an seine Elemente: Eine
+ * Fläche ohne eigenen Text erreichen Bedienungshilfen nicht.
  */
 @Composable
 private fun HomeSurface(

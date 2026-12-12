@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
+import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.Settings
 import android.widget.Toast
@@ -108,6 +109,7 @@ class MainActivity : ComponentActivity() {
         override fun pick(app: InstalledApp) = model.pick(app)
         override fun pickBestMatch() = model.pickBestMatch()
         override fun clearSlot(slot: HomeSlot) = model.clearSlot(slot)
+        override fun moveSlot(from: HomeSlot, to: HomeSlot) = model.moveSlot(from, to)
 
         /**
          * Fragt nach `READ_CALENDAR`. Hat Atrium schon einmal gefragt und erwartet das System keine Begründung, sind weitere
@@ -166,6 +168,12 @@ class MainActivity : ComponentActivity() {
                 .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.endMillis)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startSafely(intent, getString(R.string.event_open_failed))
+        }
+
+        override fun openClock() {
+            // Wecker der Uhr-App, wie beim Termin in eigener Aufgabe. Ohne SET_ALARM lehnt die Uhr-App von Android ab.
+            val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startSafely(intent, getString(R.string.clock_open_failed))
         }
     }
 

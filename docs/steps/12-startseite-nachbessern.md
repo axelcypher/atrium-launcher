@@ -1,6 +1,6 @@
 # 12 – Startseite nachbessern
 
-Status: in Arbeit
+Status: Review
 Abhängig von: 05 (Startseite), 06 (Kalender-Listen)
 Komplexität: komplex
 

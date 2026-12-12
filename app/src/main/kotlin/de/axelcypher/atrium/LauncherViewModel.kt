@@ -521,13 +521,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         updateSlots(slot) { it.clear(slot) }
     }
 
-    /** Ändert die Plätze und schreibt [slot]; erst nachdem die Plätze gelesen sind, sonst ändert sich nichts. */
-    private fun updateSlots(slot: HomeSlot, change: (HomeSlots) -> HomeSlots) {
+    /**
+     * Ziehen oder „Nach vorn/hinten verschieben“: die App von [from] nach [to], ist [to] belegt, tauschen beide
+     * ([HomeSlots.move]). Beide Plätze werden gespeichert.
+     */
+    fun moveSlot(from: HomeSlot, to: HomeSlot) {
+        updateSlots(from, to) { it.move(from, to) }
+    }
+
+    /** Ändert die Plätze und schreibt [slots]; erst nachdem die Plätze gelesen sind, sonst ändert sich nichts. */
+    private fun updateSlots(vararg slots: HomeSlot, change: (HomeSlots) -> HomeSlots) {
         val current = _slots.value ?: return
         val next = change(current)
         if (next == current) return
         _slots.value = next
-        homeStore.write(slot, next[slot])
+        homeStore.write(slots.associateWith { next[it] })
     }
 
     /** Startet [app] und schließt das Menü; `false`, wenn das System ablehnt. */

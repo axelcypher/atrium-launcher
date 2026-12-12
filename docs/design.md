@@ -45,21 +45,23 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
 | Datum | rechts 28, oben 20; drei Zeilen, zueinander mittig: Wochentag 24 sp mittel, Tag als Zahl 88 sp fett (Zeilenhöhe 1.0, 4 darüber, 8 darunter), Monat 21 sp mittel |
 | Uhrzeit | 36 unter dem Datum, rechts 34; zwei senkrechte Spalten, 27 sp mittel: rechts die Minuten, links die Stunde |
 | Spalte der Uhrzeit | ein Zeichen je Zeile, mittig in der Spalte; Zeichenabstand 6 % der Schriftgröße, Spaltenbreite 1.3 × Schriftgröße; kleine Kana (っ, ゅ, ょ) nicht versetzt |
-| Dock | links und rechts 16, unten 12; zwei Reihen, fünf gleich breite Spalten, Knöpfe 52 × 52 mittig, 18 zwischen den Reihen; Symbol 30 |
+| Dock | links und rechts 16, unten 12; zwei Reihen, fünf gleich breite Spalten, Knöpfe 60 × 60 mittig, 18 zwischen den Reihen; Symbol 44 (Schritt 12, vorher 52 und 30) |
 | Leerer Platz | „+“ 20 sp, dünn (`Light`), Weiß 35 % |
 | Schrift | Datum und Uhrzeit in der japanischen Systemschrift (Sprache des Texts Japanisch), Weiß |
 | Schatten | Text: Schwarz 85 %, 1 nach unten, Weichzeichnung 3. Symbole und „+“: schwarz gefärbte, weichgezeichnete Kopie darunter (2 weich, 1 nach unten, 80 %) |
 | Auswahl-Liste „App wählen …“ | wie „Versteckte Apps“ (Abdunklung, Zeilen 56), Suchfeld oben wie in 1b statt Titel |
-| Kalender-Listen | oben 456, links und rechts 26; oben ganztägige Termine (höchstens 3), darunter mit Uhrzeit (höchstens 5), 12 Abstand; mindestens 16 unter Schnellzugriffen und Datum, 16 über dem Dock und 8 neben den Spalten der Uhrzeit |
+| Kalender-Listen | unten: die letzte Zeile endet 16 über dem Dock (Schritt 12, vorher oben ab 456); links und rechts 26; oben ganztägige Termine (höchstens 3), darunter mit Uhrzeit (höchstens 5), 12 Abstand; mindestens 16 unter Schnellzugriffen und Datum und 8 neben den Spalten der Uhrzeit |
 | Zeile eines Termins | 19 hoch, 13.5 sp; drei Spalten mit 8 Abstand: Wochentag kurz (30 breit), Datum `TT/MM` (ganztägig) bzw. Uhrzeit `HH:mm` (44 breit, Ziffern gleich breit; beide Breiten wachsen mit der Schrift), Titel halbfett in einer Zeile mit „…“ |
 | Farben der Listen | Wochentag und Datum bzw. Uhrzeit `#E8E8E8`, Titel Weiß; Textschatten wie bei Datum und Uhrzeit |
-| „Kalender freigeben“ | an der Stelle der Listen eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
+| „Kalender freigeben“ | an der Stelle der Listen (unten, 16 über dem Dock) eine Zeile im Stil eines Titels (13.5 sp, halbfett, Weiß, Schatten) |
+| Ziehen eines Symbols | angehobenes Symbol so groß wie auf seinem Platz, mit Schatten und Punkt, folgt dem Finger; der eigene Platz bleibt so lange leer |
+| Hervorhebung beim Ziehen | Platz unter dem Finger (auch der eigene): Fläche Weiß 16 %, Ecken 14, so groß wie der Knopf (wie der gewählte Knopf der Leiste) |
 
 **Punkte und Musik-Karte** (Schritt 07; Maße in dp bzw. sp):
 
 | Element | Wert |
 | --- | --- |
-| Benachrichtigungspunkt | weiß, ohne Zahl, oben rechts am Symbol; Durchmesser 22 % der Symbolgröße (40 → 8.8, 28 → 6.2, Dock 30 → 6.6, Schnellzugriffe 32 → 7.0), außen 1.5 Rand in Schwarz 60 %; der Rand liegt in der Ecke des Symbols |
+| Benachrichtigungspunkt | weiß, ohne Zahl, oben rechts am Symbol; Durchmesser 22 % der Symbolgröße (40 → 8.8, 28 → 6.2, Dock 44 → 9.7, Schnellzugriffe 32 → 7.0), außen 1.5 Rand in Schwarz 60 %; der Rand liegt in der Ecke des Symbols |
 | Punkt einer pausierten App | in derselben Abdunklung wie ihr Symbol (40 % deckend) |
 | Musik-Karte | 56 hoch (Mindesthöhe, wächst mit großer Schrift), Ecken 16, Fläche `#262626` 92 %, Rand 1 Weiß 12 %; innen 8 links, 6 rechts, oben und unten |
 | Cover | 40 × 40, Ecken 10, mittig zugeschnitten; ohne Cover Fläche `#3B3B3B` mit „♪“ (18 sp, `#F2F2F2`) |
@@ -104,22 +106,29 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   Schnellzugriffen. Symbole wie im App-Menü, ohne Kachel, pausiert 40 % deckend, als letzter Rückfall das Kürzel.
   Datum und Uhrzeit sind in sp angegeben und wachsen mit der Schriftgröße des Systems; bei sehr großer Schrift kann
   die Uhrzeit bis ans Dock reichen. Begrenzt wird das bewusst nicht, die Entwürfe gehen von der normalen Größe aus.
+  Tippen auf die Uhrzeit öffnet die Uhr-App (Wecker), ohne sichtbare Rückmeldung (ein Kräuseln über den hohen Spalten
+  sähe wie ein Kasten aus); gibt es keine, kommt „Die Uhr lässt sich gerade nicht öffnen“. Das Datum reagiert nicht auf
+  Tippen; für Bedienungshilfen trägt es die Aktion „Uhr öffnen“, weil die Uhrzeit selbst stumm ist (Schritt 12).
 - **Plätze:** Leere Plätze zeigen ein schwaches „+“, damit man sie zum Belegen findet; fehlt die App eines Platzes,
   sieht er ebenso leer aus. Langes Drücken öffnet am Platz ein Menü wie im App-Menü: „App wählen …“, bei belegtem
-  Platz „App-Info“ und „Leeren“. Für Bedienungshilfen heißt ein leerer Platz „Leerer Platz“, ein belegter wie seine App
-  (mit „Arbeit“ oder „Klon“), das lange Drücken heißt dort „Platz ändern“ bzw. auf einem leeren Platz „App wählen …“;
-  Datum und Uhrzeit werden in der Gerätesprache vorgelesen. Die Aktion „Apps öffnen“ steht an Datum und Uhrzeit und an
-  jedem Platz.
-- **Kalender-Listen** (Schritt 06): Der Wochentag kommt in der Kurzform der Gerätesprache aus `java.time` („Mo.“,
-  „Di.“ …), Datum und Uhrzeit fest als `TT/MM` und `HH:mm` wie im Entwurf. Ganztägige Termine, die vor heute begannen,
-  stehen mit ihrem Anfangsdatum da; ein leerer Titel heißt „(Ohne Titel)“. Eine leere Liste nimmt keinen Platz ein und
-  zeigt keinen Hinweis; ist die obere leer, beginnt die untere bei 456. Bei großer Schrift wächst eine Zeile mit (19 ist
+  Platz „App-Info“ und „Leeren“. Auf einem belegten Platz hebt langes Drücken das Symbol an (Haptik); das Menü öffnet
+  sich erst beim Loslassen und nur, wenn nicht gezogen wurde. Ziehen (Schritt 12) verschiebt die App auf einen anderen
+  Platz oder tauscht mit dessen App, auch zwischen Dock und Schnellzugriffen; Loslassen über dem eigenen Platz oder
+  daneben ändert nichts, es gibt keine Animation. Leere Plätze und solche, deren App fehlt, lassen sich nicht ziehen.
+  Für Bedienungshilfen heißt ein leerer Platz „Leerer Platz“, ein belegter wie seine App (mit „Arbeit“ oder „Klon“),
+  das lange Drücken heißt dort „Platz ändern“ bzw. auf einem leeren Platz „App wählen …“; statt des Ziehens hat ein
+  belegter Platz „Nach vorn verschieben“ und „Nach hinten verschieben“. Datum und Uhrzeit werden in der Gerätesprache
+  vorgelesen. Die Aktion „Apps öffnen“ steht an Datum und Uhrzeit und an jedem Platz.
+- **Kalender-Listen** (Schritt 06): Der Wochentag kommt in der Kurzform der Gerätesprache aus `java.time` („Mo.“, „Di.“
+  …), Datum und Uhrzeit fest als `TT/MM` und `HH:mm` wie im Entwurf. Ganztägige Termine, die vor heute begannen, stehen
+  mit ihrem Anfangsdatum da; ein leerer Titel heißt „(Ohne Titel)“. Eine leere Liste nimmt keinen Platz ein und zeigt
+  keinen Hinweis; ist die obere leer, steht die untere allein unten. Bei großer Schrift wächst eine Zeile mit (19 ist
   die Mindesthöhe). Tippen auf einen Termin öffnet ihn in der Kalender-App (sonst kurze Meldung „Der Termin lässt sich
   gerade nicht öffnen“), langes Drücken öffnet wie neben den Plätzen das Startmenü, Wischen nach oben das App-Menü.
   Bedienungshilfen lesen eine Zeile als Wochentag ausgeschrieben, Datum bzw. Uhrzeit und Titel vor, Tippen heißt dort
   „Termin öffnen“. Ohne Berechtigung steht dort „Kalender freigeben“; Tippen fragt (System-Dialog) bzw. öffnet die
-  App-Info, wenn das System nicht mehr fragt. Wenig Platz (kleines Gerät, große Schrift): Die Listen rücken nach oben,
-  bis sie 16 über dem Dock enden, aber nie näher als 16 unter Schnellzugriffe und Datum; was dann nicht passt,
-  entfällt. Neben einer langen Uhrzeit enden die Zeilen vor ihr. Bedienungshilfen nennen das lange Drücken auf einer
-  Zeile „Startmenü öffnen“.
+  App-Info, wenn das System nicht mehr fragt. Die Listen sitzen unten über dem Dock (Rückmeldung des Auftraggebers vom
+  12.12.2026: oben ab 456 lagen sie zu hoch). Wenig Platz (kleines Gerät, große Schrift): Sie beginnen nie näher als 16
+  unter Schnellzugriffen und Datum; was dann nicht passt, entfällt. Neben einer langen Uhrzeit enden die Zeilen vor ihr.
+  Bedienungshilfen nennen das lange Drücken auf einer Zeile „Startmenü öffnen“.
 - Texte in der Tonalität der Entwürfe: kurz, deutsch, ohne Ausrufezeichen.

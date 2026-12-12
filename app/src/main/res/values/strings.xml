@@ -48,10 +48,14 @@
     <string name="slot_clear">Leeren</string>
     <string name="slot_edit">Platz ändern</string>
     <string name="slot_empty">Leerer Platz</string>
+    <string name="slot_move_forward">Nach vorn verschieben</string>
+    <string name="slot_move_back">Nach hinten verschieben</string>
     <string name="calendar_allow">Kalender freigeben</string>
     <string name="event_untitled">(Ohne Titel)</string>
     <string name="event_open">Termin öffnen</string>
     <string name="event_open_failed">Der Termin lässt sich gerade nicht öffnen</string>
+    <string name="clock_open">Uhr öffnen</string>
+    <string name="clock_open_failed">Die Uhr lässt sich gerade nicht öffnen</string>
     <string name="notifications_allow">Benachrichtigungen freigeben</string>
     <string name="notifications_state">neue Benachrichtigungen</string>
     <string name="music_untitled">(Ohne Titel)</string>

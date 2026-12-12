@@ -92,8 +92,14 @@ import de.axelcypher.atrium.media.NowPlaying
 /** Ab dieser Zugstrecke nach unten am Listenanfang schließt das App-Menü. */
 private val PULL_TO_CLOSE = 96.dp
 
-/** Kantenlänge der Symbole im App-Menü (docs/design.md); in dieser Größe werden alle Symbole geladen. */
-private val ICON_SIZE = 40.dp
+/** Kantenlänge der Symbole im App-Menü (docs/design.md). */
+internal val ICON_SIZE = 40.dp
+
+/**
+ * Kantenlänge, in der alle Symbole geladen werden (ein Zwischenspeicher für App-Menü und Startseite). Mindestens so groß
+ * wie das größte gezeichnete Symbol (Dock 44 dp, `ui/HomeScreen.kt`): Symbole werden nur verkleinert, nie hochskaliert.
+ */
+internal val ICON_BITMAP_SIZE = 48.dp
 
 /** Deckkraft der Symbole pausierter Apps (docs/design.md), auch auf der Startseite. */
 internal const val PAUSED_ICON_ALPHA = 0.4f
@@ -657,13 +663,13 @@ internal sealed interface IconLook {
 
 /**
  * Ladezustand des Symbols von [app] (docs/architecture.md, „Symbole“). Geladen wird im Hintergrund über [IconSource],
- * immer in der Größe [ICON_SIZE] (ein Zwischenspeicher für alle Layouts und die Startseite, kleinere Symbole werden
+ * immer in der Größe [ICON_BITMAP_SIZE] (ein Zwischenspeicher für alle Layouts und die Startseite, alle Symbole werden
  * verkleinert gezeichnet); was schon im Zwischenspeicher liegt, steht sofort da (kein Flackern beim Zurückscrollen).
  * Eine neue [IconSource] lädt neu, das bisherige Symbol bleibt bis dahin stehen.
  */
 @Composable
 internal fun iconLook(app: InstalledApp, icons: IconSource): IconLook {
-    val sizePx = with(LocalDensity.current) { ICON_SIZE.roundToPx() }
+    val sizePx = with(LocalDensity.current) { ICON_BITMAP_SIZE.roundToPx() }
     val initial = remember(app.entry.key, sizePx, icons) {
         icons.cached(app, sizePx)?.let(IconLook::Ready) ?: IconLook.Loading
     }

@@ -274,7 +274,10 @@ class AppIcons(context: Context, private val scope: CoroutineScope) {
         /** Anteil des Felds, den weiße Symbole füllen (docs/design.md). */
         const val GLYPH_FILL = 0.8f
 
-        /** Höchstens ein Achtel des Heaps für Symbole; bei 40 dp und 420 dpi rund 750, bei 640 dpi rund 320. */
+        /**
+         * Höchstens ein Achtel des Heaps für Symbole. Geladen wird in 48 dp (`ICON_BITMAP_SIZE` in `ui/AppMenu.kt`): Bei
+         * 256 MB Heap und 420 dpi (126 px, 62 KB je Symbol) sind das rund 520, bei 640 dpi (192 px, 144 KB) rund 220.
+         */
         val CACHE_BYTES = (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
         /** Zwei Threads: genug für flüssiges Scrollen, Suche und Oberfläche behalten Luft. */
