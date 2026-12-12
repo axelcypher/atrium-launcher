@@ -1,6 +1,6 @@
 # 19 – Gesten
 
-Status: offen
+Status: Review
 Abhängig von: 08 (Einstellungen)
 Komplexität: komplex
 

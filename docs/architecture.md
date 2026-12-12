@@ -6,8 +6,8 @@ Oberfläche mit Jetpack Compose.
 
 | Modul | Paket | Inhalt |
 | --- | --- | --- |
-| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs, nur ein Verweis), `AreasJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
-| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `apps.AppShortcuts` (Verknüpfungen), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.HomeStore`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.IconPicker` (Symbol-Auswahl), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop`) |
+| `core` | `de.axelcypher.atrium.core` | `AppKey`, `AppEntry` (App ohne Android-Typen) mit `ProfileKind`, `AppSearch` (Sortierung und Suche), `Areas` (Bereiche, Zuordnungen, versteckte Apps, Abschnitte des Menüs), `AreaIcon` (Symbol eines Bereichs, nur ein Verweis), `AreasJson` (Speicherform), `RowDrag` (Ziehen einer Zeile in den Einstellungen, Mitscrollen am Rand), `MenuContent` (Inhalt des App-Menüs), `MenuLayout`, `OpenAreas`, `RailSelection` (Layouts und ihr Zustand), `MenuBackdrop` (Unschärfe und Abdunklung), `GestureSettings`, `GestureRoute` mit `HomeGesture` und `GestureWay`, `HomeSwipe` (Gesten der Startseite), `AlphabetIndex` (Abschnitte und Leiste von A–Z), `Monogram` (Kürzel), `IconPackFilter` (Zuordnung aus `appfilter.xml`), `IconChoice` (Symbol-Auswahl: Liste der Zeichnungen und Suche), `GlyphFit` (Lage weißer Symbole), `HiraganaClock` (Datum und Uhrzeit in Hiragana, `HiraganaTime`), `HomeSlot`, `HomeSlots`, `HomeApps` (Plätze der Startseite), `HomeDrag`, `AppDrag`, `PendingMove`, `PendingPlace` (Ziehen und Ablegen), `ShortcutOrder` (Verknüpfungen im Popup), `PopupPlacement` (Lage des Popups), `AppRemoval` (deinstallierbar), `Agenda`, `AgendaEntry`, `AgendaLists` (Kalender-Listen), `AgendaOptions` (Zeitraum und Höchstzahlen), `DeviceCalendar`, `CalendarChoice` (Auswahl der Kalender), `AgendaPlacement` (Lage der Listen), `NotificationInfo`, `NotificationDots` (Benachrichtigungspunkte), `PlayerSession`, `MusicCard` (Musik-Karte), `GitHubRelease`, `UpdateAssetName`, `UpdateSelector`, `UpdateClient`, `UpdateSchedule`, `UpdateStatus` (Auto-Update) |
+| `app` | `de.axelcypher.atrium` | `MainActivity`, `LauncherViewModel`, `apps.InstalledApps`, `apps.AppShortcuts` (Verknüpfungen), `areas.AreaStore`, `settings.MenuLayoutStore`, `settings.MenuBackdropStore`, `settings.GestureStore`, `settings.HomeStore`, `gestures.GestureService`, `gestures.GestureBridge`, `gestures.NotificationPanel`, `settings.CalendarSettingsStore`, `clock.ClockSource`, `calendar.CalendarReader`, `calendar.CalendarSource`, `notifications.NotificationService`, `notifications.NotificationHub`, `notifications.NotificationAccess`, `media.MediaSource`, `media.NowPlaying`, `icons.IconPacks`, `icons.AppIcons`, `update.AtriumUpdates`, `update.ApkVerifier`, `update.ApkInstaller`, `update.InstallResultReceiver`, `icons.AreaIconTarget` (Symbol eines Bereichs, aufgelöst), `ui.*` (darin `ui.HomeScreen`, `ui.HomeAgenda`, `ui.AppPicker`, `ui.NowPlayingCard`, `ui.SettingsPage`, `ui.AreaSettings` (Abschnitt „Bereiche“), `ui.AreaEditing` (Menü und Dialoge eines Bereichs), `ui.IconPicker` (Symbol-Auswahl), `ui.GestureSettings` (Abschnitt „Gesten“ und Hinweis), `ui.AppPopup` (Popup einer App), `ui.SlotDrag` (Ziehen) und `ui.Backdrop`) |
 
 ## Startbildschirm
 
@@ -29,6 +29,7 @@ Oberfläche mit Jetpack Compose.
   rechnet deshalb den besten Treffer frisch (`bestMatch`).
 - Die Suche wird geleert, wenn das App-Menü ganz ausgeblendet ist (`onDispose`), nicht schon beim
   Schließen; sonst spränge die Liste während der Ausblend-Animation.
+- Gesten der Startseite (Schritt 19) stehen im Abschnitt „Gesten“; `goHome` schließt auch ihren Hinweis.
 
 ## Startseite
 
@@ -85,7 +86,8 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
   (`goHome` bzw. `openMenu` leeren `placing`), ebenso jede Berührung, die sonst etwas öffnete (`HomeDragActions` ruft
   statt Startmenü, Uhr, Termin oder „Kalender freigeben“ `goHome`). Solange gewählt wird, öffnet kein Platz sein Popup.
 - **Gesten:** `HomeSurface` erkennt Wischen nach oben überall, auch über Dock und Schnellzugriffen (die Plätze
-  verbrauchen das Ziehen nicht, solange kein Symbol angehoben ist), und langes Drücken außerhalb der Plätze (Startmenü).
+  verbrauchen das Ziehen nicht, solange kein Symbol angehoben ist), und langes Drücken außerhalb der Plätze (Startmenü);
+  seit Schritt 19 ebenso Wischen nach unten und Doppeltippen (Abschnitt „Gesten“).
   Ein Platz nimmt sein langes Drücken selbst; zusätzlich öffnet `openHomeMenu` nichts, solange das Menü eines Platzes
   offen ist. Der Griff aus Schritt 01 entfällt (Entwurf A hat keinen). Die Aktion „Apps öffnen“ für Bedienungshilfen
   gibt `HomeSurface` an Datum und Uhrzeit und an jeden Platz weiter: Die Fläche selbst hat keinen Text, Bedienungshilfen
@@ -139,6 +141,61 @@ links die Kalender-Listen (`ui.HomeAgenda`, Abschnitt „Kalender“).
 - **Symbole** wie im App-Menü (`iconLook`: derselbe Zwischenspeicher in 48 dp, kleiner gezeichnet), ohne Kachel, mit
   Schatten; im Dock 44 dp (Schritt 12), in den Schnellzugriffen 32 dp; Apps eines pausierten Profils 40 % deckend, ohne
   zeichenbares Symbol das `Monogram`.
+
+## Gesten
+
+Schritt 19 (wie in Nova): Auf der Startseite öffnet Wischen nach unten das Benachrichtigungsfeld, Doppeltippen auf eine
+freie Stelle sperrt den Bildschirm. Beides ist in den Einstellungen abschaltbar, standardmäßig an.
+
+- **Erkennung** (`HomeSurface` in `ui/LauncherScreen.kt`): Die Strecke zählt `core.HomeSwipe` (dort getestet): nach unten
+  dieselbe Schwelle wie nach oben (64 dp), ebenso überall auf der Startseite, höchstens eine Richtung je Geste;
+  ausgeschaltet zählt nach unten nicht. Doppeltippen erkennt `detectTapGestures` der Fläche (`onDoubleTap`, nur
+  eingeschaltet). Es wirkt nur, wo nichts das Tippen selbst nimmt: Plätze, Uhrzeit, Terminzeilen und „Kalender
+  freigeben“ verbrauchen den Druck, die Fläche wartet auf unverbrauchte. Das Datum hat keine Bedienung und zählt als
+  freie Stelle. Die Fläche selbst hat kein Tippen, deshalb verzögert das Warten auf ein zweites Tippen nichts; langes
+  Drücken öffnet weiter das Startmenü (auch als zweites Tippen). Die Ebenen darüber (App-Menü, Listen, Einstellungen,
+  Startmenü, Hinweis) nehmen jede Berührung selbst: Dort gibt es keine Geste, auch nicht in Listen, die scrollen.
+  Solange ein Symbol angehoben ist (Schritt 12, `SlotDragState.active`), wirkt keine Geste.
+- **Wege** (`core.GestureRoute`, dort getestet; versucht in `MainActivity.runGesture`): Nach unten wischen versucht
+  zuerst die Bedienungshilfe (nur wenn verbunden, `GLOBAL_ACTION_NOTIFICATIONS`), dann
+  `StatusBarManager.expandNotificationsPanel` per Reflection (`gestures.NotificationPanel`); Doppeltippen nur die
+  Bedienungshilfe (`GLOBAL_ACTION_LOCK_SCREEN`). Wirkt keiner, kommt ohne Dienst der Hinweis „Bedienungshilfe für
+  Gesten einschalten“ (`ui.GestureHintDialog`, Zustand `gestureHint` im ViewModel; „Zur Einstellung“ öffnet
+  `Settings.ACTION_ACCESSIBILITY_SETTINGS`, eine Seite nur für den Dienst ist System-API), mit Dienst die kurze Meldung
+  „Die Benachrichtigungen lassen sich gerade nicht öffnen“ bzw. „Der Bildschirm lässt sich gerade nicht sperren“. Eine
+  eingeschaltete Geste bleibt also nie still wirkungslos. Eine ausgeschaltete versucht nichts, und bis die Schalter
+  gelesen sind (`storedGestureSettings`), wirkt keine. Warum diese Reihenfolge: docs/plan.md, „Annahmen“.
+- **Bedienungshilfe** (`gestures.GestureService`, `res/xml/gesture_service.xml`), im System „Atrium-Gesten“: keine
+  Ereignistypen, `canRetrieveWindowContent="false"`, keine Flags (keine Tasten, Gesten, Fingerabdruck-Gesten),
+  Ereignisse ohnehin nur aus Atrium (`packageNames`), `isAccessibilityTool="false"` (Atrium ist kein Hilfsmittel).
+  `onAccessibilityEvent` und `onInterrupt` tun nichts. Kurztext und Beschreibung im System sagen genau, was sie tut und
+  dass sie nichts liest. Nicht exportiert, mit `BIND_ACCESSIBILITY_SERVICE`: Binden darf sie nur das System (wie den
+  `NotificationService`), einschalten nur der Nutzer. Sie läuft im Prozess von Atrium; `GestureBridge` hält den
+  verbundenen Dienst schwach (`onServiceConnected` bis `onUnbind`/`onDestroy`, alles auf dem Main-Thread), meldet
+  `connected` (Zustand in den Einstellungen, Wahl des Wegs) und führt mit `perform` nur die zwei Aktionen aus. Keine
+  Broadcasts, kein Binder für andere Apps.
+- **Speicher** (`settings.GestureStore`): SharedPreferences `settings` wie `MenuBackdropStore`, `gesture_swipe_down` und
+  `gesture_double_tap` als Boolean. Schlüssel, Standard (an) und das Lesen kaputter Werte (anderer Typ: an) stehen in
+  `core.GestureSettings` (dort getestet). Gelesen beim Start auf `Dispatchers.IO`, geschrieben auf dem Main-Thread mit
+  `apply`, erst nach dem Lesen. Von der System-Sicherung ausgenommen (`data_extraction_rules.xml`).
+- **Bedienungshilfen:** Die Gesten haben keine eigene Aktion für TalkBack (das hat eigene Gesten für die
+  Benachrichtigungen); die Schalter in den Einstellungen sind Schalter (`Role.Switch`), „Bedienungshilfe“ ist ein Knopf
+  mit dem Zustand „an“ bzw. „aus“.
+- **Grenzen:** Die Reflection nutzt eine nicht öffentliche Methode (Hidden-API-Liste: `unsupported`); sperrt eine
+  künftige Android-Version sie, bleibt der Weg über die Bedienungshilfe, sonst der Hinweis. Ignoriert ein Gerät den
+  Aufruf still, erkennt Atrium das nicht. Im „Erweiterten Schutz“ von Android 17 entzieht das System Bedienungshilfen,
+  die keine Hilfsmittel sind: Dann sperrt Doppeltippen nicht (Hinweis), Wischen nimmt die Reflection. Bei Installation
+  außerhalb eines Stores zeigt Android für die Bedienungshilfe „Eingeschränkte Einstellung“, bis der Nutzer sie in der
+  App-Info von Atrium zulässt (wie beim Benachrichtigungs-Zugriff). Android kann daran erinnern, dass eine App mit
+  Bedienungshilfe aktiv ist, und manche Apps (etwa Banking-Apps) warnen, solange eine an ist, die kein Hilfsmittel ist.
+  Gesperrt wird wie mit der Ein/Aus-Taste: Fingerabdruck und Gesicht entsperren weiter (anders als
+  `DevicePolicyManager.lockNow`, das eine Geräteadministrator-App bräuchte und danach die PIN verlangt).
+- **Prüfpunkte am Gerät** (Galaxy S24, One UI): Wischen nach unten öffnet ohne Bedienungshilfe das Benachrichtigungsfeld
+  (Reflection) und mit ihr ebenso (bei getrennten Feldern von One UI das der Benachrichtigungen, nicht die
+  Schnelleinstellungen); Doppeltippen sperrt mit Bedienungshilfe, Fingerabdruck entsperrt danach; ohne sie kommt der
+  Hinweis, „Zur Einstellung“ öffnet die Bedienungshilfen, dort steht „Atrium-Gesten“ (One UI: unter „Installierte
+  Apps“) mit Beschreibung; nach dem Einschalten zeigt die Einstellungsseite „an“; Tippen auf Plätze, Uhr und Termine
+  startet ohne Verzögerung; langes Drücken öffnet weiter das Startmenü.
 
 ## Kalender
 
@@ -580,6 +637,10 @@ des früheren „Layout des App-Menüs“). Maße in docs/design.md („Einstell
   (derselbe Dialog wie im App-Menü, ohne App). Dialoge außerhalb der Liste (`ui.AreaDialogs`), damit sie beim Scrollen
   bleiben. Jede Änderung gilt sofort in allen Layouts und wird wie jede andere Änderung der Bereiche gespeichert. Bis die
   Bereiche gelesen sind (`areasReady`, Kaltstart), steht nur die Überschrift da.
+- **Gesten** (Schritt 19, `ui.gestureSettings` in `ui/GestureSettings.kt`, nach „Bereiche“): „Nach unten wischen:
+  Benachrichtigungen“ und „Doppeltippen: Bildschirm sperren“ (Schalter, Standard an, `setGestureSettings`), darunter
+  „Bedienungshilfe“ mit dem Zustand „an“ oder „aus“ (`GestureBridge.connected`, wechselt sofort beim Ein- und
+  Ausschalten); Tippen öffnet die Bedienungshilfen des Systems. Speicher und Wege: Abschnitt „Gesten“.
 - **Kalender:** zuerst die Zahlen „Tage voraus“ (1–31, Standard 7), „Ganztägig höchstens“ und „Mit Uhrzeit höchstens“
   (0–10, Standard 3 und 5) mit „−“ und „+“, dann die Auswahl der Kalender. Grenzen, Standardwerte und das Ziehen auf die
   Grenzen stehen in `AgendaOptions` (`core`, dort getestet); die Oberfläche schaltet „−“ bzw. „+“ an der Grenze aus. Ohne
@@ -847,6 +908,14 @@ in der Suche; bei aktiver Suche gibt es keine Bereiche, nur die Reihung nach Gü
   Download-Speicher (eigener Host von GitHub) um, dem `HttpURLConnection` folgt. Kalender, Benachrichtigungen, Apps oder
   Einstellungen werden nie verschickt.
   Die Freigabe „Unbekannte Apps installieren“ erteilt der Nutzer in den Einstellungen, nie beim Start.
+- `EXPAND_STATUS_BAR` (Schritt 19): nur, damit Wischen nach unten ohne Bedienungshilfe das Benachrichtigungsfeld öffnen
+  kann (`StatusBarManager.expandNotificationsPanel`, Abschnitt „Gesten“). Normale Berechtigung ohne Nachfrage; Atrium
+  öffnet damit nur, es schließt oder verändert nichts.
+- Bedienungshilfe „Atrium-Gesten“ (Schritt 19): keine `uses-permission`, sondern ein Dienst, den nur das System binden
+  darf (`BIND_ACCESSIBILITY_SERVICE` am `GestureService`, nicht exportiert). Einschalten kann ihn nur der Nutzer in den
+  Bedienungshilfen des Systems (Einstellungsseite oder Hinweis, nie beim Start). Er liest nichts und kann nur das
+  Benachrichtigungsfeld öffnen und den Bildschirm sperren, beides nur auf Anforderung der Startseite; Grenzen im
+  Abschnitt „Gesten“.
 - `SET_ALARM` (Schritt 12): nur, damit Tippen auf die Uhr die Wecker der Uhr-App zeigen darf
   (`ACTION_SHOW_ALARMS`); die Uhr-App von Android nimmt diese Aktion nur von Apps mit dieser Berechtigung an. Normale
   Berechtigung, ohne Nachfrage erteilt; Atrium stellt keine Wecker. Als Annahme geführt (docs/plan.md,

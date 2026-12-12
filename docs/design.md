@@ -27,6 +27,8 @@ der Windows-Apps (kein Akzent `#7c5cff`), sondern dem Stil des bisherigen Startb
 | Symbol-Auswahl | wie die Einstellungen (Abdunklung, Titel 20 sp „Symbol für „Name““); Reiter „Whicons“ und „Apps“ je halbe Breite, 40 hoch, 16 seitlich, 8 Abstand, Ecken 14, gewählt Weiß 16 % mit Text weiß und fett (14 sp), sonst gedämpft; Suchfeld wie im App-Menü (16 seitlich, 12 oben und unten); Raster mit Zellen ab 72 breit, 12 seitlich, 4 zwischen den Zeilen: Symbol 40 über dem Namen (6 Abstand, 10.5 sp, `#DCDCDC`, eine Zeile), 8 innen oben und unten; das aktuelle Symbol Weiß 16 %, Ecken 14 |
 | Hinweis unter „Unschärfe“ | „Für das Hintergrundbild am Gerät gerade nicht verfügbar“ direkt unter der Zeile: 13 sp gedämpft, 20 seitlich, 8 unten; nur solange das Gerät keine Unschärfe zwischen Fenstern zeigt (ausgeschaltet oder nicht unterstützt; die Startseite wird dann weiter verwischt) |
 | „Standard“ (Unschärfe und Abdunklung) | Zeile wie „Kalender freigeben“ (16 sp, mindestens 56 hoch); beim Standard ohne Wirkung und `#6F6F6F` |
+| Gesten in den Einstellungen | Schalter wie „Wie in der Kalender-App“ (16 sp, Haken „✓“, mindestens 56 hoch), lange Namen bis zwei Zeilen; „Bedienungshilfe“ 16 sp, darunter „Zum Sperren nötig, liest keine Inhalte“ 13 sp gedämpft, rechts „an“ bzw. „aus“ 16 sp (12 Abstand), 8 oben und unten |
+| Hinweis „Bedienungshilfe für Gesten einschalten“ | Dialog wie „„Spiele“ löschen?“ (Fläche wie das Blatt, Ecken 24); Text je Geste, Knöpfe „Abbrechen“ und „Zur Einstellung“ |
 | Status- und Navigationsleiste | durchsichtig, helle Symbole |
 
 **Layouts des App-Menüs** (Schritt 04, ohne Suche; Maße in dp bzw. sp):
@@ -187,6 +189,18 @@ Statusleiste, unten ab der Oberkante der Navigationsleiste):
   beim Ziehen, in der Mitte steht „Platz wählen“ (15 sp auf `AtriumColors.Sheet`, Ecken wie die Hervorhebung, 20 innen
   links und rechts, 12 oben und unten). Tippen auf einen Platz legt die App ab, für Bedienungshilfen „Hier ablegen“;
   Zurück, Home, Wischen nach oben, Tippen auf Uhr oder Termine und langes Drücken neben die Plätze brechen ab.
+- **Gesten** (Schritt 19, wie in Nova): Wischen nach unten öffnet das Benachrichtigungsfeld (dieselbe Strecke wie nach
+  oben, ebenso überall auf der Startseite), Doppeltippen auf eine freie Stelle sperrt den Bildschirm; frei ist, was
+  selbst nicht auf Tippen reagiert, auch das Datum. Tippen auf Plätze, Uhr und Termine wirkt wie bisher sofort, langes
+  Drücken öffnet weiter das Startmenü. Beides ist in den Einstellungen im Abschnitt „Gesten“ (nach „Bereiche“)
+  abschaltbar, standardmäßig an; darunter steht „Bedienungshilfe“ mit „an“ oder „aus“, Tippen öffnet die
+  Bedienungshilfen des Systems. Sperren geht nur über die Bedienungshilfe „Atrium-Gesten“, das Benachrichtigungsfeld auch
+  ohne sie. Fehlt sie, kommt statt Wirkungslosigkeit der Hinweis „Bedienungshilfe für Gesten einschalten“ mit kurzer
+  Erklärung (sie liest keine Inhalte, die Geste lässt sich ausschalten), bei jedem Doppeltippen ohne sie, nicht nur
+  beim ersten; „Zur Einstellung“ öffnet die Bedienungshilfen. Ist sie an und wirkt trotzdem nichts, kommt eine kurze
+  Meldung („Der Bildschirm lässt sich gerade nicht sperren“). Was die Vorgabe offenlässt: Die Schalter sehen aus wie die
+  Haken der Kalender („✓“), Bedienungshilfen lesen sie als Schalter; der Zustand der Bedienungshilfe steht als Wort
+  rechts wie ein Wert.
 - **Kalender-Listen** (Schritt 06): Der Wochentag kommt in der Kurzform der Gerätesprache aus `java.time` („Mo.“, „Di.“
   …), Datum und Uhrzeit fest als `TT/MM` und `HH:mm` wie im Entwurf. Ganztägige Termine, die vor heute begannen, stehen
   mit ihrem Anfangsdatum da; ein leerer Titel heißt „(Ohne Titel)“. Eine leere Liste nimmt keinen Platz ein und zeigt

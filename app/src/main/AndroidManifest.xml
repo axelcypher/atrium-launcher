@@ -29,6 +29,12 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <!--
+      Nach unten wischen auf der Startseite (Schritt 19) öffnet ohne Bedienungshilfe das Benachrichtigungsfeld über
+      StatusBarManager.expandNotificationsPanel (NotificationPanel). Normale Berechtigung ohne Nachfrage; nur öffnen.
+    -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
+    <!--
       Paket-Sichtbarkeit (ab Android 11): Ein Launcher muss alle startbaren Apps sehen, dazu die
       Icon-Packs im Format von ADW/Nova (dieselben Aktionen wie IconPacks.PACK_ACTIONS).
     -->
@@ -92,6 +98,25 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <!--
+          Bedienungshilfe „Atrium-Gesten“ (Schritt 19): öffnet auf Anforderung der Startseite das Benachrichtigungsfeld
+          oder sperrt den Bildschirm, sonst nichts; liest keine Inhalte (res/xml/gesture_service.xml). Einschalten kann
+          sie nur der Nutzer in den Bedienungshilfen; binden darf sie nur das System (BIND_ACCESSIBILITY_SERVICE), für
+          andere Apps ist sie nicht exportiert. Läuft im Prozess von Atrium.
+        -->
+        <service
+            android:name=".gestures.GestureService"
+            android:exported="false"
+            android:label="@string/gesture_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/gesture_service" />
         </service>
 
         <!-- Ergebnis der Update-Installation (Schritt 11); nur das eigene PendingIntent erreicht ihn. -->

@@ -5,6 +5,25 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
 
 ## [Unreleased]
 
+- Gesten (Schritt 19, wie in Nova): Nach unten wischen auf der Startseite öffnet die Benachrichtigungen, Doppeltippen
+  auf eine freie Stelle sperrt den Bildschirm. Beides lässt sich in den Einstellungen im neuen Abschnitt „Gesten“
+  ausschalten (Standard an); dort steht auch, ob die Bedienungshilfe „Atrium-Gesten“ an ist, mit Sprung in die
+  Bedienungshilfen des Systems. Sperren geht nur über diese Bedienungshilfe; sie liest keine Inhalte und kann nur diese
+  zwei Dinge. Die Benachrichtigungen öffnen sich auch ohne sie (neue Berechtigung `EXPAND_STATUS_BAR`). Fehlt sie, kommt
+  ein Hinweis mit Sprung in die Einstellung statt Wirkungslosigkeit. Tippen auf Plätze, Uhr und Termine wirkt
+  unverändert sofort.
+- Langes Drücken auf Apps (Schritt 16): Im App-Menü (alle Layouts und Suchtreffer) und auf der Startseite öffnet langes
+  Drücken ein Popup direkt an der App statt des kleinen Menüs. Oben stehen bis zu vier Verknüpfungen der App (etwa
+  „Neue Nachricht“, wie in Launcher3 ausgewählt, nur wenn Atrium Standard-Startbildschirm ist), darunter „App-Info“,
+  „Bereich …“, „Verstecken“, neu „Auf die Startseite“ und „Deinstallieren“ (Dialog des Systems, auch im Arbeitsprofil;
+  nicht bei System-Apps ohne Update, dafür die Berechtigung `REQUEST_DELETE_PACKAGES`). „Auf die Startseite“ lässt einen
+  Platz wählen (alle Plätze hervorgehoben, Hinweis „Platz wählen“, Zurück bricht ab); ebenso lässt sich die App nach
+  dem langen Drücken direkt auf einen Platz ziehen, ein belegter wird ersetzt. Auf der Startseite zeigt das Popup eines
+  Platzes die Verknüpfungen, „App-Info“, „Vom Platz entfernen“ (vorher „Leeren“) und „Deinstallieren“; Ziehen geht wie
+  bisher, nur erscheint vorher das Popup. Für TalkBack ist das Popup ein eigener Bereich mit dem Namen der App. Beim
+  Ziehen nimmt das ausgeblendete App-Menü keine weitere Berührung an; Drehen oder die Tastatur schließen ein offenes
+  Popup.
+
 ## [0.2.0]
 
 - Auto-Update: Atrium prüft beim Start höchstens alle 6 Stunden die Releases auf GitHub, lädt ein neueres, prüft
@@ -48,17 +67,6 @@ Das Release zum Tag `vX.Y.Z` übernimmt den Abschnitt `## [X.Y.Z]`.
   blendet mit dem Menü ein und aus. Zeigt das Gerät gerade keine Unschärfe zwischen Fenstern (Energiesparmodus,
   Bedienungshilfen oder nicht unterstützt), bleibt das Hintergrundbild scharf, die Startseite wird weiter verwischt, und
   die Einstellungen sagen das.
-- Langes Drücken auf Apps (Schritt 16): Im App-Menü (alle Layouts und Suchtreffer) und auf der Startseite öffnet langes
-  Drücken ein Popup direkt an der App statt des kleinen Menüs. Oben stehen bis zu vier Verknüpfungen der App (etwa
-  „Neue Nachricht“, wie in Launcher3 ausgewählt, nur wenn Atrium Standard-Startbildschirm ist), darunter „App-Info“,
-  „Bereich …“, „Verstecken“, neu „Auf die Startseite“ und „Deinstallieren“ (Dialog des Systems, auch im Arbeitsprofil;
-  nicht bei System-Apps ohne Update, dafür die Berechtigung `REQUEST_DELETE_PACKAGES`). „Auf die Startseite“ lässt einen
-  Platz wählen (alle Plätze hervorgehoben, Hinweis „Platz wählen“, Zurück bricht ab); ebenso lässt sich die App nach
-  dem langen Drücken direkt auf einen Platz ziehen, ein belegter wird ersetzt. Auf der Startseite zeigt das Popup eines
-  Platzes die Verknüpfungen, „App-Info“, „Vom Platz entfernen“ (vorher „Leeren“) und „Deinstallieren“; Ziehen geht wie
-  bisher, nur erscheint vorher das Popup. Für TalkBack ist das Popup ein eigener Bereich mit dem Namen der App. Beim
-  Ziehen nimmt das ausgeblendete App-Menü keine weitere Berührung an; Drehen oder die Tastatur schließen ein offenes
-  Popup.
 
 ## [0.1.0]
 

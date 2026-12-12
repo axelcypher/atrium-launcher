@@ -55,7 +55,8 @@ import de.axelcypher.atrium.settings.CalendarSettings
  * Apps: Abschnitt „App-Menü“ mit den vier Layouts und dem Hintergrund ([menuBackdrop]: Unschärfe, Abdunklung, „Standard“),
  * Abschnitt „Kalender“ mit Zeitraum, Höchstzahlen und der Auswahl der Kalender ([calendars], ohne Berechtigung
  * stattdessen „Kalender freigeben“; ließen sie sich nicht lesen, [calendarsUnreadable], ein Hinweis). Kalender ohne
- * Anzeigenamen heißen „(Ohne Namen)“. Nach „App-Menü“ steht der Abschnitt „Bereiche“ ([areaSettings], Schritt 14).
+ * Anzeigenamen heißen „(Ohne Namen)“. Nach „App-Menü“ steht der Abschnitt „Bereiche“ ([areaSettings], Schritt 14), danach
+ * „Gesten“ ([gestures], Schritt 19).
  * Jede Änderung gilt sofort. Schließen: Zurück, Home-Taste oder am Listenanfang nach
  * unten ziehen.
  */
@@ -68,6 +69,7 @@ fun SettingsPage(
     calendarsUnreadable: Boolean,
     calendarAllowed: Boolean,
     areaSettings: AreaSettings,
+    gestures: Gestures,
     actions: LauncherActions,
     modifier: Modifier = Modifier,
 ) {
@@ -106,6 +108,7 @@ fun SettingsPage(
             }
             item(key = "backdrop") { BackdropRows(menuBackdrop, actions::setMenuBackdrop) }
             areaSettings(areaSettings, areaEditor, actions, list)
+            gestureSettings(gestures, actions)
             item(key = "calendar") { SectionHeading(stringResource(R.string.settings_calendar)) }
             // Zahlen vor der Liste der Kalender: Die Liste kann lang werden, so bleiben sie ohne Scrollen erreichbar.
             item(key = "days") {
@@ -191,19 +194,29 @@ private fun ChoiceRow(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Ein Haken zum Setzen und Wegnehmen, darunter [detail] gedämpft (Konto); für Bedienungshilfen ein Kontrollkästchen. */
+/**
+ * Ein Haken zum Setzen und Wegnehmen, darunter [detail] gedämpft (Konto); für Bedienungshilfen ein Kontrollkästchen
+ * oder mit [role] ein Schalter (Gesten). Der Text hat höchstens [maxLines] Zeilen, dann „…“.
+ */
 @Composable
-private fun CheckRow(text: String, detail: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun CheckRow(
+    text: String,
+    detail: String?,
+    checked: Boolean,
+    role: Role = Role.Checkbox,
+    maxLines: Int = 1,
+    onChange: (Boolean) -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .toggleable(value = checked, role = role, onValueChange = onChange)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text, color = AtriumColors.Text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, color = AtriumColors.Text, fontSize = 16.sp, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
             if (detail != null) {
                 Text(detail, color = AtriumColors.TextDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

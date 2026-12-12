@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Bedienungshilfe „Atrium-Gesten“ (Schritt 19, GestureService): nur zwei globale Aktionen auf Anforderung der Startseite
+  (Benachrichtigungsfeld, Bildschirm sperren). Sie liest nichts: keine Ereignistypen (accessibilityEventTypes fehlt, also
+  keine), keine Fensterinhalte, keine Tasten, keine Gesten, keine Fingerabdruck-Gesten. Ereignisse kämen ohnehin nur aus
+  Atrium selbst (packageNames). Kein Hilfsmittel für Menschen mit Einschränkungen (isAccessibilityTool="false"); die
+  Texte sagen dem Nutzer genau, was sie tut.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/gesture_service_description"
+    android:isAccessibilityTool="false"
+    android:notificationTimeout="0"
+    android:packageNames="de.axelcypher.atrium"
+    android:summary="@string/gesture_service_summary" />

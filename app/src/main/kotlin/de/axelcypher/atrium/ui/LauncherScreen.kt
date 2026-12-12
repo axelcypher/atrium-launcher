@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect as RootRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -64,8 +65,11 @@ import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.DeviceCalendar
+import de.axelcypher.atrium.core.GestureSettings
 import de.axelcypher.atrium.core.HomeApps
+import de.axelcypher.atrium.core.HomeGesture
 import de.axelcypher.atrium.core.HomeSlot
+import de.axelcypher.atrium.core.HomeSwipe
 import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuContent
 import de.axelcypher.atrium.core.MenuLayout
@@ -80,7 +84,7 @@ import de.axelcypher.atrium.media.NowPlaying
 import de.axelcypher.atrium.settings.CalendarSettings
 import java.time.LocalDateTime
 
-/** Ab dieser Zugstrecke nach oben öffnet sich das App-Menü. */
+/** Ab dieser Zugstrecke nach oben öffnet sich das App-Menü, nach unten das Benachrichtigungsfeld (Schritt 19). */
 private val SWIPE_TO_OPEN = 64.dp
 
 /** Was der Startbildschirm anzeigt; alles kommt aus dem [de.axelcypher.atrium.LauncherViewModel]. */
@@ -155,6 +159,8 @@ data class LauncherState(
     val popupShortcuts: PopupShortcuts,
     /** App, für die die Startseite einen Platz wählen lässt („Auf die Startseite“, Schritt 16). */
     val placing: InstalledApp?,
+    /** Gesten der Startseite (Schritt 19): Schalter, Zustand der Bedienungshilfe, offener Hinweis. */
+    val gestures: Gestures,
 )
 
 /** Alles, was der Startbildschirm auslösen kann. */
@@ -250,14 +256,23 @@ interface LauncherActions {
     fun startPlacing(app: InstalledApp)
     /** Legt [app] auf [slot] (Platz gewählt oder aus dem App-Menü gezogen); ein belegter Platz wird ersetzt. */
     fun placeApp(app: InstalledApp, slot: HomeSlot)
+    /** Geste der Startseite (Schritt 19): Benachrichtigungen bzw. Sperren, sonst Hinweis oder kurze Meldung. */
+    fun runGesture(gesture: HomeGesture)
+    /** Schalter der Gesten (Einstellungsseite). */
+    fun setGestureSettings(settings: GestureSettings)
+    /** Öffnet die Bedienungshilfen des Systems, wo der Nutzer „Atrium-Gesten“ einschaltet. */
+    fun openGestureService()
+    /** Schließt den Hinweis „Bedienungshilfe für Gesten einschalten“. */
+    fun closeGestureHint()
 }
 
 /**
  * Startbildschirm: Hintergrundbild mit der Startseite (Schritt 05: Datum, Uhrzeit, Schnellzugriffe, Dock; Schritt 06:
  * Kalender-Listen). Wischen nach oben öffnet überall das App-Menü, langes Drücken außerhalb der Plätze das Startmenü
  * (mit den versteckten Apps, Schritt 03, den Einstellungen, Schritt 08, und ohne Zugriff „Benachrichtigungen
- * freigeben“, Schritt 07). Darüber liegen App-Menü (mit Punkten und Musik-Karte), versteckte Apps, Einstellungsseite,
- * die Auswahl-Liste der Plätze und das Popup einer App (Schritt 16).
+ * freigeben“, Schritt 07). Wischen nach unten und Doppeltippen auf eine freie Stelle sind Gesten (Schritt 19). Darüber
+ * liegen App-Menü (mit Punkten und Musik-Karte), versteckte Apps, Einstellungsseite, die Auswahl-Liste der Plätze und
+ * das Popup einer App (Schritt 16).
  */
 @Composable
 fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
@@ -306,6 +321,9 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
         HomeSurface(
             onOpenMenu = homeActions::openMenu,
             onHomeMenu = homeActions::openHomeMenu,
+            gestures = state.gestures.settings,
+            // Wie alles auf der Startseite nicht, solange ein Symbol angehoben ist.
+            onGesture = { if (!slotDrag.active) actions.runGesture(it) },
             modifier = homeBlur,
         ) { openApps ->
             HomeScreen(
@@ -377,6 +395,7 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 calendarsUnreadable = state.calendarsUnreadable,
                 calendarAllowed = state.calendarAllowed,
                 areaSettings = AreaSettings(state.areas, state.areasReady, state.workProfile, state.areaIcons, state.icons),
+                gestures = state.gestures,
                 actions = actions,
                 // Unter der offenen Symbol-Auswahl für TalkBack verborgen.
                 modifier = Modifier.blockTouchesBelow().hiddenUnder(state.iconPicker != null),
@@ -477,6 +496,9 @@ fun LauncherScreen(state: LauncherState, actions: LauncherActions) {
                 onClose = actions::closeHomeMenu,
             )
         }
+
+        // Hinweis „Bedienungshilfe für Gesten einschalten“ (Schritt 19), eigenes Fenster über allem.
+        state.gestures.hint?.let { GestureHintDialog(it, actions) }
     }
 }
 
@@ -535,16 +557,24 @@ private fun Modifier.blockTouchesBelow(): Modifier = pointerInput(Unit) {
  * selbst nimmt. [content] bekommt die Aktion „Apps öffnen“ für Bedienungshilfen und hängt sie an seine Elemente: Eine
  * Fläche ohne eigenen Text erreichen Bedienungshilfen nicht. [modifier] liegt außen (hier die Unschärfe unter den
  * Ebenen).
+ *
+ * Gesten (Schritt 19, je nach [gestures]): Wischen nach unten (gleiche Schwelle, ebenso überall, höchstens eine Richtung
+ * je Geste, [HomeSwipe]) und Doppeltippen, wo kein Platz, keine Uhr und kein Termin das Tippen selbst nimmt, melden
+ * [onGesture]. Ein Tippen auf die Fläche selbst bewirkt nichts; deshalb verzögert das Warten auf ein zweites Tippen
+ * nichts, und Plätze, Uhr und Termine nehmen ihr Tippen wie bisher sofort.
  */
 @Composable
 private fun HomeSurface(
     onOpenMenu: () -> Unit,
     onHomeMenu: () -> Unit,
+    gestures: GestureSettings,
+    onGesture: (HomeGesture) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.(openApps: CustomAccessibilityAction) -> Unit,
 ) {
     val open by rememberUpdatedState(onOpenMenu)
     val longPress by rememberUpdatedState(onHomeMenu)
+    val gesture by rememberUpdatedState(onGesture)
     val threshold = with(LocalDensity.current) { SWIPE_TO_OPEN.toPx() }
     val label = stringResource(R.string.open_apps)
     val openApps = remember(label) {
@@ -556,25 +586,29 @@ private fun HomeSurface(
     Box(
         modifier
             .fillMaxSize()
-            .pointerInput(threshold) {
-                var dragged = 0f
-                var fired = false // höchstens einmal je Geste öffnen
+            .pointerInput(threshold, gestures.swipeDown) {
+                val swipe = HomeSwipe(threshold, downEnabled = gestures.swipeDown)
                 detectVerticalDragGestures(
-                    onDragStart = {
-                        dragged = 0f
-                        fired = false
-                    },
+                    onDragStart = { swipe.start() },
                     onVerticalDrag = { change, dy ->
                         change.consume()
-                        dragged += dy
-                        if (!fired && dragged <= -threshold) {
-                            fired = true
-                            open()
+                        when (swipe.drag(dy)) {
+                            HomeSwipe.Direction.UP -> open()
+                            HomeSwipe.Direction.DOWN -> gesture(HomeGesture.SWIPE_DOWN)
+                            null -> Unit
                         }
                     },
                 )
             }
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { longPress() }) },
+            .pointerInput(gestures.doubleTap) {
+                // Ohne die Geste wartet die Fläche nicht auf ein zweites Tippen.
+                val doubleTap: ((Offset) -> Unit)? = if (gestures.doubleTap) {
+                    { gesture(HomeGesture.DOUBLE_TAP) }
+                } else {
+                    null
+                }
+                detectTapGestures(onDoubleTap = doubleTap, onLongPress = { longPress() })
+            },
     ) {
         content(openApps)
     }

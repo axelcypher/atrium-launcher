@@ -31,7 +31,9 @@ import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.Areas
 import de.axelcypher.atrium.core.CalendarChoice
 import de.axelcypher.atrium.core.DeviceCalendar
+import de.axelcypher.atrium.core.GestureSettings
 import de.axelcypher.atrium.core.HomeApps
+import de.axelcypher.atrium.core.HomeGesture
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.HomeSlots
 import de.axelcypher.atrium.core.IconChoice
@@ -53,6 +55,7 @@ import de.axelcypher.atrium.notifications.NotificationAccess
 import de.axelcypher.atrium.notifications.NotificationHub
 import de.axelcypher.atrium.settings.CalendarSettings
 import de.axelcypher.atrium.settings.CalendarSettingsStore
+import de.axelcypher.atrium.settings.GestureStore
 import de.axelcypher.atrium.settings.HomeStore
 import de.axelcypher.atrium.settings.MenuBackdropStore
 import de.axelcypher.atrium.settings.MenuLayoutStore
@@ -102,7 +105,7 @@ import kotlinx.coroutines.withContext
  * [MenuLayoutStore]); welche Bereiche im Akkordeon offen sind und welcher in der Leiste gewählt ist, gilt nur, solange
  * das ViewModel lebt (docs/architecture.md, „App-Menü“). Unschärfe und Abdunklung der Ebenen über der Startseite
  * ([menuBackdrop], [MenuBackdropStore]) kommen ebenso beim Start aus dem Speicher (docs/architecture.md, „Hintergrund des
- * App-Menüs“).
+ * App-Menüs“), ebenso die Schalter der Gesten ([gestureSettings], [GestureStore], docs/architecture.md, „Gesten“).
  *
  * Die Plätze der Startseite ([home], [HomeStore]) kommen beim Start aus dem Speicher; jede Änderung wird sofort
  * geschrieben. Die Uhr ([now]) liest [refreshClock] frisch vom System (docs/architecture.md, „Startseite“).
@@ -125,6 +128,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val homeStore = HomeStore(application)
     private val calendarStore = CalendarSettingsStore(application)
     private val backdropStore = MenuBackdropStore(application)
+    private val gestureStore = GestureStore(application)
     private val icons = AppIcons(application, viewModelScope)
     private val calendar = CalendarReader(application)
     private val appShortcuts = AppShortcuts(application)
@@ -295,6 +299,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val menuBackdrop: StateFlow<MenuBackdrop> =
         _menuBackdrop.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, MenuBackdrop.DEFAULT)
 
+    // Gesten (Schritt 19): null, bis die gespeicherten Werte gelesen sind; bis dahin wirkt keine Geste.
+    private val _gestureSettings = MutableStateFlow<GestureSettings?>(null)
+    /** Schalter der Gesten für Startseite und Einstellungen; bis sie gelesen sind, der Standard (beides an). */
+    val gestureSettings: StateFlow<GestureSettings> =
+        _gestureSettings.filterNotNull().stateIn(viewModelScope, SharingStarted.Eagerly, GestureSettings.DEFAULT)
+
+    /** Die gelesenen Schalter für das Ausführen einer Geste; `null`, solange sie nicht gelesen sind. */
+    val storedGestureSettings: GestureSettings? get() = _gestureSettings.value
+
+    private val _gestureHint = MutableStateFlow<HomeGesture?>(null)
+    /** Geste, für die der Hinweis „Bedienungshilfe für Gesten einschalten“ offen ist. */
+    val gestureHint: StateFlow<HomeGesture?> = _gestureHint.asStateFlow()
+
     private val _calendars = MutableStateFlow<List<DeviceCalendar>?>(null)
     /**
      * Kalender des Geräts für die Auswahl auf der Einstellungsseite, sortiert ([CalendarChoice.sorted]); `null`, solange
@@ -434,6 +451,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { _slots.value = homeStore.read() }
         viewModelScope.launch { _calendarSettings.value = calendarStore.read() }
         viewModelScope.launch { _menuBackdrop.value = backdropStore.read() }
+        viewModelScope.launch { _gestureSettings.value = gestureStore.read() }
         // CONFLATED wie bei der App-Liste: Viele Meldungen kurz hintereinander ergeben höchstens ein weiteres Lesen.
         viewModelScope.launch { calendarReads.receiveAsFlow().collect { readCalendar() } }
         viewModelScope.launch { calendarListReads.receiveAsFlow().collect { readCalendarList() } }
@@ -655,6 +673,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _pickerSlot.value = null
         _appPopup.value = null
         _placing.value = null
+        _gestureHint.value = null
     }
 
     fun closeHomeMenu() {
@@ -677,6 +696,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (backdrop == current) return
         _menuBackdrop.value = backdrop
         backdropStore.write(backdrop)
+    }
+
+    /** Schalter der Gesten; gilt sofort und wird gespeichert, erst nachdem sie gelesen sind (sonst ändert sich nichts). */
+    fun setGestureSettings(settings: GestureSettings) {
+        val current = _gestureSettings.value ?: return
+        if (settings == current) return
+        _gestureSettings.value = settings
+        gestureStore.write(settings)
+    }
+
+    /** Zeigt den Hinweis „Bedienungshilfe für Gesten einschalten“ für [gesture] (der Dienst ist aus). */
+    fun showGestureHint(gesture: HomeGesture) {
+        _gestureHint.value = gesture
+    }
+
+    fun closeGestureHint() {
+        _gestureHint.value = null
     }
 
     /** Zeitraum und Höchstzahlen der Kalender-Listen; gilt sofort und wird gespeichert. */

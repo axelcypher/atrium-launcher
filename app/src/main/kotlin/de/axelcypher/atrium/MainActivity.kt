@@ -34,13 +34,20 @@ import de.axelcypher.atrium.core.AgendaOptions
 import de.axelcypher.atrium.core.AreaError
 import de.axelcypher.atrium.core.AreaIcon
 import de.axelcypher.atrium.core.AreaSection
+import de.axelcypher.atrium.core.GestureRoute
+import de.axelcypher.atrium.core.GestureSettings
+import de.axelcypher.atrium.core.GestureWay
+import de.axelcypher.atrium.core.HomeGesture
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuBackdrop
 import de.axelcypher.atrium.core.MenuLayout
+import de.axelcypher.atrium.gestures.GestureBridge
+import de.axelcypher.atrium.gestures.NotificationPanel
 import de.axelcypher.atrium.media.MediaSource
 import de.axelcypher.atrium.media.NowPlaying
 import de.axelcypher.atrium.notifications.NotificationAccess
 import de.axelcypher.atrium.ui.AtriumTheme
+import de.axelcypher.atrium.ui.Gestures
 import de.axelcypher.atrium.ui.LauncherActions
 import de.axelcypher.atrium.ui.LauncherScreen
 import de.axelcypher.atrium.ui.LauncherState
@@ -213,6 +220,32 @@ class MainActivity : ComponentActivity() {
             val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startSafely(intent, getString(R.string.clock_open_failed))
         }
+
+        /**
+         * Geste der Startseite (Schritt 19): Die Wege und ihre Reihenfolge bestimmt [GestureRoute] (`core`); hier werden
+         * sie versucht. Bis die Schalter gelesen sind, wirkt keine Geste.
+         */
+        override fun runGesture(gesture: HomeGesture) {
+            val settings = model.storedGestureSettings ?: return
+            GestureRoute.perform(gesture, settings, GestureBridge.connected.value) { way ->
+                when (way) {
+                    GestureWay.SERVICE -> GestureBridge.perform(gesture)
+                    GestureWay.STATUS_BAR -> NotificationPanel.expand(this@MainActivity)
+                    GestureWay.HINT -> true.also { model.showGestureHint(gesture) }
+                    GestureWay.FAILED -> true.also {
+                        val failed = when (gesture) {
+                            HomeGesture.SWIPE_DOWN -> R.string.gesture_notifications_failed
+                            HomeGesture.DOUBLE_TAP -> R.string.gesture_lock_failed
+                        }
+                        toast(getString(failed))
+                    }
+                }
+            }
+        }
+
+        override fun setGestureSettings(settings: GestureSettings) = model.setGestureSettings(settings)
+        override fun openGestureService() = startSafely(GestureBridge.settingsIntent())
+        override fun closeGestureHint() = model.closeGestureHint()
     }
 
     /** Öffnet die Einstellung „Unbekannte Apps installieren“ (mit Hinweis, danach noch einmal zu tippen) oder den Dialog. */
@@ -278,6 +311,9 @@ class MainActivity : ComponentActivity() {
             val appPopup by model.appPopup.collectAsStateWithLifecycle()
             val popupShortcuts by model.popupShortcuts.collectAsStateWithLifecycle()
             val placing by model.placing.collectAsStateWithLifecycle()
+            val gestureSettings by model.gestureSettings.collectAsStateWithLifecycle()
+            val gestureService by GestureBridge.connected.collectAsStateWithLifecycle()
+            val gestureHint by model.gestureHint.collectAsStateWithLifecycle()
             AtriumTheme(menuBackdrop) {
                 LauncherScreen(
                     LauncherState(
@@ -320,6 +356,7 @@ class MainActivity : ComponentActivity() {
                         appPopup = appPopup,
                         popupShortcuts = popupShortcuts,
                         placing = placing,
+                        gestures = Gestures(gestureSettings, gestureService, gestureHint),
                     ),
                     actions,
                 )

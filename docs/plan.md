@@ -76,6 +76,21 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 - Was der Entwurf für Punkt und Musik-Karte offenlässt, steht in [design.md](design.md) („Punkte und Musik-Karte“):
   Rand des Punkts außen um die weiße Fläche, Innenabstände der Karte, „(Ohne Titel)“ bei fehlendem Titel; die App der
   Karte heißt wie in den Einstellungen des Systems (Name aus dem Paket).
+- Gesten (Schritt 19, Recherche vom 12.12.2026): Nach unten wischen nimmt zuerst die Bedienungshilfe „Atrium-Gesten“
+  (`GLOBAL_ACTION_NOTIFICATIONS`), wenn sie an ist, sonst `StatusBarManager.expandNotificationsPanel` per Reflection
+  mit der normalen Berechtigung `EXPAND_STATUS_BAR`. Die Methode führt die Hidden-API-Liste der aktuellen Lint-Version
+  (32.4.1) als `unsupported`, nicht als `max-target` oder gesperrt: Sie ist also auch mit targetSdk 37 erlaubt, und
+  Launcher wie kleine Werkzeuge nutzen sie weiter; gesperrt bzw. nur mit Systemrecht sind seit Android 12 nur
+  `expandSettingsPanel(String)` und `collapsePanels`. So braucht das Wischen keine Bedienungshilfe, die viele wegen des
+  Vollzugriffs nicht einschalten. Die Bedienungshilfe geht vor, weil sie ein öffentlicher Weg ist und auch wirkt, falls
+  eine künftige Version die Methode sperrt; scheitert beides, kommt der Hinweis. Lint meldet die Reflection nicht, eine
+  Unterdrückung war nicht nötig. Sperren geht ohne Geräteadministrator nur über `GLOBAL_ACTION_LOCK_SCREEN` (seit
+  Android 9); `DevicePolicyManager.lockNow` verlangt danach die PIN statt Fingerabdruck. Seit Android 17 entzieht der
+  „Erweiterte Schutz“ Bedienungshilfen, die keine Hilfsmittel sind; Atrium erklärt sich ehrlich als keines
+  (`isAccessibilityTool="false"`), dann sperrt Doppeltippen nicht, und Wischen nimmt die Reflection. Für One UI fand die
+  Recherche keine Einschränkung beider Wege; geprüft wird am S24 (Prüfpunkte in [architecture.md](architecture.md),
+  „Gesten“). Doppeltippen ohne Bedienungshilfe zeigt den Hinweis bei jedem Mal, nicht nur beim ersten, weil es sonst
+  wirkungslos wäre; wer sie nicht will, schaltet die Geste aus.
 - Auto-Update (Schritt 11): Prüfung nur beim Start des Startbildschirms, höchstens alle 6 Stunden, kein
   Hintergrunddienst; kein Hinweis während Prüfung, Download und Installation, ein Eintrag im Startmenü nur, wenn der Nutzer
   etwas tun kann. 0.1.0 hat noch kein Auto-Update, das erste Update kommt mit dem ersten Release danach.
@@ -108,7 +123,7 @@ Entwürfe: Design-Canvas „Launcher – Entwürfe“ (Seiten „Auswahl: 1b, 1c
 | 16 | [Langes Drücken auf Apps](steps/16-app-langdruck.md) | Menü wie in Nova: Verknüpfungen der App (`LauncherApps.getShortcuts`), Deinstallieren, auf die Startseite legen (Menü und Ziehen), dasselbe Menü auf der Startseite | 12, 14 | bestanden (8.9) |
 | 17 | Angeheftete Verknüpfungen | Verknüpfungen, die andere Apps anheften (`ACTION_CONFIRM_PIN_SHORTCUT`), auf Plätze der Startseite | 16 | offen |
 | 18 | Ordner | Ordner im App-Menü (in Bereichen) und auf Plätzen der Startseite | 14, 16 | offen |
-| 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | in Arbeit |
+| 19 | [Gesten](steps/19-gesten.md) | Nach unten wischen öffnet die Benachrichtigungen, Doppeltippen sperrt den Bildschirm (Bedienungshilfe-Dienst), einstellbar | 08 | Review |
 | 20 | [Eigener Name und eigenes Symbol je App](steps/20-app-name-und-symbol.md) | Umbenennen und Symbol aus Icon-Pack oder anderer App, wirkt überall; aus Schritt 16 ausgelagert, damit beides parallel läuft | 14 | in Arbeit |
 
 04 und 05 konnten parallel laufen; jeder ändert nur seine eigenen Dateien. Ebenso liefen 08 und 12 parallel (12:
