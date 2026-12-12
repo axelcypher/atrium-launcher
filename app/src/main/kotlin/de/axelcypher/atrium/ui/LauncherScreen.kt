@@ -161,10 +161,10 @@ interface LauncherActions {
     fun openEvent(event: CalendarEvent)
     /** „Benachrichtigungen freigeben“: öffnet die Einstellung des Benachrichtigungs-Zugriffs. */
     fun allowNotifications()
-    /** Knopf der Musik-Karte: Abspielen oder Pause. */
-    fun togglePlayback()
-    /** Tippen auf die Musik-Karte: öffnet die App der Sitzung; geht das nicht, eine kurze Meldung. */
-    fun openNowPlaying()
+    /** Knopf der Musik-Karte: Abspielen oder Pause der Sitzung, die [shown] zeigt. */
+    fun togglePlayback(shown: NowPlaying)
+    /** Tippen auf die Musik-Karte: öffnet die App der Sitzung, die [shown] zeigt; geht das nicht, eine kurze Meldung. */
+    fun openNowPlaying(shown: NowPlaying)
 }
 
 /**

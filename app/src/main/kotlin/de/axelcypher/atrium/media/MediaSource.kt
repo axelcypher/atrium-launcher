@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
@@ -17,6 +18,7 @@ import android.os.Looper
 import androidx.annotation.RequiresApi
 import de.axelcypher.atrium.core.MusicCard
 import de.axelcypher.atrium.core.PlayerSession
+import de.axelcypher.atrium.core.PlayerState
 import de.axelcypher.atrium.notifications.NotificationAccess
 
 /**
@@ -77,20 +79,23 @@ class MediaSource(context: Context, private val onChange: (NowPlaying?) -> Unit)
         onChange(null)
     }
 
-    /** Knopf der Karte: pausiert die gezeigte Sitzung, wenn sie spielt, sonst setzt er sie fort. */
-    fun togglePlayback() {
-        val session = shown ?: return
+    /**
+     * Knopf der Karte: pausiert die Sitzung [token], wenn sie spielt, sonst setzt er sie fort. Ist sie nicht mehr die
+     * gezeigte (eine andere App hat gerade übernommen, die Karte zeigt es noch nicht), tut er nichts.
+     */
+    fun togglePlayback(token: MediaSession.Token) {
+        val session = shown(token) ?: return
         val controls = session.controller.transportControls
         if (session.playing) controls.pause() else controls.play()
     }
 
     /**
-     * Öffnet die App der gezeigten Sitzung: ihre `sessionActivity`, sonst ihren Start-Intent in eigener Aufgabe. `false`,
-     * wenn es keine Sitzung gibt oder das System ablehnt. [activity] ist die sichtbare Activity: Ihre Sichtbarkeit erlaubt
-     * der App den Start aus dem Hintergrund.
+     * Öffnet die App der Sitzung [token]: ihre `sessionActivity`, sonst ihren Start-Intent in eigener Aufgabe. `false`,
+     * wenn sie nicht mehr die gezeigte ist oder das System ablehnt. [activity] ist die sichtbare Activity: Ihre
+     * Sichtbarkeit erlaubt der App den Start aus dem Hintergrund.
      */
-    fun open(activity: Context): Boolean {
-        val session = shown ?: return false
+    fun open(activity: Context, token: MediaSession.Token): Boolean {
+        val session = shown(token) ?: return false
         session.controller.sessionActivity?.let { pending ->
             try {
                 pending.send(activity, 0, null, null, null, null, sendOptions())
@@ -110,10 +115,18 @@ class MediaSource(context: Context, private val onChange: (NowPlaying?) -> Unit)
         }
     }
 
+    private fun shown(token: MediaSession.Token): Session? = shown?.takeIf { it.controller.sessionToken == token }
+
+    /**
+     * Übernimmt die aktiven Sitzungen [controllers]. Bekannte Sitzungen (gleiches Token) behalten ihren Rückruf und ihre
+     * Metadaten, damit Cover und Karte gleich bleiben, wenn nur eine andere App eine Sitzung öffnet oder schließt.
+     */
     private fun track(controllers: List<MediaController>) {
-        untrack()
-        sessions = controllers.map(::Session)
-        sessions.forEach { it.controller.registerCallback(it, handler) }
+        val known = sessions.associateBy { it.controller.sessionToken }
+        val next = controllers.map { known[it.sessionToken] ?: Session(it) }
+        (sessions - next.toSet()).forEach { it.controller.unregisterCallback(it) }
+        (next - sessions.toSet()).forEach { it.controller.registerCallback(it, handler) }
+        sessions = next
         publish()
     }
 
@@ -148,11 +161,19 @@ class MediaSource(context: Context, private val onChange: (NowPlaying?) -> Unit)
         /** Spielt, puffert oder spult (`PlaybackState.isActive`). */
         val playing: Boolean get() = state?.isActive == true
 
-        fun player() = PlayerSession(controller.packageName, playing)
+        fun player() = PlayerSession(
+            controller.packageName,
+            when {
+                playing -> PlayerState.PLAYING
+                state?.state == PlaybackState.STATE_PAUSED -> PlayerState.PAUSED
+                else -> PlayerState.OTHER
+            },
+        )
 
         fun nowPlaying(): NowPlaying {
             val data = metadata
             return NowPlaying(
+                session = controller.sessionToken,
                 appName = appName(controller.packageName),
                 title = data?.text(MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE).orEmpty(),
                 artist = data?.text(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST),

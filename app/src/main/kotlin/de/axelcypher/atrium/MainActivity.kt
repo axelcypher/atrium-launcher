@@ -30,6 +30,7 @@ import de.axelcypher.atrium.core.AreaSection
 import de.axelcypher.atrium.core.HomeSlot
 import de.axelcypher.atrium.core.MenuLayout
 import de.axelcypher.atrium.media.MediaSource
+import de.axelcypher.atrium.media.NowPlaying
 import de.axelcypher.atrium.notifications.NotificationAccess
 import de.axelcypher.atrium.ui.AtriumTheme
 import de.axelcypher.atrium.ui.LauncherActions
@@ -133,12 +134,15 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        override fun togglePlayback() = media.togglePlayback()
+        override fun togglePlayback(shown: NowPlaying) = media.togglePlayback(shown.session)
 
-        override fun openNowPlaying() {
+        override fun openNowPlaying(shown: NowPlaying) {
             // Wie beim Start einer App: Gelingt es, schließt das App-Menü, sonst eine kurze Meldung.
-            val appName = model.nowPlaying.value?.appName ?: return
-            if (media.open(this@MainActivity)) model.goHome() else toast(getString(R.string.launch_failed, appName))
+            if (media.open(this@MainActivity, shown.session)) {
+                model.goHome()
+            } else {
+                toast(getString(R.string.launch_failed, shown.appName))
+            }
         }
 
         override fun openEvent(event: CalendarEvent) {

@@ -1,11 +1,14 @@
 package de.axelcypher.atrium.media
 
 import android.graphics.Bitmap
+import android.media.session.MediaSession
 import kotlin.math.roundToInt
 
 /**
  * Was die Musik-Karte im App-Menü zeigt (docs/architecture.md, „Benachrichtigungen und Musik“); nur im Speicher.
  *
+ * @property session Sitzung, die die Karte zeigt: Knopf und Tippen wirken nur auf sie, auch wenn [MediaSource] inzwischen
+ *   eine andere gewählt hat
  * @property appName Name der App, der die Sitzung gehört
  * @property title Titel aus den Metadaten; leer, wenn er fehlt (die Oberfläche zeigt dann „(Ohne Titel)“)
  * @property artist Interpret aus den Metadaten; `null`, wenn er fehlt
@@ -14,6 +17,7 @@ import kotlin.math.roundToInt
  *   [COVER_SIZE_DP] verkleinerte Fassung ([CoverCache])
  */
 data class NowPlaying(
+    val session: MediaSession.Token,
     val appName: String,
     val title: String,
     val artist: String?,

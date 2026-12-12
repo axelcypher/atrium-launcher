@@ -185,9 +185,10 @@ verschickt nichts davon.
   Start liest die Quelle einmal. Metadaten und Wiedergabe merkt sie sich aus den Rückrufen, statt sie bei jeder Meldung neu
   zu holen. `onStop` vergisst alles, die Karte ist dann leer. Meldungen kommen auf dem Main-Thread an
   `LauncherViewModel.setNowPlaying`.
-- **Wahl** (`MusicCard.choose` in `core`): aus den Sitzungen (`PlayerSession`: Paket, spielt) in der Reihenfolge des
-  Systems die erste, die spielt, sonst die erste der Liste; ohne Sitzung keine Karte. „Spielt“ heißt
-  `PlaybackState.isActive` (spielt, puffert, spult).
+- **Wahl** (`MusicCard.choose` in `core`): aus den Sitzungen (`PlayerSession`: Paket, `PlayerState`) in der Reihenfolge
+  des Systems die erste, die spielt, sonst die erste pausierte; sonst keine Karte, auch wenn eine App eine gestoppte
+  Sitzung (ohne Zustand, `STATE_STOPPED`, Fehler) offen hält. „Spielt“ heißt `PlaybackState.isActive` (spielt, puffert,
+  spult), „pausiert“ `STATE_PAUSED`.
 - **Inhalt** (`media.NowPlaying`): Titel (`METADATA_KEY_TITLE`, sonst `DISPLAY_TITLE`; leer zeigt die Karte
   „(Ohne Titel)“), Interpret (`ARTIST`, sonst `ALBUM_ARTIST`), Name der App aus dem Paket
   (`PackageManager.getApplicationLabel`, sonst das Paket), spielt ja/nein und das Cover (`METADATA_KEY_ART`, `ALBUM_ART`
@@ -195,7 +196,9 @@ verschickt nichts davon.
   baut `MusicCard.subtitle` bzw. `MusicCard.spoken`; leere Teile fallen weg. Das ViewModel verkleinert das Cover im
   Hintergrund auf 40 dp (kürzere Seite, die Karte schneidet mittig zu); `media.CoverCache` merkt sich das letzte, so
   wird bei Abspielen und Pause nicht neu verkleinert. Scheitert das Verkleinern, zeigt die Karte das Notensymbol.
-- **Bedienung:** Der Knopf ruft `transportControls.pause()`, wenn die gezeigte Sitzung spielt, sonst `play()`. Tippen auf
+- **Bedienung:** Knopf und Tippen tragen das `MediaSession.Token` der angezeigten Sitzung (`NowPlaying.session`) und
+  wirken nur, wenn die Quelle noch dieselbe zeigt (sonst nichts, die Karte zieht gleich nach). Der Knopf ruft
+  `transportControls.pause()`, wenn die gezeigte Sitzung spielt, sonst `play()`. Tippen auf
   die Karte sendet die `sessionActivity` der Sitzung (mit `ActivityOptions`, die der App den Start erlauben, solange
   Atrium sichtbar ist: ab Android 16 `MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE`, in Android 14 und 15 `…_ALLOWED`,
   in Android 13 ohne Angabe), sonst den

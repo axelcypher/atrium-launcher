@@ -7,10 +7,11 @@ import org.junit.Test
 
 /** Wahl der Sitzung und Texte der Musik-Karte ([MusicCard]); Pakete, Titel und Interpreten erfunden. */
 class MusicCardTest {
-    private val player = PlayerSession("org.example.player", playing = false)
-    private val radio = PlayerSession("org.example.radio", playing = true)
-    private val podcast = PlayerSession("org.example.podcast", playing = true)
-    private val books = PlayerSession("org.example.books", playing = false)
+    private val player = PlayerSession("org.example.player", PlayerState.PAUSED)
+    private val radio = PlayerSession("org.example.radio", PlayerState.PLAYING)
+    private val podcast = PlayerSession("org.example.podcast", PlayerState.PLAYING)
+    private val books = PlayerSession("org.example.books", PlayerState.PAUSED)
+    private val stopped = PlayerSession("org.example.video", PlayerState.OTHER)
 
     private fun choose(vararg sessions: PlayerSession) = MusicCard.choose(sessions.toList()) { it }
 
@@ -21,9 +22,15 @@ class MusicCardTest {
     }
 
     @Test
-    fun `spielt keine, die erste der Liste`() {
+    fun `spielt keine, die erste pausierte`() {
         assertSame(books, choose(books, player))
-        assertSame(player, choose(player))
+        assertSame(player, choose(stopped, player))
+    }
+
+    @Test
+    fun `gestoppte Sitzungen zeigt die Karte nicht`() {
+        assertNull(choose(stopped))
+        assertSame(radio, choose(stopped, radio))
     }
 
     @Test

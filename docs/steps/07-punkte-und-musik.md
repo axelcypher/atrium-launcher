@@ -60,8 +60,8 @@ Entwürfen (heute ein Musik-Widget in Nova). Beides kommt aus dem Benachrichtigu
 ## Musik-Karte
 
 - **Quelle:** `MediaSessionManager.getActiveSessions` mit der Komponente des Dienstes. `core` wählt aus den Sitzungen
-  (ohne Android-Typen: Paket, spielt ja/nein, Reihenfolge des Systems) die anzuzeigende: die erste, die spielt, sonst
-  die erste der Liste. Ohne Sitzung keine Karte.
+  (ohne Android-Typen: Paket, spielt/pausiert/anderes, Reihenfolge des Systems) die anzuzeigende: die erste, die
+  spielt, sonst die erste pausierte. Sonst keine Karte (auch nicht für gestoppte Sitzungen, Code-Review).
 - **An- und Abmelden:** `OnActiveSessionsChangedListener` und `MediaController.Callback` (Metadaten, Wiedergabe) nur
   zwischen `onStart` und `onStop` (wie die Kalender-Listen), beim Start einmal lesen.
 - **Inhalt (Entwurf):** Karte 56 hoch, Ecken 16, Hintergrund `#262626` 92 %, Rand 1 Weiß 12 %. Links das Cover

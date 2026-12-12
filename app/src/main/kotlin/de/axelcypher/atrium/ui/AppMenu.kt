@@ -167,7 +167,12 @@ fun AppMenu(
     }
     val music: MusicSlot? = nowPlaying?.let { playing ->
         { cardModifier ->
-            NowPlayingCard(playing, onToggle = actions::togglePlayback, onOpen = actions::openNowPlaying, modifier = cardModifier)
+            NowPlayingCard(
+                playing,
+                onToggle = { actions.togglePlayback(playing) },
+                onOpen = { actions.openNowPlaying(playing) },
+                modifier = cardModifier,
+            )
         }
     }
 

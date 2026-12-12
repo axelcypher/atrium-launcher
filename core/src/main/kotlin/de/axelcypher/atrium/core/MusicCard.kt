@@ -1,12 +1,24 @@
 package de.axelcypher.atrium.core
 
+/** Zustand einer Mediensitzung, soweit die Musik-Karte ihn braucht. */
+public enum class PlayerState {
+    /** Spielt, auch puffernd oder spulend. */
+    PLAYING,
+
+    /** Pausiert. */
+    PAUSED,
+
+    /** Alles andere: ohne Zustand, gestoppt, Fehler. Solche Sitzungen zeigt die Karte nicht. */
+    OTHER,
+}
+
 /**
  * Eine Mediensitzung, wie die Musik-Karte sie zur Wahl braucht: ohne Android-Typen.
  *
  * @property packageName Paket der App, der die Sitzung gehört
- * @property playing die Sitzung spielt gerade (auch puffernd oder spulend)
+ * @property state Zustand der Wiedergabe
  */
-public data class PlayerSession(val packageName: String, val playing: Boolean)
+public data class PlayerSession(val packageName: String, val state: PlayerState)
 
 /**
  * Logik der Musik-Karte im App-Menü (docs/architecture.md, „Benachrichtigungen und Musik“): welche Sitzung sie zeigt und
@@ -18,10 +30,12 @@ public object MusicCard {
 
     /**
      * Die Sitzung, die die Karte zeigt: aus [sessions] in der Reihenfolge des Systems die erste, die spielt, sonst die
-     * erste überhaupt; `null` ohne Sitzung (dann keine Karte). [session] liefert zu jedem Element seine Sitzung.
+     * erste pausierte; `null`, wenn keine spielt oder pausiert ist (dann keine Karte, auch wenn eine App ihre gestoppte
+     * Sitzung offen hält). [session] liefert zu jedem Element seine Sitzung.
      */
     public fun <T> choose(sessions: List<T>, session: (T) -> PlayerSession): T? =
-        sessions.firstOrNull { session(it).playing } ?: sessions.firstOrNull()
+        sessions.firstOrNull { session(it).state == PlayerState.PLAYING }
+            ?: sessions.firstOrNull { session(it).state == PlayerState.PAUSED }
 
     /**
      * Zweite Zeile der Karte: „Interpret · App“. Fehlt der Interpret (leer oder nur Leerraum), nur die App; fehlt auch
